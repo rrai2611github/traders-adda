@@ -189,6 +189,7 @@ export function StockDetailDrawer({
   onAddToWatchlist: (symbol: string) => void;
 }) {
   const [horizon, setHorizon] = useState<BuyHorizon>("mid");
+  const [tab, setTab] = useState<'overview' | 'chart' | 'plan' | 'research'>('overview');
   const [resolvedPlan, setResolvedPlan] = useState<{ symbol: string; plan: TradePlan | null } | null>(null);
   const onPlanChange = useCallback((symbol: string, plan: TradePlan | null) => {
     setResolvedPlan({ symbol, plan });
@@ -266,6 +267,8 @@ export function StockDetailDrawer({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+
+  useEffect(() => { setTab('overview'); }, [symbol]);
 
   const activeHorizon = HORIZONS.find((option) => option.key === horizon)!;
 
@@ -376,187 +379,121 @@ export function StockDetailDrawer({
           <p className="mt-2 text-[11px] text-slate-400">Rule-based answers from app data (no LLM). Not investment advice.</p>
         </header>
 
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">
-          <MarketGateBanner label="Setup check" breadth={breadthPercent} healthy={setupStatus(breadthPercent).allowed} threshold={SETUP_BREADTH_MIN} allowedText="real buys allowed" blockedText="paper trade only" compact />
-          {row && (
-            <StockQuickRead
-              input={{ vs50, vs200, rs: row.rs ?? null, paScore: row.paRating?.score ?? null, rvol: row.rvol?.ratio ?? null, fromHigh, riskFlags: (row.riskFlags ?? []).map((flag) => flag.severity) }}
-              candles={candles}
-              price={price}
-              checks={signal?.status.checks ?? null}
-              flags={row.riskFlags ?? null}
-            />
-          )}
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
-            <Kpi label={reference?.rs != null ? "RS · reference" : "RS rating"} value={row?.rs != null ? String(Math.round(row.rs)) : reference?.rs != null ? String(reference.rs) : notRated} tone={row?.rs != null && row.rs >= 70 ? "text-emerald-700" : row?.rs != null && row.rs <= 30 ? "text-rose-700" : "text-slate-900"} hint={row ? "Relative strength percentile versus the NSE universe" : reference?.rs != null ? refHint : notRatedHint} />
-            <Kpi
-              label={refPa ? "PA · reference" : "PA rating"}
-              value={row?.paRating?.score != null ? `${row.paRating.score} ${row.paRating.grade}` : row ? "—" : refPa ? `${refPa.score} ${refPa.grade}` : notRated}
-              tone={row?.paRating?.score != null && row.paRating.score >= 70 ? "text-emerald-700" : row?.paRating?.score != null && row.paRating.score < 35 ? "text-rose-700" : "text-slate-900"}
-              hint={row ? "Price Action Rating 0–100: trend, momentum, leadership, volume and stability. 85+ is about the top 5%." : refPa ? refHint : notRatedHint}
-            />
-            <Kpi
-              label={row?.rvol?.projected ? "RVOL (proj.)" : "RVOL"}
-              value={row?.rvol ? `${row.rvol.ratio.toFixed(1)}×` : "—"}
-              tone={row?.rvol && row.rvol.ratio >= 1.5 ? "text-emerald-700" : row?.rvol && row.rvol.ratio < 1 ? "text-slate-500" : "text-slate-900"}
-              hint={row?.rvol?.projected ? "Projected full-session volume vs the 50-day average, from volume so far" : "Session volume vs the 50-day average"}
-            />
-            <Kpi label="vs 50 DMA" value={signed(vs50)} tone={(vs50 ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"} />
-            <Kpi label="vs 200 DMA" value={signed(vs200)} tone={(vs200 ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"} />
-            <Kpi label="From 52W high" value={signed(fromHigh != null ? -fromHigh : null)} tone={fromHigh != null && fromHigh <= 15 ? "text-emerald-700" : "text-slate-900"} />
-            <Kpi label="Turnover" value={turnoverCr != null ? `₹${turnoverCr.toFixed(turnoverCr < 10 ? 2 : 1)} Cr` : "—"} tone={turnoverCr != null && turnoverCr >= LIQUIDITY_FLOOR.turnoverCr ? "text-slate-900" : "text-amber-700"} hint={row ? undefined : "Median daily traded value, last 50 sessions"} />
-            <Kpi label="Oscillators" value={row?.oscillatorScore ? `${row.oscillatorScore.score.toFixed(1)}/15` : "—"} tone={row?.oscillatorScore && row.oscillatorScore.score >= 8 ? "text-emerald-700" : "text-slate-900"} />
-          </div>
-
-          {!row && unrated?.kind === "below-floor" && <UnratedNotice symbol={symbol} reason={unrated} />}
-
-          <div>
-            <ProChart candles={chartCandles} levels={levels} symbol={symbol} intraday={fyersCandles != null} />
-            <p className="mt-1 text-right text-[11px] text-slate-500">
-              {fyersCandles
-                ? "Chart data: Fyers (NSE). Daily/weekly/monthly plus 1m–1h intraday. Ratings and levels use the scanner's data."
-                : "Chart data: Yahoo Finance (delayed). Log in to Fyers on the Index Scalp Desk for Fyers charts."}
-            </p>
-          </div>
-
-          <StockSupportResistance candles={chartCandles} source={fyersCandles ? "Fyers" : "Yahoo Finance (delayed)"} />
-          <TradePlanCard key={symbol} symbol={symbol} onPlanChange={onPlanChange} />
-          {row && <TradeChecklist row={row} candles={candles} />}
-          <FundamentalsPanel symbol={symbol} sector={sector} />
-          <details className="rounded-xl border border-slate-200 bg-white p-4">
-            <summary className="cursor-pointer text-xs font-bold text-slate-700">Historical simulation · not a current trade plan</summary>
-            <div className="mt-3 space-y-3">
-              <PlanRehearsal key={symbol} symbol={symbol} />
-              <a href={`/backtest?symbol=${encodeURIComponent(symbol)}`} className="block text-xs font-bold text-emerald-700 underline">Open the full historical backtest for {symbol}</a>
+        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
+          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+            {([
+              ['overview', 'Overview'],
+              ['chart', 'Chart & levels'],
+              ['plan', 'Plan & checklist'],
+              ['research', 'Research checks'],
+            ] as const).map(([key, label]) => (
+              <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-xl px-3 py-2 text-xs font-black transition ${tab===key ? 'bg-[#16894f] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
+            ))}
+            <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px]">
+              <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">{quote ? 'Quote snapshot' : row ? 'Scan snapshot' : 'Daily close history'}</span>
+              <span className={`rounded-full px-2.5 py-1 font-semibold ${setupStatus(breadthPercent).allowed ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-1 ring-rose-200'}`}>Gate {setupStatus(breadthPercent).allowed ? 'open' : 'blocked'}</span>
+              {row && signal && <span className={`rounded-full px-2.5 py-1 font-semibold ${signal.status.key === 'buy-ready' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : signal.status.key === 'watch' ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : signal.status.key === 'extended' ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-200' : 'bg-rose-50 text-rose-800 ring-1 ring-rose-200'}`}>{signal.status.label}</span>}
             </div>
-          </details>
+          </div>
 
-          {!row ? (
-            unrated?.kind !== "below-floor" ? <UnratedNotice symbol={symbol} reason={unrated} /> : refPa ? <PaRatingCard rating={refPa} /> : null
-          ) : (
-            <>
-              {row.riskFlags && row.riskFlags.length > 0 && (
-                <section className={`rounded-2xl border p-4 ${row.riskFlags.some((flag) => flag.severity === "high") ? "border-rose-200 bg-rose-50/60" : "border-amber-200 bg-amber-50/60"}`}>
-                  <h3 className="text-sm font-black text-slate-900">Risk flags</h3>
-                  <p className="mt-0.5 text-xs text-slate-500">Red flags hold a Buy ready setup at Watch; amber ones are cautions.</p>
-                  <ul className="mt-2 space-y-1.5">
-                    {row.riskFlags.map((flag) => (
-                      <li key={flag.key} className="flex items-start gap-2 text-xs">
-                        <span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wide ${flag.severity === "high" ? "bg-rose-600 text-white" : "bg-amber-400 text-amber-950"}`}>
-                          {flag.label}
-                        </span>
-                        <span className="text-slate-700">{flag.detail}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
-              <PaRatingCard rating={row.paRating} />
-              <Card
-                title="Research checks · not a trade plan"
-                subtitle={`${activeHorizon.label} · hold ${activeHorizon.holding}. Separate experimental research rules; ratings are not probabilities. They do not change the main trade plan.`}
-                action={
-                  <div className="flex items-center gap-3">
-                    <ConfluenceBadge confluence={confluence} compact />
-                    <div className="flex overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
-                      {HORIZONS.map((option) => (
-                        <button
-                          key={option.key}
-                          type="button"
-                          onClick={() => setHorizon(option.key)}
-                          className={`px-3 py-1.5 text-[11px] font-black transition ${horizon === option.key ? "bg-[#16894f] text-white" : "text-slate-500 hover:bg-white"}`}
-                        >
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                }
-              >
-                {signal && (
-                  <div className="space-y-3">
-                    <div className="flex flex-wrap items-center gap-4">
-                      <BuyingStatusBadge status={signal.status} showMissing={false} />
-                      <p className="text-xs text-slate-500">{signal.status.detail}</p>
-                    </div>
-                    {confluence.conflict && (
-                      <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
-                        Scanners disagree on this stock: {confluence.bull.length} famil{confluence.bull.length === 1 ? "y" : "ies"} bullish,{" "}
-                        {confluence.bear.length} bearish. Treat this stock with extra caution.
-                      </p>
-                    )}
-                    {signal.noTrade && (
-                      <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900">
-                        <span className="font-black">{signal.noTrade.reason}.</span> {signal.noTrade.detail}
-                      </p>
-                    )}
-                    <CheckList checks={signal.status.checks} />
-                  </div>
-                )}
-              </Card>
+          <div className="space-y-4">
+          <MarketGateBanner label="Setup check" breadth={breadthPercent} healthy={setupStatus(breadthPercent).allowed} threshold={SETUP_BREADTH_MIN} allowedText="real buys allowed" blockedText="paper trade only" compact />
 
-              <div className="grid grid-cols-2 gap-4">
-                <Card title="Short checks" subtitle="Short ready only when every bearish check passes. Research only; borrow, margin and stop placement are not assessed.">
-                  {shortStatus && (
-                    <div className="space-y-3">
-                      <ShortSellingStatusBadge status={shortStatus} />
-                      {!fno && (
-                        <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-amber-800">
-                          Not in F&amp;O: a cash short must be closed the same day, so this cannot be a swing short.
-                        </p>
-                      )}
-                      <CheckList checks={shortStatus.checks} />
-                    </div>
-                  )}
-                </Card>
-                <Card
-                  title="Scanner matches"
-                  subtitle={`${signals.length} signal${signals.length === 1 ? "" : "s"} · ${confluence.bull.length} of 5 families bullish`}
-                  action={<ConfluenceBadge confluence={confluence} compact />}
-                >
-                  {signals.length ? (
-                    <ul className="space-y-1.5">
-                      {signals.map((item) => (
-                        <li key={`${item.family}-${item.label}`} className={`flex items-center justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-xs ${SIGNAL_TONES[item.tone]}`}>
-                          <span className="min-w-0">
-                            <span className="block text-[10.5px] font-black uppercase tracking-[0.12em] opacity-60">{item.family}</span>
-                            <span className="font-black">{item.label}</span>
-                          </span>
-                          {item.detail && <span className="shrink-0 text-[11px] font-semibold capitalize opacity-80">{item.detail}</span>}
-                        </li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <p className="rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">
-                      No scanner currently includes {symbol}.
-                    </p>
-                  )}
-                  {(!scanners || !rsiEdge) && (
-                    <p className="mt-2 text-[11px] text-slate-400">
-                      {!scanners ? "Trade Trigger results loading… " : ""}{!rsiEdge ? "RSI Edge results loading…" : ""}
-                    </p>
-                  )}
-                </Card>
+          {tab === 'overview' && <>
+            {row && (
+              <StockQuickRead
+                input={{ vs50, vs200, rs: row.rs ?? null, paScore: row.paRating?.score ?? null, rvol: row.rvol?.ratio ?? null, fromHigh, riskFlags: (row.riskFlags ?? []).map((flag) => flag.severity) }}
+                candles={candles}
+                price={price}
+                checks={signal?.status.checks ?? null}
+                flags={row.riskFlags ?? null}
+              />
+            )}
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+              <Kpi label={reference?.rs != null ? "RS • reference" : "RS rating"} value={row?.rs != null ? String(Math.round(row.rs)) : reference?.rs != null ? String(reference.rs) : notRated} tone={row?.rs != null && row.rs >= 70 ? "text-emerald-700" : row?.rs != null && row.rs <= 30 ? "text-rose-700" : "text-slate-900"} hint={row ? "Relative strength percentile versus the NSE universe" : reference?.rs != null ? refHint : notRatedHint} />
+              <Kpi label={refPa ? "PA • reference" : "PA rating"} value={row?.paRating?.score != null ? `${row.paRating.score} ${row.paRating.grade}` : row ? "-" : refPa ? `${refPa.score} ${refPa.grade}` : notRated} tone={row?.paRating?.score != null && row.paRating.score >= 70 ? "text-emerald-700" : row?.paRating?.score != null && row.paRating.score < 35 ? "text-rose-700" : "text-slate-900"} hint={row ? "Price Action Rating 0-100: trend, momentum, leadership, volume and stability. 85+ is about the top 5%." : refPa ? refHint : notRatedHint} />
+              <Kpi label={row?.rvol?.projected ? "RVOL (proj.)" : "RVOL"} value={row?.rvol ? `${row.rvol.ratio.toFixed(1)}x` : "-"} tone={row?.rvol && row.rvol.ratio >= 1.5 ? "text-emerald-700" : row?.rvol && row.rvol.ratio < 1 ? "text-slate-500" : "text-slate-900"} hint={row?.rvol?.projected ? "Projected full-session volume vs the 50-day average, from volume so far" : "Session volume vs the 50-day average"} />
+              <Kpi label="vs 50 DMA" value={signed(vs50)} tone={(vs50 ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"} />
+              <Kpi label="vs 200 DMA" value={signed(vs200)} tone={(vs200 ?? 0) >= 0 ? "text-emerald-700" : "text-rose-700"} />
+              <Kpi label="From 52W high" value={signed(fromHigh != null ? -fromHigh : null)} tone={fromHigh != null && fromHigh <= 15 ? "text-emerald-700" : "text-slate-900"} />
+              <Kpi label="Turnover" value={turnoverCr != null ? `INR ${turnoverCr.toFixed(turnoverCr < 10 ? 2 : 1)} Cr` : "-"} tone={turnoverCr != null && turnoverCr >= LIQUIDITY_FLOOR.turnoverCr ? "text-slate-900" : "text-amber-700"} hint={row ? undefined : "Median daily traded value, last 50 sessions"} />
+              <Kpi label="Oscillators" value={row?.oscillatorScore ? `${row.oscillatorScore.score.toFixed(1)}/15` : "-"} tone={row?.oscillatorScore && row.oscillatorScore.score >= 8 ? "text-emerald-700" : "text-slate-900"} />
+            </div>
+
+            {!row && unrated?.kind === "below-floor" && <UnratedNotice symbol={symbol} reason={unrated} />}
+
+            {row?.riskFlags && row.riskFlags.length > 0 && (
+              <section className={`rounded-2xl border p-4 ${row.riskFlags.some((flag) => flag.severity === "high") ? "border-rose-200 bg-rose-50/60" : "border-amber-200 bg-amber-50/60"}`}>
+                <h3 className="text-sm font-black text-slate-900">Risk flags</h3>
+                <p className="mt-0.5 text-xs text-slate-500">Red flags hold a Buy ready setup at Watch; amber ones are cautions.</p>
+                <ul className="mt-2 space-y-1.5">{row.riskFlags.map((flag) => (<li key={flag.key} className="flex items-start gap-2 text-xs"><span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wide ${flag.severity === "high" ? "bg-rose-600 text-white" : "bg-amber-400 text-amber-950"}`}>{flag.label}</span><span className="text-slate-700">{flag.detail}</span></li>))}</ul>
+              </section>
+            )}
+
+            {!row && unrated?.kind !== "below-floor" && <UnratedNotice symbol={symbol} reason={unrated} />}
+
+            <Card title="Ask assistant (this stock)" subtitle="Rule-based answers from app data. Opens assistant with stock context." action={<a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Summarize ${symbol} setup and main risks`)}`} className="text-xs font-bold text-emerald-700 underline">Open assistant</a>}>
+              <div className="flex flex-wrap gap-2">
+                <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Summarize ${symbol} setup`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Summarize setup</a>
+                <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`What are the main risks for ${symbol}?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Main risks</a>
+                <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Is ${symbol} extended or late?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Extended / late?</a>
+                <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Why is ${symbol} on radar?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Why on radar?</a>
               </div>
+            </Card>
+          </>}
 
-              {(row.baseWk != null || row.pivotPrice != null) && (
-                <Card title="Base structure">
-                  <div className="grid grid-cols-5 gap-2">
-                    <Kpi label="Pivot" value={row.pivotPrice != null ? `₹${formatPrice(row.pivotPrice)}` : "—"} />
-                    <Kpi label="From pivot" value={signed(row.ext)} tone={row.ext != null && row.ext > 10 ? "text-amber-700" : "text-slate-900"} />
-                    <Kpi label="Base length" value={row.baseWk != null ? `${row.baseWk} wk` : "—"} />
-                    <Kpi label="Base depth" value={row.baseDepth != null ? `${row.baseDepth.toFixed(1)}%` : "—"} />
-                    <Kpi label="Volume dry-up" value={row.dry != null ? `${row.dry.toFixed(2)}×` : "—"} />
-                  </div>
+          {tab === 'chart' && <>
+            <div>
+              <ProChart candles={chartCandles} levels={levels} symbol={symbol} intraday={fyersCandles != null} />
+              <p className="mt-1 text-right text-[11px] text-slate-500">{fyersCandles ? "Chart data: Fyers (NSE). Daily/weekly/monthly plus 1m-1h intraday. Ratings and levels use the scanner's data." : "Chart data: Yahoo Finance (delayed). Log in to Fyers on the Index Scalp Desk for Fyers charts."}</p>
+            </div>
+            <StockSupportResistance candles={chartCandles} source={fyersCandles ? "Fyers" : "Yahoo Finance (delayed)"} />
+            <Card title="Chart context" subtitle="Use chart levels as reference only; confirm with fresh execution data.">
+              <div className="flex flex-wrap gap-2 text-xs text-slate-600">
+                <span className="rounded-full bg-slate-100 px-2.5 py-1">Pivot / plan levels shown on chart when available</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1">Data source: {fyersCandles ? 'Fyers' : 'Yahoo Finance delayed'}</span>
+              </div>
+            </Card>
+          </>}
+
+          {tab === 'plan' && <>
+            <TradePlanCard key={symbol} symbol={symbol} onPlanChange={onPlanChange} />
+            {row && <TradeChecklist row={row} candles={candles} />}
+            <FundamentalsPanel symbol={symbol} sector={sector} />
+            <details className="rounded-xl border border-slate-200 bg-white p-4">
+              <summary className="cursor-pointer text-xs font-bold text-slate-700">Historical simulation — not a current trade plan</summary>
+              <div className="mt-3 space-y-3">
+                <PlanRehearsal key={symbol} symbol={symbol} />
+                <a href={`/backtest?symbol=${encodeURIComponent(symbol)}`} className="block text-xs font-bold text-emerald-700 underline">Open the full historical backtest for {symbol}</a>
+              </div>
+            </details>
+          </>}
+
+          {tab === 'research' && <>
+            {!row ? (unrated?.kind !== "below-floor" ? <UnratedNotice symbol={symbol} reason={unrated} /> : refPa ? <PaRatingCard rating={refPa} /> : null) : (
+              <>
+                {row.riskFlags && row.riskFlags.length > 0 && (
+                  <section className={`rounded-2xl border p-4 ${row.riskFlags.some((flag) => flag.severity === "high") ? "border-rose-200 bg-rose-50/60" : "border-amber-200 bg-amber-50/60"}`}>
+                    <h3 className="text-sm font-black text-slate-900">Risk flags</h3>
+                    <p className="mt-0.5 text-xs text-slate-500">Red flags hold a Buy ready setup at Watch; amber ones are cautions.</p>
+                    <ul className="mt-2 space-y-1.5">{row.riskFlags.map((flag) => (<li key={flag.key} className="flex items-start gap-2 text-xs"><span className={`mt-0.5 shrink-0 rounded-md px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wide ${flag.severity === "high" ? "bg-rose-600 text-white" : "bg-amber-400 text-amber-950"}`}>{flag.label}</span><span className="text-slate-700">{flag.detail}</span></li>))}</ul>
+                  </section>
+                )}
+                <PaRatingCard rating={row.paRating} />
+                <Card title="Research checks — not a trade plan" subtitle={`${activeHorizon.label} — hold ${activeHorizon.holding}. Separate experimental research rules; ratings are not probabilities. They do not change the main trade plan.`} action={<div className="flex items-center gap-3"><ConfluenceBadge confluence={confluence} compact /><div className="flex overflow-hidden rounded-lg border border-slate-200 bg-slate-50">{HORIZONS.map((option) => (<button key={option.key} type="button" onClick={() => setHorizon(option.key)} className={`px-3 py-1.5 text-[11px] font-black transition ${horizon === option.key ? "bg-[#16894f] text-white" : "text-slate-500 hover:bg-white"}`}>{option.label}</button>))}</div></div>}>
+                  {signal && (<div className="space-y-3"><div className="flex flex-wrap items-center gap-4"><BuyingStatusBadge status={signal.status} showMissing={false} /><p className="text-xs text-slate-500">{signal.status.detail}</p></div>{confluence.conflict && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Scanners disagree on this stock: {confluence.bull.length} famil{confluence.bull.length === 1 ? "y" : "ies"} bullish, {confluence.bear.length} bearish. Treat this stock with extra caution.</p>)}{signal.noTrade && (<p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"><span className="font-black">{signal.noTrade.reason}.</span> {signal.noTrade.detail}</p>)}<CheckList checks={signal.status.checks} /></div>)}
                 </Card>
-              )}
-            </>
-          )}
+                <div className="grid grid-cols-2 gap-4">
+                  <Card title="Short checks" subtitle="Short ready only when every bearish check passes. Research only; borrow, margin and stop placement are not assessed.">{shortStatus && (<div className="space-y-3"><ShortSellingStatusBadge status={shortStatus} />{!fno && (<p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-amber-800">Not in F&amp;O: a cash short must be closed the same day, so this cannot be a swing short.</p>)}<CheckList checks={shortStatus.checks} /></div>)}</Card>
+                  <Card title="Scanner matches" subtitle={`${signals.length} signal${signals.length === 1 ? "" : "s"} • ${confluence.bull.length} of 5 families bullish`} action={<ConfluenceBadge confluence={confluence} compact />}>{signals.length ? (<ul className="space-y-1.5">{signals.map((item) => (<li key={`${item.family}-${item.label}`} className={`flex items-center justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-xs ${SIGNAL_TONES[item.tone]}`}><span className="min-w-0"><span className="block text-[10.5px] font-black uppercase tracking-[0.12em] opacity-60">{item.family}</span><span className="font-black">{item.label}</span></span>{item.detail && <span className="shrink-0 text-[11px] font-semibold capitalize opacity-80">{item.detail}</span>}</li>))}</ul>) : (<p className="rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">No scanner currently includes {symbol}.</p>)}{(!scanners || !rsiEdge) && (<p className="mt-2 text-[11px] text-slate-400">{!scanners ? "Trade Trigger results loading… " : ""}{!rsiEdge ? "RSI Edge results loading…" : ""}</p>)}</Card>
+                </div>
+                {(row.baseWk != null || row.pivotPrice != null) && (<Card title="Base structure"><div className="grid grid-cols-5 gap-2"><Kpi label="Pivot" value={row.pivotPrice != null ? `INR ${formatPrice(row.pivotPrice)}` : "-"} /><Kpi label="From pivot" value={signed(row.ext)} tone={row.ext != null && row.ext > 10 ? "text-amber-700" : "text-slate-900"} /><Kpi label="Base length" value={row.baseWk != null ? `${row.baseWk} wk` : "-"} /><Kpi label="Base depth" value={row.baseDepth != null ? `${row.baseDepth.toFixed(1)}%` : "-"} /><Kpi label="Volume dry-up" value={row.dry != null ? `${row.dry.toFixed(2)}x` : "-"} /></div></Card>)}
+              </>
+            )}
+          </>}
 
-          <p className="pb-2 text-[11px] leading-5 text-slate-400">
-            Technical analytics only — not investment advice. Validate every setup and size positions to your own risk.
-          </p>
-        </div>
+          <p className="pb-2 text-[11px] leading-5 text-slate-400">Technical analytics only — not investment advice. Validate every setup and size positions to your own risk.</p>
+          </div>        </div>
       </aside>
     </div>
   );

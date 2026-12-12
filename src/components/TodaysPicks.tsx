@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { formatPercent, formatPrice } from "@/lib/format";
 import type { ScannerMode, ScannerPayload } from "@/lib/screen/chartinkScans";
@@ -257,6 +258,7 @@ function PicksTable({
                   <StockSymbolButton symbol={pick.symbol} className="font-black text-slate-900">{pick.symbol}</StockSymbolButton>
                   {changes?.added.has(pick.symbol) && <NewTag />}
                   <div className="max-w-[220px] truncate text-xs text-slate-500">{pick.name}</div>
+                  <Link href={`/assistant?symbol=${encodeURIComponent(pick.symbol)}&q=${encodeURIComponent(`Summarize ${pick.symbol} setup and main risks`)}`} className="mt-1 inline-block text-[11px] font-bold text-emerald-700 hover:underline">Ask assistant</Link>
                 </td>
                 <td className="px-3 py-3"><TradeStatusPill status={pick.status} /></td>
                 <td className="px-3 py-3 text-xs text-slate-600">

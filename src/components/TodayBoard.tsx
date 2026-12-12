@@ -336,7 +336,10 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
                       <div className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-emerald-500 bg-white font-mono text-xs font-black text-emerald-700">{Math.round(p.rs)}</div>
                     </div>
                   </div>
-                  <div className="mt-1.5"><LivePrice symbol={p.symbol} fallbackPrice={p.price} fallbackChange={null} /></div>
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <LivePrice symbol={p.symbol} fallbackPrice={p.price} fallbackChange={null} />
+                    <a href={`/assistant?symbol=${encodeURIComponent(p.symbol)}&q=${encodeURIComponent(`Summarize ${p.symbol} setup and main risks`)}`} className="shrink-0 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-bold text-emerald-800 hover:bg-emerald-100">Ask AI</a>
+                  </div>
                   {(isBuyable || saved) && (
                     <p className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px]">
                       {isBuyable && <span title={term.detail} className="cursor-help rounded bg-indigo-50 px-1.5 py-0.5 font-black text-indigo-800 ring-1 ring-indigo-200">{term.label}</span>}
