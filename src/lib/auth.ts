@@ -19,7 +19,11 @@ export const auth = betterAuth({
   database: authDbPool,
   trustedOrigins: [baseURL],
   account: {
-    accountLinking: { enabled: true },
+    accountLinking: {
+      enabled: true,
+      trustedProviders: ["google"],
+      requireLocalEmailVerified: false,
+    },
   },
   emailAndPassword: {
     enabled: true,

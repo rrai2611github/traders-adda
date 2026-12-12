@@ -700,7 +700,7 @@ Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/bui
 This app uses server routes and persistent `.cache` files, so deploy it as a Railway Node service (not a static site). Add a Railway PostgreSQL service and set these variables on the app service:
 
 - `DATABASE_URL`: Railway's PostgreSQL connection URL.
-- `BETTER_AUTH_SECRET`: a private random value with at least 32 characters.
+- `BETTER_AUTH_SECRET`: a private random value with at least 32 characters. Keep it unchanged across deployments and identical on every app instance; changing it can invalidate sessions and OAuth sign-in state.
 - `BETTER_AUTH_URL`: the public origin, for example `https://traderspro.trade`.
 - `ADMIN_EMAIL`: your Google account email. Its first sign-in creates the administrator account; other new Google accounts are regular accounts.
 - `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: server-only OAuth credentials from Google Cloud Console. Add `https://traderspro.trade/api/auth/callback/google` as an authorized redirect URI (and `http://localhost:3000/api/auth/callback/google` for local development). Never commit the secret.
