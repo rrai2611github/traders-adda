@@ -702,7 +702,8 @@ This app uses server routes and persistent `.cache` files, so deploy it as a Rai
 - `DATABASE_URL`: Railway's PostgreSQL connection URL.
 - `BETTER_AUTH_SECRET`: a private random value with at least 32 characters.
 - `BETTER_AUTH_URL`: the public origin, for example `https://traderspro.trade`.
-- `ADMIN_EMAIL`: your email address, set before your first registration. Register with this exact address to create the administrator account; other signups are regular accounts.
+- `ADMIN_EMAIL`: your Google account email. Its first sign-in creates the administrator account; other new Google accounts are regular accounts.
+- `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`: server-only OAuth credentials from Google Cloud Console. Add `https://traderspro.trade/api/auth/callback/google` as an authorized redirect URI (and `http://localhost:3000/api/auth/callback/google` for local development). Never commit the secret.
 - `RESEND_API_KEY`: a Resend API key stored as a server-only secret.
 - `EMAIL_FROM`: a sender address on a domain verified with Resend. `AUTH_EMAIL_FROM` optionally overrides it for password-reset emails and must also use the verified domain.
 - `EMAIL_FROM_NAME`: the sender name (defaults to `Traders Adda`); `EMAIL_REPLY_TO` can be set to `tradersaddaofficial@gmail.com`.
@@ -711,7 +712,7 @@ This app uses server routes and persistent `.cache` files, so deploy it as a Rai
 
 For email, create a Resend account, verify a domain you control, add its DNS records, and create an API key. In Railway, set `RESEND_API_KEY`, set `EMAIL_FROM` to an address on that verified domain, and set `EMAIL_REPLY_TO` to `tradersaddaofficial@gmail.com`. Set `EMAIL_TO` for scheduled alerts and `PERSONAL_ALERT_EMAIL` for owner-only alerts; `AUTH_EMAIL_FROM` is optional and otherwise uses `EMAIL_FROM`. Remove the old SMTP variables, then redeploy. Gmail addresses cannot be used as the Resend sender unless the provider authorizes them.
 
-Account signup does not require email verification. Email delivery is still used for password resets and scheduled alerts.
+New accounts are created through Google sign-in and the verified Google email, profile, linked provider account, and sessions are stored in Better Auth's PostgreSQL tables. New email/password registrations are disabled; existing members can still sign in with their password. Signing in with Google using the same verified email links an existing account, preserving its user ID and private data. Email delivery remains available for existing password resets and scheduled alerts.
 
 Database migrations run automatically before `npm start` through the `prestart` lifecycle hook; the local Windows startup script runs the same migration before launching the app. Set `DATABASE_URL` before starting the service. The migration creates Better Auth's tables, the per-user watchlist/saved-scan/positions/strategy-test tables, the account-level visitor counter, and the admin audit log. It is safe to rerun. Saved Stock Screener filters are stored per account; existing device-local scans are imported once when that account has no saved list. On the first admin dashboard/portfolio load after migration, existing `.cache` positions and strategy-test files are imported into that admin account; the files remain as the admin background-jobs mirror. If Railway or another host uses a custom command that bypasses `npm start`, configure `npm run db:migrate` as its pre-deploy command. Keep a persistent volume mounted at `/app/.cache` and use one app replica because other existing application state is also file-backed.
 

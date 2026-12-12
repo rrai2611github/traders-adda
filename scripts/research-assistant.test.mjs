@@ -76,6 +76,7 @@ test("direct stock questions are routed before generic application keywords", ()
     ["What are its risks?", "risks"],
   ]) assert.equal(researchIntent(question, true), intent, question);
   assert.equal(resolveResearchIntent("Why?", "sentiment", true), "sentiment");
+  assert.equal(resolveResearchIntent("Why is it on radar?", "sentiment", true), "setup");
   assert.equal(resolveResearchIntent("Tell me more", "risks", true), "risks");
   assert.equal(resolveResearchIntent("Predict tomorrow", "sentiment", true), null);
 });

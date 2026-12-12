@@ -14,13 +14,14 @@ type Turn = { question: string; answer?: ResearchAnswer; error?: string };
 export function ResearchAssistant() {
   const params = useSearchParams();
   const [stock, setStock] = useState(params.get("symbol") ?? "");
-  const [compare, setCompare] = useState("");
+  const [compare, setCompare] = useState(params.get("compare") ?? "");
   const [question, setQuestion] = useState("");
   const [names, setNames] = useState<Record<string, string>>({});
   const [turns, setTurns] = useState<Turn[]>([]);
   const [busy, setBusy] = useState(false);
   const controller = useRef<AbortController | null>(null);
   const end = useRef<HTMLDivElement | null>(null);
+  const askedFromUrl = useRef(false);
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => { end.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [turns, busy]);
 
@@ -52,12 +53,20 @@ export function ResearchAssistant() {
       if (!controller.current.signal.aborted) setTurns((previous) => [...previous.slice(0, -1), { ...turn, error: error instanceof Error ? error.message : "Research unavailable." }]);
     } finally { setBusy(false); }
   }
+
+  useEffect(() => {
+    const q = params.get("q")?.trim();
+    if (!q || askedFromUrl.current) return;
+    askedFromUrl.current = true;
+    void ask(q);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- run once from URL intent
+  }, []);
   return <AppShell current="assistant">
     <div className="mx-auto max-w-[1280px] space-y-4 p-4 lg:p-6">
-      <WorkspaceFrame><WorkspaceHero title="Application research chatbot" eyebrow="Ask the application" icon="search"
-        description="Ask which stocks to monitor, how the market looks, or why an engine is paused. Answers use approved app data, not external AI or price predictions." /></WorkspaceFrame>
+      <WorkspaceFrame><WorkspaceHero title="Stock analysis assistant" eyebrow="Rule-based • No LLM" icon="search"
+        description="Ask about a stock setup, risks, entry/stop/exit, market breadth, or app status. Answers are computed from approved app data only — no external AI model, no price predictions, and no trade execution." /></WorkspaceFrame>
       <div role="log" aria-label="Research conversation" aria-live="polite" aria-busy={busy} className="space-y-5">
-        {!turns.length && <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600"><b className="text-slate-900">Ask a stock question directly</b><p>Try: &ldquo;Is SBIN bullish or bearish?&rdquo;, &ldquo;Can I buy Infosys?&rdquo;, &ldquo;What are its risks?&rdquo; or &ldquo;Show support and resistance.&rdquo; You can also ask about radar stocks, market breadth, paper results or application status.</p><p>The answer starts with your question&apos;s conclusion and explains the daily-price evidence. Bullish trend and permission to buy are separate. Unsupported data/timeframes are stated, not invented.</p></div>}
+        {!turns.length && <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600"><b className="text-slate-900">Ask a stock question directly</b><p>Try: &ldquo;Summarize SBIN setup&rdquo;, &ldquo;What are its risks?&rdquo;, &ldquo;Is it extended?&rdquo;, &ldquo;Show entry, stop and exit&rdquo;, or &ldquo;Why is RELIANCE on radar?&rdquo;. You can also ask about market breadth/gate, paper results or app status.</p><p className="mt-2 text-xs text-slate-500">Rule-based answers from app data only (no LLM). Bullish trend is not buy approval. Data time/source is shown; missing or stale data is called out.</p></div>}
         {turns.map((turn, index) => <section key={index} className="space-y-3">
           <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-emerald-700 p-4 text-white"><p className="mb-1 text-[10px] font-bold uppercase">You</p><h2 className="break-words text-sm font-semibold">{turn.question}</h2></div>
           <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4"><p className="mb-3 text-xs font-extrabold text-emerald-700">Research chatbot · App data only</p>
@@ -92,7 +101,7 @@ export function ResearchAssistant() {
             <SymbolSearch equitiesOnly fullWidth disabled={busy} label={`Search ${field.label}`} existing={[field.other].filter(Boolean)} onSelect={field.change} onChoose={(s) => setNames((previous) => ({...previous, [s.symbol]: s.name}))} />
             {field.value && <div className="mt-2 flex items-start justify-between gap-2 rounded-xl bg-emerald-50 p-2 text-xs text-emerald-800"><span className="min-w-0 break-words"><b>{field.value}</b>{names[field.value] ? ` — ${names[field.value]}` : ""}</span><button type="button" disabled={busy} aria-label={`Remove ${field.value}`} onClick={() => field.change("")} className="font-bold">Remove</button></div>}
           </div>)}</div></div>
-        <div className="flex flex-wrap gap-2">{QUESTIONS.map((q) => <button type="button" key={q} disabled={busy} onClick={() => void ask(q)} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 disabled:opacity-50">{q}</button>)}</div>
+        <div className="flex flex-wrap gap-2">{QUESTIONS.map((q) => <button type="button" key={q} disabled={busy} onClick={() => void ask(q)} className="rounded-full border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{q}</button>)}</div>
         <div className="flex items-end gap-2"><textarea aria-label="Message" value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy} maxLength={500} rows={2} required placeholder="Is SBIN bullish or bearish? Why?" onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (question.trim()) void ask(question.trim()); } }} className="min-w-0 flex-1 resize-y rounded-xl border border-slate-200 p-3 text-sm" /><button disabled={busy || !question.trim()} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white disabled:opacity-50">{busy ? "Reading..." : "Send"}</button></div>
         <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-500">Enter to send · Shift+Enter for a new line. Selected stocks stay for follow-ups. Last 10 replies, page memory only.</p><button type="button" disabled={busy} onClick={() => setTurns([])} className="text-xs font-bold text-slate-500">Clear conversation</button></div>
       </form>

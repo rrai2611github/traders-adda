@@ -6,7 +6,7 @@ import { dataFreshness } from "../market/freshness.ts";
 import { setupStatus } from "../screen/setupGate.ts";
 import { quickRows } from "../screen/quickRead.ts";
 
-export const QUESTIONS = ["Is this stock bullish or bearish?", "Can I buy this stock?", "What are its risks?", "Show support and resistance", "Which stocks should I keep on my radar?", "How is the market?", "How are the paper results?", "Compare these stocks"] as const;
+export const QUESTIONS = ["Summarize this stock setup", "Is this stock bullish or bearish?", "What are its main risks?", "Is it extended or late?", "Show entry, stop and exit", "Why is it on radar?", "Compare these stocks", "How is the market / breadth gate?"] as const;
 export const RESEARCH_INTENTS = ["analysis", "sentiment", "decision", "price", "volume", "setup", "risks", "levels", "compare", "education", "radar", "market", "strategy", "performance", "operations", "features"] as const;
 export type ResearchIntent = typeof RESEARCH_INTENTS[number];
 export const APPLICATION_INTENTS: ResearchIntent[] = ["radar", "market", "strategy", "performance", "operations", "features"];
@@ -43,18 +43,22 @@ export function researchIntent(message: string, stockContext = false): ResearchI
   if (stockContext && /compare|\bvs\b|versus/.test(text)) return "compare";
   if (/bullish|bearish|sentiment|positive or negative|uptrend|downtrend/.test(text)) return "sentiment";
   if (stockContext && /relative strength|\brs\b/.test(text) && /explain|what|meaning/.test(text)) return "education";
-  if (/can i buy|should i buy|good (time|stock|buy)|worth buying|buy or sell|should i sell|should i hold/.test(text)) return "decision";
-  if (/support|resistance|stop.?loss|target|invalidat/.test(text)) return "levels";
-  if (stockContext && /risk|caution|warning/.test(text)) return "risks";
+  if (/extended|late|too late|chasing|overextended|stretched/.test(text)) return "risks";
+  if (/data.{0,20}(fresh|stale|old|recent|updated|live|reliable)|fresh data|is.{0,20}data/.test(text)) return stockContext ? "analysis" : "operations";
+  if (/can i buy|should i buy|good (time|stock|buy)|worth buying|buy or sell|should i sell|should i hold|entry\b/.test(text)) return "decision";
+  if (/support|resistance|stop.?loss|target|invalidat|exit\b/.test(text)) return "levels";
+  if (stockContext && /risk|caution|warning|watch out|red flag/.test(text)) return "risks";
   if (stockContext && /volume|liquidity|turnover/.test(text)) return "volume";
   if (stockContext && /\bprice\b|\bcmp\b|\bltp\b/.test(text)) return "price";
-  if (stockContext && /trend|doing|outlook|view|strong|weak|momentum|analy[sz]e|analysis|tell me about|what about/.test(text)) return "analysis";
+  if (/why.{0,50}(radar|top picks|shortlist|picked|selected)|on radar/.test(text)) return "setup";
+  if (/summari[sz]e|summary|quick (view|read|take)|overview|explain this stock|tell me about this stock/.test(text)) return "analysis";
+  if (stockContext && /trend|doing|outlook|view|strong|weak|momentum|analy[sz]e|analysis|tell me about|what about|setup/.test(text)) return "analysis";
   if (/why.{0,40}\bin top picks/.test(text)) return "setup";
   if (/radar|shortlist|watchlist|watch list|top picks|which.{0,45}stocks?\b|best.{0,25}stocks?\b|stocks?.{0,30}(watch|track|monitor)/.test(text)) return "radar";
   if (/email|fyers|quota|login|engine|order mode|kill switch|not working|application working|system status|data fresh|application status|app working|paper trading.{0,35}(start|stop|running|work)|why.{0,30}paper/.test(text)) return "operations";
   if (/performance|paper results|profit|backtest|capital|money used|\bpnl\b|p&l|winning|win rate|trading results/.test(text)) return "performance";
   if (/strategy|strategies|trading rules|stop.loss rule/.test(text)) return "strategy";
-  if (/market|breadth/.test(text)) return "market";
+  if (/market|breadth|gate\b/.test(text)) return "market";
   if (/application|features|scanners|what can you|help|what can i ask/.test(text)) return "features";
   if (/relative strength|\brs\b/.test(text) && /explain|what|meaning/.test(text)) return "education";
   if (/compare|\bvs\b|versus/.test(text)) return "compare";
@@ -70,7 +74,9 @@ export function researchIntent(message: string, stockContext = false): ResearchI
 /** Only inherit an app topic for explicit follow-ups, not unrelated unsupported questions. */
 export function resolveResearchIntent(message: string, context?: ResearchIntent, stockContext = false): ResearchIntent | null {
   const direct = researchIntent(message, stockContext);
-  if (context && !APPLICATION_INTENTS.includes(context) && /^(why|explain|tell me more|more details|what about (it|this|that))[\s?!.]*$/i.test(message.trim())) return context;
+  const prompt = message.trim();
+  if (context && !APPLICATION_INTENTS.includes(context) && /^(why|explain|tell me more|more details|what about (it|this|that))[\s?!.]*$/i.test(prompt)) return context;
+  if (context && !APPLICATION_INTENTS.includes(context) && /^(summari[sz]e|summary|and risks|main risks|entry|stop|exit|is it extended|too late)\b/i.test(prompt)) return direct ?? context;
   if (context && APPLICATION_INTENTS.includes(context) && /^(why (these|those|them|this shortlist)|explain (these|those|that|the shortlist)|tell me more|more details|what about (these|those|them)|show risks|which ones|what should i do next)\b/i.test(message.trim()) &&
     (direct === null || direct === "setup" || direct === "risks") &&
     !/\b(news|fundamentals|predict|guarantee|order|holdings)\b/i.test(message)) return context;
@@ -176,7 +182,9 @@ export function researchAnswer(intent: ResearchIntent, stocks: StockResearch[], 
     if (intent === "levels") return `${s.symbol}: SMA50 ${metric(s, "SMA50 reference")}; SMA200 ${metric(s, "SMA200 reference")}; breakout pivot ${metric(s, "Pivot reference")}. These are trend/pivot references, not confirmed support/resistance. ${s.levels.join(" ")}`;
     if (intent === "price") return `${s.symbol}: snapshot price ${metric(s, "Snapshot price")} (session ${s.session ?? "unknown"}). This is not a guaranteed live executable price.`;
     if (intent === "volume") return `${s.symbol}: volume ${metric(s, "Volume vs 50-day average")}; median turnover ${metric(s, "Median turnover")}. An unfinished session is not comparable to a full day's volume.`;
-    if (intent === "decision" || intent === "setup") return `${s.symbol}: ${s.outlook.label} daily trend, but ${s.status}. ${s.outlook.label === "Bullish" ? "Bullish does not by itself mean buy." : "No buy approval is inferred from this view."} Review the complete checklist, earnings calendar and fresh execution data.`;
+    if (intent === "decision") return `${s.symbol}: ${s.outlook.label} daily trend, but ${s.status}. ${s.outlook.label === "Bullish" ? "Bullish does not by itself mean buy." : "No buy approval is inferred from this view."} Review the complete checklist, earnings calendar and fresh execution data before acting.`;
+    if (intent === "setup") return `${s.symbol}: ${s.status}. ${s.evidence[0]} ${s.evidence[1]} ${s.evidence[3]}`;
+    if (intent === "analysis") return `${s.symbol}: ${s.outlook.label} daily trend. ${s.status}. ${s.evidence[0]} ${s.evidence[1]} Key risk: ${s.risks[0] ?? "No major warning from limited checks."} Data: ${s.source}, session ${s.session ?? "unknown"}.`;
     return `${s.symbol}: ${s.outlook.label}. ${s.outlook.explanation} RS rating: ${metric(s, "RS rating (not win probability)")} (historical relative strength, not a win probability).`;
   }).join("\n");
   return {
@@ -184,7 +192,8 @@ export function researchAnswer(intent: ResearchIntent, stocks: StockResearch[], 
     title: educational ? "Understanding relative strength" : intent === "compare" ? "Stock comparison" :
       intent === "sentiment" ? "Bullish or bearish?" : intent === "decision" ? "Can I buy this stock?" :
       intent === "price" ? "Stock price" : intent === "volume" ? "Volume and liquidity" :
-      intent === "risks" ? "Risk review" : intent === "levels" ? "Reference levels" : intent === "setup" ? "Setup explanation" : "Stock research",
+      intent === "risks" ? "Risk review" : intent === "levels" ? "Reference levels (entry / stop / exit)" :
+      intent === "setup" ? "Setup summary / why on radar" : "Stock research summary",
     summary: educational ? "RS ranks historical relative performance among the scanned stocks. It is not a probability of profit or a forecast." :
       direct || "Read-only, rule-based explanation of the application's snapshot. No external AI, predictions or trade execution.",
     symbols: stocks.map((s) => s.symbol), readAt: now,

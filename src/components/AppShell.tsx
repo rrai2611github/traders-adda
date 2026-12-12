@@ -12,7 +12,7 @@ import { useNow } from "@/hooks/useNow";
 import { getMarketStatus } from "@/lib/market/marketHours";
 import { authClient } from "@/lib/auth-client";
 
-export type ShellPage = "positions" | "backtest" | "radar" | "performance" | "assistant" | "playbook";
+export type ShellPage = "positions" | "backtest" | "radar" | "performance" | "assistant" | "opencode" | "playbook";
 
 const TITLES: Record<ShellPage, string> = {
   positions: "Portfolio",
@@ -20,6 +20,7 @@ const TITLES: Record<ShellPage, string> = {
   radar: "Email track record",
   performance: "Results",
   assistant: "Assistant",
+  opencode: "OpenCode",
   playbook: "Trading playbook",
 };
 
@@ -54,6 +55,8 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
             <SideItem icon="today" label="Today" current={false} collapsed={false} onClick={go("/")} />
             <SideItem icon="journal" label="Positions & strategy" current={current === "positions"} collapsed={false} onClick={go("/positions")} />
             <SideItem icon="signals" label="Historical backtest" current={current === "backtest"} collapsed={false} onClick={go("/backtest")} />
+            <SideItem icon="search" label="Assistant" current={current === "assistant"} collapsed={false} onClick={go("/assistant")} />
+            {isAdmin && <SideItem icon="link" label="OpenCode" current={current === "opencode"} collapsed={false} onClick={go("/opencode")} />}
             {isAdmin && <SideItem icon="picks" label="Email track record" current={current === "radar"} collapsed={false} onClick={go("/radar")} />}
             <SideItem icon="watchlist" label="Watchlist" current={false} collapsed={false} onClick={go("/#watchlist")} />
           </SideGroup>

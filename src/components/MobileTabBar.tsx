@@ -5,11 +5,12 @@ import { usePathname } from "next/navigation";
 import { NavIcon, type NavIconName } from "./NavIcons";
 import { authClient } from "@/lib/auth-client";
 
-const TABS: ReadonlyArray<{ href: string; label: string; icon: NavIconName }> = [
+const TABS: ReadonlyArray<{ href: string; label: string; icon: NavIconName; adminOnly?: boolean }> = [
   { href: "/", label: "Today", icon: "today" },
+  { href: "/assistant", label: "Assistant", icon: "search" },
   { href: "/positions", label: "Portfolio", icon: "journal" },
   { href: "/backtest", label: "Backtest", icon: "signals" },
-  { href: "/radar", label: "Emails", icon: "picks" },
+  { href: "/radar", label: "Emails", icon: "picks", adminOnly: true },
 ];
 
 /**
@@ -24,7 +25,7 @@ export function MobileTabBar() {
 
 function VisibleMobileTabBar({ pathname }: { pathname: string }) {
   const { data: session } = authClient.useSession();
-  const tabs = session?.user.role === "admin" ? TABS : TABS.filter((tab) => tab.href !== "/radar");
+  const tabs = session?.user.role === "admin" ? TABS : TABS.filter((tab) => !tab.adminOnly);
   return (
     <nav aria-label="Main tabs" className="tabbar">
       {tabs.map((tab) => {

@@ -368,7 +368,12 @@ export function StockDetailDrawer({
             {quote.fetchedAt ? ` · Fetched ${new Date(quote.fetchedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST` : ""}
             {" · Cached quotes may be stale; do not assume this is an executable price."}
           </p>}
-          <a href={`/assistant?symbol=${encodeURIComponent(symbol)}`} className="mt-3 inline-block rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200">Ask about this stock</a>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Summarize ${symbol} setup`)}`} className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/20">Ask assistant</a>
+            <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`What are the main risks for ${symbol}?`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Risks</a>
+            <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Show entry, stop and exit for ${symbol}`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Entry / stop / exit</a>
+          </div>
+          <p className="mt-2 text-[11px] text-slate-400">Rule-based answers from app data (no LLM). Not investment advice.</p>
         </header>
 
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-3 sm:p-5">

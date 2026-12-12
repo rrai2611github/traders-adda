@@ -9,6 +9,8 @@ const secret = process.env.BETTER_AUTH_SECRET
   ?? (process.env.NODE_ENV === "production" ? buildOnlySecret : "local-development-secret-change-before-deploy");
 const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:3000";
+const googleClientId = process.env.GOOGLE_CLIENT_ID?.trim();
+const googleClientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
 
 export const auth = betterAuth({
   appName: "Traders Adda",
@@ -16,14 +18,25 @@ export const auth = betterAuth({
   secret,
   database: authDbPool,
   trustedOrigins: [baseURL],
+  account: {
+    accountLinking: { enabled: true },
+  },
   emailAndPassword: {
     enabled: true,
+    disableSignUp: true,
     minPasswordLength: 12,
     maxPasswordLength: 128,
     sendResetPassword: async ({ user, url }) => {
       await sendAccountEmail(user.email, "Reset your Traders Adda password", "Use this link to reset your password.", url);
     },
   },
+  socialProviders: googleClientId && googleClientSecret ? {
+    google: {
+      clientId: googleClientId,
+      clientSecret: googleClientSecret,
+      prompt: "select_account",
+    },
+  } : {},
   databaseHooks: {
     user: {
       create: {
@@ -48,5 +61,5 @@ export function assertAuthEnvironment(): void {
     throw new Error("Set BETTER_AUTH_SECRET to a random value of at least 32 characters.");
   }
   if (!process.env.BETTER_AUTH_URL) throw new Error("Set BETTER_AUTH_URL to the public website URL.");
-  if (!adminEmail) throw new Error("Set ADMIN_EMAIL before enabling account registration.");
+  if (!adminEmail) throw new Error("Set ADMIN_EMAIL before enabling account access.");
 }

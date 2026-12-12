@@ -3,7 +3,7 @@ export type RouteAccess =
   | { kind: "redirect" }
   | { kind: "forbidden"; error: string };
 
-const ADMIN_PAGES = ["/admin", "/performance", "/radar", "/scalp"];
+const ADMIN_PAGES = ["/admin", "/performance", "/radar", "/scalp", "/opencode"];
 const USER_PAGES = ["/", "/assistant", "/backtest", "/playbook", "/positions", "/tracker"];
 const USER_API_PREFIXES = ["/api/market", "/api/assistant", "/api/member/backtest", "/api/paper", "/api/user/watchlist", "/api/user/saved-scans", "/api/positions", "/api/tracker", "/api/strategy-health"];
 const ADMIN_API_PREFIXES = ["/api/paper/index", "/api/scalp"];
