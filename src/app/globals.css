@@ -191,6 +191,126 @@ a {
   animation: shimmer 1.4s ease-in-out infinite;
 }
 
+/* ---------- Login showcase ----------
+   The sign-in page is always the dark navy brand surface, whatever the saved theme, so its colours are pinned instead of
+   using the palette utilities (which remap in dark mode). */
+@keyframes auth-rise {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.auth-rise {
+  animation: auth-rise 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes auth-drift {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -22px, 0) scale(1.05);
+  }
+}
+
+.auth-orb {
+  animation: auth-drift 16s ease-in-out infinite;
+}
+
+@keyframes auth-grid-pan {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 56px 56px;
+  }
+}
+
+.auth-grid {
+  background-image:
+    linear-gradient(to right, rgba(126, 156, 210, 0.13) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(126, 156, 210, 0.13) 1px, transparent 1px);
+  background-size: 56px 56px;
+  animation: auth-grid-pan 22s linear infinite;
+}
+
+.auth-fade-x {
+  mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
+}
+
+@keyframes auth-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.auth-chart-line {
+  stroke-dasharray: 780;
+  stroke-dashoffset: 780;
+  animation: auth-draw 2.6s cubic-bezier(0.25, 0.8, 0.2, 1) 0.45s forwards;
+}
+
+@keyframes auth-candle {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scaleY(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scaleY(1);
+  }
+}
+
+.auth-candle {
+  transform-box: fill-box;
+  transform-origin: center bottom;
+  animation: auth-candle 750ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes auth-glow {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.auth-glow {
+  animation: auth-glow 3.2s ease-in-out infinite;
+}
+
+@keyframes auth-ticker {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.auth-ticker {
+  animation: auth-ticker 42s linear infinite;
+}
+
+.auth-ticker:hover {
+  animation-play-state: paused;
+}
+
+/* Short laptop screens keep the sign-in card in view: the showcase drops its feature cards instead of pushing the page down. */
+@media (min-width: 1024px) and (max-height: 860px) {
+  .auth-features {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

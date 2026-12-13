@@ -11,17 +11,33 @@ import { SymbolSearch } from "./SymbolSearch";
 const timestamp = (at: number | null) => at == null ? "Not recorded" : new Date(at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) + " IST";
 type Turn = { question: string; answer?: ResearchAnswer; error?: string };
 
+const CHECK_STYLE = {
+  pass: { icon: "✓", className: "bg-emerald-600 text-white" },
+  warn: { icon: "!", className: "bg-amber-500 text-white" },
+  fail: { icon: "✕", className: "bg-rose-600 text-white" },
+  na: { icon: "–", className: "bg-slate-300 text-slate-700" },
+} as const;
+
+const VERDICT_STYLE = {
+  ready: "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200",
+  partly: "bg-amber-50 text-amber-900 ring-1 ring-amber-200",
+  "not-yet": "bg-rose-50 text-rose-800 ring-1 ring-rose-200",
+} as const;
+
 function followUps(answer: ResearchAnswer): string[] {
   const symbol = answer.symbols[0];
   if (answer.focus === "radar") return ["Why these stocks?", "How is the market / breadth gate?", "What are the main risks in this shortlist?"];
   if (answer.focus === "market") return ["Which stocks should I keep on my radar?", "Which strategy do we use?", "How are the paper results?"];
   if (answer.focus === "performance" || answer.focus === "operations" || answer.focus === "strategy" || answer.focus === "features") return ["How is the market / breadth gate?", "Which stocks should I keep on my radar?", "How are the paper results?"];
   if (!symbol) return QUESTIONS.slice(0, 4) as unknown as string[];
+  if (answer.focus === "readiness") return [`What changed for ${symbol} since the last close?`, `What are the main risks for ${symbol}?`, `Show entry, stop and exit for ${symbol}`];
+  if (answer.focus === "changes") return [`Why is ${symbol} not buy-ready?`, `What are the main risks for ${symbol}?`, `Is ${symbol} extended or late?`];
   return [
+    `Why is ${symbol} not buy-ready?`,
+    `What changed for ${symbol} since the last close?`,
     `What are the main risks for ${symbol}?`,
     `Show entry, stop and exit for ${symbol}`,
-    `Is ${symbol} extended or late?`,
-    answer.symbols[1] ? `Compare ${answer.symbols[0]} and ${answer.symbols[1]}` : `Why is ${symbol} on radar?`,
+    answer.symbols[1] ? `Compare ${answer.symbols[0]} and ${answer.symbols[1]}` : `Is ${symbol} extended or late?`,
   ];
 }
 
@@ -87,7 +103,7 @@ export function ResearchAssistant() {
   return <AppShell current="assistant">
     <div className="mx-auto max-w-[1280px] space-y-4 p-4 lg:p-6">
       <WorkspaceFrame><WorkspaceHero title="Stock analysis assistant" eyebrow="Rule-based • No LLM" icon="search"
-        description="Ask about a stock setup, risks, entry/stop/exit, market breadth, or app status. Answers are computed from approved app data only — no external AI model, no price predictions, and no trade execution." /></WorkspaceFrame>
+        description="Ask about a stock setup, buy-ready checklist, risks, entry/stop/exit, market breadth, or app status. Answers are computed from approved app data only — no external AI model, no price predictions, and no trade execution." /></WorkspaceFrame>
 
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
@@ -98,7 +114,7 @@ export function ResearchAssistant() {
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">No predictions</span>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">Shows freshness</span>
               </div>
-              <p className="mt-3"><b className="text-slate-900">Ask a stock question directly.</b> Try: &ldquo;Summarize SBIN setup&rdquo;, &ldquo;What are its risks?&rdquo;, &ldquo;Is it extended?&rdquo;, &ldquo;Show entry, stop and exit&rdquo;, or &ldquo;Why is RELIANCE on radar?&rdquo;.</p>
+              <p className="mt-3"><b className="text-slate-900">Ask a stock question directly.</b> Try: &ldquo;Summarize SBIN setup&rdquo;, &ldquo;Is it buy-ready?&rdquo;, &ldquo;What changed since last close?&rdquo;, &ldquo;What are its risks?&rdquo;, &ldquo;Show entry, stop and exit&rdquo;, or &ldquo;Why is RELIANCE on radar?&rdquo;.</p>
               <p className="mt-2 text-xs text-slate-500">Bullish trend is not buy approval. Missing or stale data is called out.</p>
             </div>}
 
@@ -126,12 +142,26 @@ export function ResearchAssistant() {
                     <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Daily trend • not a forecast</p>
                     <p className="mt-2 text-xs leading-5 text-slate-600">{s.outlook.explanation}</p>
                     <p className="my-2 text-sm font-bold text-emerald-700">{s.status}</p>
+                    {turn.answer?.focus === "changes" && <ul className="mt-2 list-inside list-disc space-y-1 text-xs leading-5 text-slate-600">{s.changeNotes.map((note) => <li key={note}>{note}</li>)}</ul>}
                     {turn.answer?.focus === "radar" && <p className="text-xs leading-5 text-slate-600">{s.evidence[0]} {s.evidence[3]}</p>}
 
                     <details open={turn.answer?.focus !== "radar"} className="mt-2">
                       <summary className="cursor-pointer text-xs font-bold text-emerald-700">Facts, risks and reference levels</summary>
                       <p className="mt-2 break-words rounded-lg bg-slate-50 p-2 text-xs leading-5 text-slate-500">{s.source} • Session {s.session ?? "unavailable"}<br />Provider/session: {timestamp(s.quoteAt)}<br />Fetched: {timestamp(s.fetchedAt)}</p>
                       <dl className="my-3 grid grid-cols-2 gap-3">{s.metrics.map((m) => <div key={m.label} className="min-w-0"><dt className="text-xs text-slate-500">{m.label}</dt><dd className="break-words text-sm font-bold text-slate-900">{m.value}</dd></div>)}</dl>
+                      {s.checklist && <div className="my-3 rounded-xl border border-slate-200 bg-white p-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="text-xs font-bold text-slate-800">Buy-ready checklist</h4>
+                          <span className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${VERDICT_STYLE[s.checklist.verdict]}`}>{s.checklist.headline}</span>
+                        </div>
+                        <ul className="mt-2 space-y-1.5">
+                          {s.checklist.items.map((item) => <li key={item.key} className="flex items-start gap-2 text-xs">
+                            <span aria-label={item.state} className={`mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full text-[10.5px] font-black ${CHECK_STYLE[item.state].className}`}>{CHECK_STYLE[item.state].icon}</span>
+                            <span className="min-w-0"><b className="text-slate-800">{item.label}</b><span className="block text-[11px] leading-5 text-slate-500">{item.detail}</span></span>
+                          </li>)}
+                        </ul>
+                        <p className="mt-2 text-[11px] text-slate-500">Same rules as the app&apos;s trade checklist. A pass is not a buy signal.</p>
+                      </div>}
                       {[{ title: "Measured evidence", lines: s.evidence, focus: "setup" }, { title: "Risks / limitations", lines: s.risks, focus: "risks" }, { title: "Reference levels (plan)", lines: s.levels, focus: "levels" }, { title: "Missing information", lines: s.missing, focus: "" }].sort((a,b) => Number(b.focus === turn.answer?.focus) - Number(a.focus === turn.answer?.focus)).map(({title, lines}) =>
                         <div key={title} className="mt-3"><h4 className="text-xs font-bold text-slate-800">{title}</h4><ul className="mt-1 list-inside list-disc space-y-1 text-xs leading-5 text-slate-600">{lines.map((line) => <li key={line}>{line}</li>)}</ul></div>)}
                     </details>

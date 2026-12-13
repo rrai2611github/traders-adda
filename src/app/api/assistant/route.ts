@@ -94,6 +94,7 @@ export async function POST(request: Request) {
         lastDay: last ? istDateKey(last.t) : null,
         pick: pick ? { ...pick, resultsInDays: null, analysis: analysePick(pick, { breadth50: breadth }) } : null,
         picksAvailable: top5.status === "ready", warnings, breadth, now,
+        candles: scan.candlesBySymbol.get(symbol) ?? [],
       });
     });
     return Response.json(intent === "radar" ? radarAnswer(stocks, breadth, now, state.snapshot.completedAt, globalWarnings) :

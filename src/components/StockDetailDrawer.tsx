@@ -189,7 +189,10 @@ export function StockDetailDrawer({
   onAddToWatchlist: (symbol: string) => void;
 }) {
   const [horizon, setHorizon] = useState<BuyHorizon>("mid");
-  const [tab, setTab] = useState<'overview' | 'chart' | 'plan' | 'research'>('overview');
+  // Derive the tab from the symbol instead of resetting it in an effect: a new stock starts on Overview with no extra render.
+  const [tabState, setTabState] = useState<{ symbol: string; tab: 'overview' | 'chart' | 'plan' | 'research' }>({ symbol, tab: 'overview' });
+  const tab = tabState.symbol === symbol ? tabState.tab : 'overview';
+  const setTab = (next: 'overview' | 'chart' | 'plan' | 'research') => setTabState({ symbol, tab: next });
   const [resolvedPlan, setResolvedPlan] = useState<{ symbol: string; plan: TradePlan | null } | null>(null);
   const onPlanChange = useCallback((symbol: string, plan: TradePlan | null) => {
     setResolvedPlan({ symbol, plan });
@@ -267,8 +270,6 @@ export function StockDetailDrawer({
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-
-  useEffect(() => { setTab('overview'); }, [symbol]);
 
   const activeHorizon = HORIZONS.find((option) => option.key === horizon)!;
 
@@ -437,6 +438,8 @@ export function StockDetailDrawer({
                 <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Summarize ${symbol} setup`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Summarize setup</a>
                 <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`What are the main risks for ${symbol}?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Main risks</a>
                 <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Is ${symbol} extended or late?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Extended / late?</a>
+                <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Is ${symbol} buy-ready?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Buy-ready?</a>
+                <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`What changed for ${symbol} since the last close?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">What changed?</a>
                 <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Why is ${symbol} on radar?`)}`} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Why on radar?</a>
               </div>
             </Card>
