@@ -5,7 +5,9 @@ import { routeAccess } from "../src/lib/routeAccess.ts";
 test("members can reach saved scans and the fixed member backtest, but not admin routes", () => {
   assert.deepEqual(routeAccess("/api/user/saved-scans", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/api/member/backtest", true, "user"), { kind: "allow" });
+  assert.deepEqual(routeAccess("/api/visitor", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/backtest", false, "user"), { kind: "allow" });
+  assert.deepEqual(routeAccess("/indices/nifty50", false, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/api/backtest", true, "user"), {
     kind: "forbidden",
     error: "This feature is only available to administrators.",

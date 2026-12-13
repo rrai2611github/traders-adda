@@ -6,15 +6,20 @@ import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { buildTopPicks } from "@/lib/screen/topPicks";
 import { analysePick } from "@/lib/screen/pickAnalysis";
 import { getWeeklyTop5 } from "@/lib/screen/weeklyTop5Results";
-import { APPLICATION_INTENTS, RESEARCH_INTENTS, mentionedStocks, researchAnswer, resolveResearchIntent, stockResearch, type ResearchIntent } from "@/lib/assistant/research";
+import { APPLICATION_INTENTS, RESEARCH_INTENTS, mentionedStocks, researchAnswer, resolveResearchIntent, stockResearch, type ResearchAnswer, type ResearchIntent } from "@/lib/assistant/research";
 import { applicationAnswer, radarAnswer, radarCandidates } from "@/lib/assistant/application";
+import { answerForRole } from "@/lib/assistant/roleLinks";
 import { performanceReport } from "@/lib/performance/report";
 import { istDateKey } from "@/lib/market/marketHours";
+import { sessionFromRequest } from "@/lib/auth-session";
 
 export const dynamic = "force-dynamic";
 const headers = { "Cache-Control": "no-store" };
 
 export async function POST(request: Request) {
+  const session = await sessionFromRequest(request);
+  const isAdmin = session?.user.role === "admin";
+  const respond = (answer: ResearchAnswer) => Response.json(answerForRole(answer, isAdmin), { headers });
   let body: unknown;
   try { body = await request.json(); } catch {
     return Response.json({ error: "Send valid JSON with a message and optional NSE symbols." }, { status: 400, headers });
@@ -33,7 +38,7 @@ export async function POST(request: Request) {
   if (!intent) return Response.json({ error: "I can explain radar stocks, market breadth, strategies, app features, paper results, Fyers/email/engine status and individual stocks. Try 'Which stocks should I keep on my radar?' No unrestricted AI, predictions, news, fundamentals, private holdings or trade actions." }, { status: 422, headers });
   const applicationScope = APPLICATION_INTENTS.includes(intent);
   if (!applicationScope && /\bintraday\b|\bscalp\b|\b\d+\s*(min|minute|hour|hr)\b/i.test(body.message)) {
-    return Response.json({ error: "This stock answer uses daily-price trend data, not intraday candles. I cannot verify an intraday bullish/bearish call here. Use the stock chart or Scalp Desk for that timeframe, or ask for the daily trend." }, { status: 422, headers });
+    return Response.json({ error: `This stock answer uses daily-price trend data, not intraday candles. I cannot verify an intraday bullish/bearish call here. Use the${isAdmin ? " stock chart or Scalp Desk" : " stock chart"} for that timeframe, or ask for the daily trend.` }, { status: 422, headers });
   }
   const named = body.message.trim().match(/^analy[sz]e\s+(.+)$/i)?.[1] ??
     body.message.trim().match(/^is\s+(.+?)\s+(?:bullish|bearish|in an? (?:uptrend|downtrend))/i)?.[1] ??
@@ -49,12 +54,12 @@ export async function POST(request: Request) {
   }
   const instruments = symbols.map((s) => EQUITIES.find((i) => i.symbol === s));
   if (instruments.some((i) => !i)) return Response.json({ error: "Unknown NSE equity symbol. Use its exact symbol, for example SBIN or ICICIBANK." }, { status: 400, headers });
-  if (intent === "education" && !symbols.length) return Response.json(researchAnswer(intent, [], null, Date.now()), { headers });
+  if (intent === "education" && !symbols.length) return respond(researchAnswer(intent, [], null, Date.now()));
   try {
-    if (intent === "strategy" || intent === "features") return Response.json(applicationAnswer(intent, Date.now()), { headers });
+    if (intent === "strategy" || intent === "features") return respond(applicationAnswer(intent, Date.now()));
     if (intent === "performance" || intent === "operations") {
       const now = Date.now();
-      return Response.json(applicationAnswer(intent, now, performanceReport(now, false)), { headers });
+      return respond(applicationAnswer(intent, now, performanceReport(now, false)));
     }
     const state = getUniverseSnapshot();
     if (state.status === "warming") return universeWarmingResponse(state.progress);
@@ -73,10 +78,10 @@ export async function POST(request: Request) {
     if (top5.status !== "ready") globalWarnings.push("Top Picks source is not ready; the shortlist cannot be verified.");
     if (intent === "market") {
       const answer = researchAnswer(intent, [], breadth, now);
-      return Response.json({ ...answer, title: "Market conditions from the application", summary: "Measured market participation, not a market-direction forecast.",
+      return respond({ ...answer, title: "Market conditions from the application", summary: "Measured market participation, not a market-direction forecast.",
         sections: [{ title: "Scan evidence", lines: [`${eligible.length} stocks pass the trading floor out of ${scan.metrics.length} measured; ${state.snapshot.histories.size}/${state.snapshot.total} histories available.`,
           `${state.snapshot.dataQuality.excluded.length} histories excluded; ${state.snapshot.dataQuality.truncated.length} shortened; ${state.snapshot.dataQuality.historyFallback.length} cached after refresh failure.`,
-          `Snapshot completed: ${new Date(state.snapshot.completedAt).toISOString()}.`, ...globalWarnings] }, ...answer.sections] }, { headers });
+          `Snapshot completed: ${new Date(state.snapshot.completedAt).toISOString()}.`, ...globalWarnings] }, ...answer.sections] });
     }
     const answerSymbols = intent === "radar" ? radar.map((p) => p.symbol) : symbols;
     const stocks = answerSymbols.map((symbol) => {
@@ -97,8 +102,8 @@ export async function POST(request: Request) {
         candles: scan.candlesBySymbol.get(symbol) ?? [],
       });
     });
-    return Response.json(intent === "radar" ? radarAnswer(stocks, breadth, now, state.snapshot.completedAt, globalWarnings) :
-      researchAnswer(intent, stocks, breadth, now), { headers });
+    return respond(intent === "radar" ? radarAnswer(stocks, breadth, now, state.snapshot.completedAt, globalWarnings) :
+      researchAnswer(intent, stocks, breadth, now));
   } catch (error) {
     console.error("[assistant] research failed:", error);
     return Response.json({ error: error instanceof Error ? error.message : "Research snapshot unavailable." }, { status: 502, headers });

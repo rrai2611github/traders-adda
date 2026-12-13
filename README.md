@@ -215,6 +215,12 @@ Research counts are not the curated Today's Picks list.
 
 Desktop navigation, the command palette and mobile tabs share five destinations:
 **Today, Portfolio, Research, Results, Assistant**.
+Members see **Today**, **Positions & strategy**, **Historical backtest**,
+**Assistant**, **Watchlist**, the research/scanner tools, the playbook and the
+paper journal. An **Admin tools** group — **Results**, **Email track record**,
+**Index Scalp Desk** and **OpenCode** — appears only for administrator accounts,
+and `/admin` is reachable from the account menu. Members can open an index's
+detail page from the market strip; admin-only pages redirect members home.
 Research (`/#scanner-directory`) starts with **Watchlist**, **Stock research** and
 **Market overview**, with the scanner catalog and practice/older tools collapsed
 until requested. Stock-drawer watchlist actions remain available.
@@ -222,7 +228,7 @@ Results (`/performance`) starts with strategy results, with secondary links to
 **Historical backtest** (`/backtest`) and **Email track record** (`/radar`);
 members can run the fixed supported historical strategy presets; custom backtest
 settings and email track records remain admin-only. Automation status, system
-health and market-feed diagnostics remain available.
+health and market-feed diagnostics remain available to administrators.
 Portfolio (`/positions`) focuses on real holdings; the real-trade journal,
 order review, paper strategy and email delivery activity are collapsed.
 Existing `#strategy-check`, `#order-approvals` and `#email-activity` links open
@@ -709,10 +715,15 @@ This app uses server routes and persistent `.cache` files, so deploy it as a Rai
 - `EMAIL_FROM_NAME`: the sender name (defaults to `Traders Adda`); `EMAIL_REPLY_TO` can be set to `tradersaddaofficial@gmail.com`.
 - `EMAIL_TO`: comma-separated recipients for scheduled alert emails.
 - `PERSONAL_ALERT_EMAIL`: owner/admin-only recipient for personal alerts, including stale or failed shared-history refresh notifications.
+- `TELEGRAM_BOT_TOKEN`: secret token from BotFather; keep it server-side.
+- `TELEGRAM_CHAT_ID`: the destination group chat ID after adding the bot to the group.
+- `TELEGRAM_AUTO_SEND`: set to `1` to send one daily scanner digest after the completed market scan is ready; defaults to off.
 
 For email, create a Resend account, verify a domain you control, add its DNS records, and create an API key. In Railway, set `RESEND_API_KEY`, set `EMAIL_FROM` to an address on that verified domain, and set `EMAIL_REPLY_TO` to `tradersaddaofficial@gmail.com`. Set `EMAIL_TO` for scheduled alerts and `PERSONAL_ALERT_EMAIL` for owner-only alerts; `AUTH_EMAIL_FROM` is optional and otherwise uses `EMAIL_FROM`. Remove the old SMTP variables, then redeploy. Gmail addresses cannot be used as the Resend sender unless the provider authorizes them.
 
 New accounts are created through Google sign-in and the verified Google email, profile, linked provider account, and sessions are stored in Better Auth's PostgreSQL tables. New email/password registrations are disabled; existing members can still sign in with their password. Signing in with Google using the same verified email links an existing account, preserving its user ID and private data. Email delivery remains available for existing password resets and scheduled alerts.
+
+For Telegram alerts, create a bot with `@BotFather`, add it to your group, and allow it to send messages. Set `TELEGRAM_BOT_TOKEN` and the group's `TELEGRAM_CHAT_ID` on the Railway app service. Set `TELEGRAM_AUTO_SEND=1` for the daily scanner digest; the administrator can also share an individual stock's server-generated research summary from its stock-details drawer. Telegram delivery requires outbound access to `api.telegram.org`.
 
 Database migrations run automatically before `npm start` through the `prestart` lifecycle hook; the local Windows startup script runs the same migration before launching the app. Set `DATABASE_URL` before starting the service. The migration creates Better Auth's tables, the per-user watchlist/saved-scan/positions/strategy-test tables, the account-level visitor counter, and the admin audit log. It is safe to rerun. Saved Stock Screener filters are stored per account; existing device-local scans are imported once when that account has no saved list. On the first admin dashboard/portfolio load after migration, existing `.cache` positions and strategy-test files are imported into that admin account; the files remain as the admin background-jobs mirror. If Railway or another host uses a custom command that bypasses `npm start`, configure `npm run db:migrate` as its pre-deploy command. Keep a persistent volume mounted at `/app/.cache` and use one app replica because other existing application state is also file-backed.
 

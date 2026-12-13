@@ -184,6 +184,7 @@ interface ChartinkScannerSectionProps {
   loadingMessage?: string | null;
   watchlistSymbols: string[];
   onAddToWatchlist: (symbol: string) => void;
+  isAdmin: boolean;
 }
 
 export function ChartinkScannerSection({
@@ -195,6 +196,7 @@ export function ChartinkScannerSection({
   loadingMessage,
   watchlistSymbols,
   onAddToWatchlist,
+  isAdmin,
 }: ChartinkScannerSectionProps) {
   const [liquidOnly, setLiquidOnly] = useState(true);
   const [chosenView, setView] = useState<View | null>(null);
@@ -319,7 +321,7 @@ export function ChartinkScannerSection({
 
       <BuyRulesCard active={active} />
       <BacktestCard active={active} />
-      <HourlyEmailPanel />
+      {isAdmin && <HourlyEmailPanel />}
 
       {data && (
         <p

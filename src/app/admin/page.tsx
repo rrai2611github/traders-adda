@@ -3,14 +3,23 @@ import { AdminAuditLog } from "@/components/admin/AdminAuditLog";
 import { ServiceHealth } from "@/components/admin/ServiceHealth";
 import { VisitorCount } from "@/components/admin/VisitorCount";
 import { AccountMenu } from "@/components/auth/AccountMenu";
+import Link from "next/link";
 
 export default function AdminPage() {
   return (
     <main className="min-h-screen bg-slate-50">
-      <header className="flex items-center justify-between border-b border-slate-200 bg-white px-5 py-4">
-        <div>
-          <p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-700">Traders Adda</p>
-          <h1 className="mt-1 text-xl font-black text-slate-900">Admin tools</h1>
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-5 py-4">
+        <div className="flex items-center gap-3">
+          <Link href="/" className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-bold text-slate-600 transition hover:bg-slate-50 hover:text-slate-900">
+            ← Workspace
+          </Link>
+          <div>
+            <p className="text-xs font-black uppercase tracking-[0.16em] text-emerald-700">Traders Adda</p>
+            <h1 className="mt-1 flex items-center gap-2 text-xl font-black text-slate-900">
+              Admin tools
+              <span className="rounded-full border border-[#e6d3a3] bg-[#fffaf0] px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.12em] text-[#8c6200]">Admin only</span>
+            </h1>
+          </div>
         </div>
         <AccountMenu />
       </header>

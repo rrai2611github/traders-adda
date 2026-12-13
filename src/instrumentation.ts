@@ -6,6 +6,8 @@ export async function register() {
   startHourlyEmailScheduler();
   const { startPreOpenEmailScheduler } = await import("./lib/alerts/preOpenEmail");
   startPreOpenEmailScheduler();
+  const { startAlertScheduler } = await import("./lib/alerts/dailyAlert");
+  startAlertScheduler();
   const { startPaperStraddleScheduler } = await import("./lib/scalp/paperStraddleRun");
   startPaperStraddleScheduler();
   const { startPaperEngine } = await import("./lib/paper/paperServer");

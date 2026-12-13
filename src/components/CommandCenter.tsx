@@ -260,6 +260,7 @@ export function CommandCenter({
   horizon,
   onHorizonChange,
   onOpenMetric,
+  isAdmin,
 }: {
   scan: ScreenScan | null;
   error: boolean;
@@ -272,6 +273,7 @@ export function CommandCenter({
   horizon: BuyHorizon;
   onHorizonChange: (horizon: BuyHorizon) => void;
   onOpenMetric: (metric: DashboardMetric) => void;
+  isAdmin: boolean;
 }) {
   const selectedMetric = metric;
   const research = view === "research";
@@ -681,7 +683,7 @@ export function CommandCenter({
             <div className="flex flex-wrap gap-3 border-t border-border p-4">
               <LinkButton label="Older scanner picks · experimental" onClick={() => onNavigate("picks")} />
               <LinkButton label="Paper trades & journal" onClick={() => onNavigate("journal")} />
-              <a href="/scalp" className="px-2 py-1 text-xs font-bold text-emerald-700">Index Scalp Desk</a>
+              {isAdmin && <a href="/scalp" className="px-2 py-1 text-xs font-bold text-emerald-700">Index Scalp Desk</a>}
               <LinkButton label="About & risk" onClick={() => onNavigate("learn")} />
             </div>
           </details>

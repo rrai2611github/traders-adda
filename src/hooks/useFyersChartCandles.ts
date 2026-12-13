@@ -9,11 +9,13 @@ const REFRESH_MS = 5 * 60_000;
 /**
  * Daily chart candles from Fyers when the user is logged in to Fyers today;
  * `null` otherwise, so the caller falls back to the scan's (Yahoo) candles.
+ * Pass `enabled: false` for members, who cannot connect Fyers.
  */
-export function useFyersChartCandles(symbol: string, sessions = 750): Candle[] | null {
+export function useFyersChartCandles(symbol: string, sessions = 750, enabled = true): Candle[] | null {
   const [state, setState] = useState<{ symbol: string; candles: Candle[] } | null>(null);
 
   useEffect(() => {
+    if (!enabled) return;
     let disposed = false;
     const load = async () => {
       try {
@@ -31,9 +33,9 @@ export function useFyersChartCandles(symbol: string, sessions = 750): Candle[] |
       disposed = true;
       window.clearInterval(timer);
     };
-  }, [symbol, sessions]);
+  }, [symbol, sessions, enabled]);
 
-  return state?.symbol === symbol ? state.candles : null;
+  return enabled && state?.symbol === symbol ? state.candles : null;
 }
 
 const marketOpen = (now = Date.now()) => {

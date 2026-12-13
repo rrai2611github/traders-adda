@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { authClient } from "@/lib/auth-client";
 
 interface FyersStatus {
   configured: boolean;
@@ -16,9 +17,13 @@ const inWindow = () => {
   return day >= 1 && day <= 5 && minutes >= 8 * 60 + 30 && minutes <= 15 * 60 + 40;
 };
 
+/** Admin-only: members cannot connect a broker account, so the banner is never shown to them. */
 export function FyersBanner() {
+  const { data: session } = authClient.useSession();
+  const isAdmin = session?.user.role === "admin";
   const [status, setStatus] = useState<FyersStatus | null>(null);
   useEffect(() => {
+    if (!isAdmin) return;
     let alive = true;
     const load = async () => {
       try {
@@ -31,8 +36,8 @@ export function FyersBanner() {
     void load();
     const timer = setInterval(() => void load(), 60_000);
     return () => { alive = false; clearInterval(timer); };
-  }, []);
-  if (!status?.configured || !inWindow()) return null;
+  }, [isAdmin]);
+  if (!isAdmin || !status?.configured || !inWindow()) return null;
   if (status.connected) return null;
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">

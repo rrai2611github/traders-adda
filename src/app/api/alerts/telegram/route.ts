@@ -1,21 +1,79 @@
 import { requireAdminResponse } from "@/lib/auth-session";
+import { GET as screenGET } from "@/app/api/market/screen/route";
+import type { ScreenScan } from "@/hooks/useScreenScan";
+import { alertStatus, previewAlert, sendAlertNow } from "@/lib/alerts/dailyAlert";
+import { buildStockAnalysisTelegramMessage } from "@/lib/alerts/stockTelegram";
+import { sendTelegram, telegramConfig } from "@/lib/alerts/telegram";
 
 export const dynamic = "force-dynamic";
 
 const noStore = { "Cache-Control": "no-store" };
-const unsupported = () => Response.json(
-  { ok: false, error: "Telegram alerts are disabled because Telegram is not supported in this environment." },
-  { status: 410, headers: noStore },
-);
+
+function sameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  const host = request.headers.get("host");
+  return !origin || !host || new URL(origin).host === host;
+}
 
 export async function GET(request: Request) {
   const denied = await requireAdminResponse(request);
   if (denied) return denied;
-  return unsupported();
+  try {
+    const preview = previewAlert();
+    return Response.json({
+      ...alertStatus(),
+      preview: preview.ok ? preview.text : null,
+      previewError: preview.ok ? null : preview.reason,
+    }, { headers: noStore });
+  } catch (error) {
+    console.error("[telegram] preview failed:", error);
+    return Response.json({ ok: false, error: error instanceof Error ? error.message : "Telegram preview unavailable." }, { status: 503, headers: noStore });
+  }
 }
 
 export async function POST(request: Request) {
   const denied = await requireAdminResponse(request);
   if (denied) return denied;
-  return unsupported();
+  if (!sameOrigin(request)) {
+    return Response.json({ ok: false, error: "Cross-origin requests are not allowed." }, { status: 403, headers: noStore });
+  }
+  if (!telegramConfig()) {
+    return Response.json({ ok: false, error: "Telegram is not configured. Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID on the app service." }, { status: 503, headers: noStore });
+  }
+
+  let payload: unknown;
+  try {
+    payload = await request.json();
+  } catch {
+    return Response.json({ ok: false, error: "Request body must be valid JSON." }, { status: 400, headers: noStore });
+  }
+  if (!payload || typeof payload !== "object") {
+    return Response.json({ ok: false, error: "Request body must be a JSON object." }, { status: 400, headers: noStore });
+  }
+
+  const body = payload as { type?: unknown; symbol?: unknown };
+  try {
+    if (body.type === "daily") {
+      return Response.json({ ok: true, ...(await sendAlertNow()) }, { headers: noStore });
+    }
+    if (body.type === "stock" && typeof body.symbol === "string" && /^[A-Z0-9&.-]{1,24}$/i.test(body.symbol.trim())) {
+      const scanResponse = await screenGET();
+      if (!scanResponse.ok) {
+        const detail = await scanResponse.text();
+        return Response.json({ ok: false, error: detail || "Current stock analysis is unavailable." }, { status: scanResponse.status, headers: noStore });
+      }
+      const scan = await scanResponse.json() as ScreenScan;
+      const symbol = body.symbol.trim().toUpperCase();
+      if (!scan.rows.some((row) => row.symbol === symbol && row.liquid !== false)) {
+        return Response.json({ ok: false, error: `No current liquid scan analysis is available for ${symbol}.` }, { status: 404, headers: noStore });
+      }
+      const text = buildStockAnalysisTelegramMessage(scan, symbol);
+      const parts = await sendTelegram(text);
+      return Response.json({ ok: true, symbol, parts }, { headers: noStore });
+    }
+    return Response.json({ ok: false, error: "Choose type 'daily' or provide a valid stock symbol with type 'stock'." }, { status: 400, headers: noStore });
+  } catch (error) {
+    console.error("[telegram] send failed:", error);
+    return Response.json({ ok: false, error: error instanceof Error ? error.message : "Telegram message could not be sent." }, { status: 502, headers: noStore });
+  }
 }

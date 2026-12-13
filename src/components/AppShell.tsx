@@ -56,10 +56,18 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
             <SideItem icon="journal" label="Positions & strategy" current={current === "positions"} collapsed={false} onClick={go("/positions")} />
             <SideItem icon="signals" label="Historical backtest" current={current === "backtest"} collapsed={false} onClick={go("/backtest")} />
             <SideItem icon="search" label="Assistant" current={current === "assistant"} collapsed={false} onClick={go("/assistant")} />
-            {isAdmin && <SideItem icon="link" label="OpenCode" current={current === "opencode"} collapsed={false} onClick={go("/opencode")} />}
-            {isAdmin && <SideItem icon="picks" label="Email track record" current={current === "radar"} collapsed={false} onClick={go("/radar")} />}
             <SideItem icon="watchlist" label="Watchlist" current={false} collapsed={false} onClick={go("/#watchlist")} />
           </SideGroup>
+
+          {isAdmin && (
+            <SideGroup label="Admin tools" collapsed={false}>
+              <SideItem icon="breadth" label="Results" current={current === "performance"} collapsed={false} onClick={go("/performance")} />
+              <SideItem icon="picks" label="Email track record" current={current === "radar"} collapsed={false} onClick={go("/radar")} />
+              <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={false} onClick={go("/scalp")} />
+              <SideItem icon="link" label="OpenCode" current={current === "opencode"} collapsed={false} onClick={go("/opencode")} />
+              <SideItem icon="about" label="Members & access" current={false} collapsed={false} onClick={go("/admin")} />
+            </SideGroup>
+          )}
 
           <SideGroup label="Research & scanners" collapsed={false}>
             <SideItem icon="breadth" label="Market overview" current={false} collapsed={false} onClick={go("/#market")} />
@@ -94,7 +102,7 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
               </ToolSection>
               <ToolSection label="Practice" collapsed={false}>
                 <SideItem icon="journal" label="Paper trades & journal" current={false} collapsed={false} onClick={go("/#journal")} />
-                <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={false} onClick={go("/scalp")} />
+                {isAdmin && <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={false} onClick={go("/scalp")} />}
               </ToolSection>
             </div>
           </details>

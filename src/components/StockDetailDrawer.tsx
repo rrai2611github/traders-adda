@@ -171,6 +171,7 @@ function useReferenceRating(symbol: string, enabled: boolean): ReferenceRating |
 
 export function StockDetailDrawer({
   symbol,
+  isAdmin,
   onClose,
   scan,
   quote,
@@ -180,6 +181,7 @@ export function StockDetailDrawer({
   onAddToWatchlist,
 }: {
   symbol: string;
+  isAdmin: boolean;
   onClose: () => void;
   scan: ScreenScan | null;
   quote: Quote | null;
@@ -194,6 +196,8 @@ export function StockDetailDrawer({
   const tab = tabState.symbol === symbol ? tabState.tab : 'overview';
   const setTab = (next: 'overview' | 'chart' | 'plan' | 'research') => setTabState({ symbol, tab: next });
   const [resolvedPlan, setResolvedPlan] = useState<{ symbol: string; plan: TradePlan | null } | null>(null);
+  const [telegramSending, setTelegramSending] = useState(false);
+  const [telegramResult, setTelegramResult] = useState<{ kind: "success" | "error"; message: string } | null>(null);
   const onPlanChange = useCallback((symbol: string, plan: TradePlan | null) => {
     setResolvedPlan({ symbol, plan });
   }, []);
@@ -203,7 +207,7 @@ export function StockDetailDrawer({
   const history = useDailyCandles([symbol], CHART_HISTORY_SESSIONS);
   const candles = useMemo(() => history[symbol] ?? [], [history, symbol]);
   // Chart only: Fyers candles when logged in; ratings and levels stay on the scan's data.
-  const fyersCandles = useFyersChartCandles(symbol, CHART_HISTORY_SESSIONS);
+  const fyersCandles = useFyersChartCandles(symbol, CHART_HISTORY_SESSIONS, isAdmin);
   const chartCandles = fyersCandles ?? candles;
 
   const row = useMemo(() => scan?.rows.find((item) => item.symbol === symbol) ?? null, [scan, symbol]);
@@ -284,6 +288,27 @@ export function StockDetailDrawer({
     }
   };
 
+  const shareAnalysisToTelegram = async () => {
+    setTelegramSending(true);
+    setTelegramResult(null);
+    try {
+      const response = await fetch("/api/alerts/telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: "stock", symbol }),
+      });
+      const result = await response.json() as { ok?: boolean; error?: string; parts?: number };
+      if (!response.ok || !result.ok) {
+        throw new Error(result.error ?? `Telegram send failed (${response.status}).`);
+      }
+      setTelegramResult({ kind: "success", message: `Sent ${result.parts === 1 ? "message" : `${result.parts ?? 0} messages`} to your Telegram group.` });
+    } catch (error) {
+      setTelegramResult({ kind: "error", message: error instanceof Error ? error.message : "Telegram message could not be sent." });
+    } finally {
+      setTelegramSending(false);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[2px] drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <aside
@@ -336,6 +361,16 @@ export function StockDetailDrawer({
               >
                 {linkCopied ? "✓ Link copied" : "Copy link"}
               </button>
+              {isAdmin && (
+                <button
+                  type="button"
+                  disabled={telegramSending}
+                  onClick={() => void shareAnalysisToTelegram()}
+                  className="rounded-lg border border-sky-300/40 bg-sky-400/10 px-3 py-2 text-xs font-bold text-sky-100 transition hover:bg-sky-400/20 disabled:cursor-wait disabled:opacity-60"
+                >
+                  {telegramSending ? "Sending…" : "Share analysis to Telegram"}
+                </button>
+              )}
               <button
                 type="button"
                 disabled={inWatchlist}
@@ -377,6 +412,7 @@ export function StockDetailDrawer({
             <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`What are the main risks for ${symbol}?`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Risks</a>
             <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Show entry, stop and exit for ${symbol}`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Entry / stop / exit</a>
           </div>
+          {telegramResult && <p role={telegramResult.kind === "error" ? "alert" : "status"} className={`mt-2 text-xs ${telegramResult.kind === "error" ? "text-rose-300" : "text-emerald-300"}`}>{telegramResult.message}</p>}
           <p className="mt-2 text-[11px] text-slate-400">Rule-based answers from app data (no LLM). Not investment advice.</p>
         </header>
 
@@ -448,7 +484,7 @@ export function StockDetailDrawer({
           {tab === 'chart' && <>
             <div>
               <ProChart candles={chartCandles} levels={levels} symbol={symbol} intraday={fyersCandles != null} />
-              <p className="mt-1 text-right text-[11px] text-slate-500">{fyersCandles ? "Chart data: Fyers (NSE). Daily/weekly/monthly plus 1m-1h intraday. Ratings and levels use the scanner's data." : "Chart data: Yahoo Finance (delayed). Log in to Fyers on the Index Scalp Desk for Fyers charts."}</p>
+              <p className="mt-1 text-right text-[11px] text-slate-500">{fyersCandles ? "Chart data: Fyers (NSE). Daily/weekly/monthly plus 1m-1h intraday. Ratings and levels use the scanner's data." : isAdmin ? "Chart data: Yahoo Finance (delayed). Log in to Fyers on the Index Scalp Desk for Fyers charts." : "Chart data: Yahoo Finance (delayed)."}</p>
             </div>
             <StockSupportResistance candles={chartCandles} source={fyersCandles ? "Fyers" : "Yahoo Finance (delayed)"} />
             <Card title="Chart context" subtitle="Use chart levels as reference only; confirm with fresh execution data.">
@@ -466,8 +502,9 @@ export function StockDetailDrawer({
             <details className="rounded-xl border border-slate-200 bg-white p-4">
               <summary className="cursor-pointer text-xs font-bold text-slate-700">Historical simulation — not a current trade plan</summary>
               <div className="mt-3 space-y-3">
-                <PlanRehearsal key={symbol} symbol={symbol} />
+                {isAdmin && <PlanRehearsal key={symbol} symbol={symbol} />}
                 <a href={`/backtest?symbol=${encodeURIComponent(symbol)}`} className="block text-xs font-bold text-emerald-700 underline">Open the full historical backtest for {symbol}</a>
+                {!isAdmin && <p className="text-[11px] leading-5 text-slate-500">Per-stock rehearsal is an admin tool. The historical backtest uses fixed strategy presets and is available to every member.</p>}
               </div>
             </details>
           </>}

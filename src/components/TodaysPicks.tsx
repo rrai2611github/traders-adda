@@ -25,10 +25,11 @@ const MODES: { key: ScannerMode; label: string; detail: string }[] = [
   { key: "live", label: "Live session", detail: "Same list as the hourly email" },
 ];
 
-/** The honest backtest sentence from the email footer, when the server has one. */
-function useBacktestLine(): string | null {
+/** The honest backtest sentence from the email footer, when the server has one. Admin-only endpoint. */
+function useBacktestLine(enabled: boolean): string | null {
   const [line, setLine] = useState<string | null>(null);
   useEffect(() => {
+    if (!enabled) return;
     let alive = true;
     fetch("/api/alerts/email", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
@@ -40,7 +41,7 @@ function useBacktestLine(): string | null {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [enabled]);
   return line;
 }
 
@@ -53,6 +54,7 @@ export function TodaysPicks({
   onPaperApprove,
   paperSymbols,
   paperReady,
+  isAdmin,
 }: {
   data: ScannerPayload | null;
   error: boolean;
@@ -62,11 +64,12 @@ export function TodaysPicks({
   onPaperApprove: (pick: TodaysPick, signalDate: string) => void;
   paperSymbols: ReadonlySet<string>;
   paperReady: boolean;
+  isAdmin: boolean;
 }) {
   const result = useMemo(() => (data ? todaysPicks(data) : null), [data]);
   const paperSignalDate = mode === "completed" && data?.mode === "completed" && data.candleTimestamp != null
     ? istDateKey(data.candleTimestamp) : null;
-  const backtest = useBacktestLine();
+  const backtest = useBacktestLine(isAdmin);
   const buyChanges = useListChanges(`picks-buy-${mode}`, result ? result.picks.map((pick) => pick.symbol) : null);
   const watchChanges = useListChanges(`picks-watch-${mode}`, result ? result.watch.map((pick) => pick.symbol) : null);
   const activeMode = MODES.find((item) => item.key === mode)!;

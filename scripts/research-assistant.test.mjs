@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { QUESTIONS, researchAnswer, researchIntent, resolveResearchIntent, stockResearch } from "../src/lib/assistant/research.ts";
+import { answerForRole } from "../src/lib/assistant/roleLinks.ts";
 
 const now = Date.parse("2026-11-01T16:00:00Z");
 const input = {
@@ -11,7 +12,8 @@ const input = {
 };
 
 test("all suggested questions resolve to supported bounded intents", () => {
-  for (const q of QUESTIONS) assert.ok(researchIntent(q), q);
+  // Suggested follow-ups are shown against a selected stock, so stock context is on.
+  for (const q of QUESTIONS) assert.ok(researchIntent(q, true), q);
   assert.equal(researchIntent("Compare SBIN vs ICICIBANK"), "compare");
   assert.equal(researchIntent("Why is this in Top Picks?"), "setup");
   assert.equal(researchIntent("What invalidates this setup?"), "levels");
@@ -64,6 +66,17 @@ test("comparison retains separate stock facts and carries source links and focus
   assert.equal(answer.readAt,now);
   assert.ok(answer.sources.some((s)=>s.href==="/performance"));
   assert.match(researchAnswer("education",[],null,now).summary,/not a probability/);
+});
+
+test("members are never handed links to admin-only pages", () => {
+  const answer=researchAnswer("analysis",[stockResearch(input)],40,now);
+  const admin=answerForRole(answer,true);
+  const member=answerForRole(answer,false);
+  assert.equal(admin,answer);
+  assert.ok(admin.sources.some((s)=>s.href==="/performance"));
+  assert.ok(!member.sources.some((s)=>s.href==="/performance"));
+  assert.ok(member.sources.some((s)=>s.href==="/"));
+  assert.deepEqual(member.sections,answer.sections);
 });
 
 test("direct stock questions are routed before generic application keywords", () => {

@@ -529,9 +529,18 @@ export function Dashboard() {
             <SideItem icon="today" label="Today" current={activeNav === "today" || activeNav === "metrics"} collapsed={sidebarCollapsed} onClick={() => selectNav("today")} />
             <SideItem icon="journal" label="Positions & strategy" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/positions")} />
             <SideItem icon="signals" label="Historical backtest" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/backtest")} />
-            {isAdmin && <SideItem icon="picks" label="Email track record" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/radar")} />}
             <SideItem icon="watchlist" label="Watchlist" current={activeNav === "watchlist"} collapsed={sidebarCollapsed} onClick={() => selectNav("watchlist")} />
           </SideGroup>
+
+          {isAdmin && (
+            <SideGroup label="Admin tools" collapsed={sidebarCollapsed}>
+              <SideItem icon="breadth" label="Results" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/performance")} />
+              <SideItem icon="picks" label="Email track record" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/radar")} />
+              <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/scalp")} />
+              <SideItem icon="link" label="OpenCode" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/opencode")} />
+              <SideItem icon="about" label="Members & access" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/admin")} />
+            </SideGroup>
+          )}
 
           <SideGroup label="Research & scanners" collapsed={sidebarCollapsed}>
             <SideItem icon="breadth" label="Market overview" current={activeNav === "market"} collapsed={sidebarCollapsed} onClick={() => selectMarketMenu(activeMarketMenu)} />
@@ -566,7 +575,6 @@ export function Dashboard() {
               </ToolSection>
               <ToolSection label="Practice" collapsed={sidebarCollapsed}>
                 <SideItem icon="journal" label="Paper trades & journal" current={journalView} collapsed={sidebarCollapsed} onClick={() => selectNav("journal")} />
-                {isAdmin && <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/scalp")} />}
               </ToolSection>
             </div>
           </details>
@@ -690,6 +698,7 @@ export function Dashboard() {
           loadingMessage={scanLoadingMessage}
           scanners={universeScanners}
           rsiEdge={universeRsiEdge}
+          isAdmin={isAdmin}
           onNavigate={navigateFromCommandCenter}
         />
       ) : activeNav === "monthly" ? (
@@ -719,6 +728,7 @@ export function Dashboard() {
           }}
           paperSymbols={new Set(paper.trackedSymbols)}
           paperReady={paper.hydrated}
+          isAdmin={isAdmin}
         />
       ) : scannersView ? (
         <div id="scanners" className="scroll-mt-28">
@@ -752,6 +762,7 @@ export function Dashboard() {
             loadingMessage={scanners.loadingMessage}
             watchlistSymbols={symbols}
             onAddToWatchlist={add}
+            isAdmin={isAdmin}
           />
         </div>
       ) : activeNav === "rsi-edge" ? (
@@ -929,6 +940,7 @@ export function Dashboard() {
         <StockDetailDrawer
           key={detailSymbol}
           symbol={detailSymbol}
+          isAdmin={isAdmin}
           onClose={closeStock}
           scan={scan}
           quote={quotes[detailSymbol] ?? null}

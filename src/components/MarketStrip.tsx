@@ -5,6 +5,7 @@ import type { BreadthDay, MarketMode } from "@/lib/screen/breadthHistory";
 import { breadthExtreme, OVERBOUGHT_PERCENT, OVERSOLD_PERCENT } from "@/lib/screen/breadthHistory";
 import { useNiftyTrend } from "@/hooks/useNiftyTrend";
 import { SETUP_BREADTH_MIN, setupStatus } from "@/lib/screen/setupGate";
+import { authClient } from "@/lib/auth-client";
 
 interface BreadthPayload {
   updatedAt: number;
@@ -60,6 +61,8 @@ function Trend({ history }: { history: BreadthDay[] }) {
  * price source and the trend chart sit behind "Show details".
  */
 export function MarketStrip() {
+  const { data: session } = authClient.useSession();
+  const isAdmin = session?.user.role === "admin";
   const [breadth, setBreadth] = useState<BreadthPayload | null>(null);
   const [fyers, setFyers] = useState<FyersStatus | null>(null);
   const [failed, setFailed] = useState(false);
@@ -73,7 +76,7 @@ export function MarketStrip() {
       try {
         const [b, f] = await Promise.all([
           fetch("/api/market/breadth", { cache: "no-store", signal: controller.signal }),
-          fetch("/api/fyers/status", { cache: "no-store", signal: controller.signal }).catch(() => null),
+          isAdmin ? fetch("/api/fyers/status", { cache: "no-store", signal: controller.signal }).catch(() => null) : Promise.resolve(null),
         ]);
         if (!alive) return;
         if (b.ok) { setBreadth((await b.json()) as BreadthPayload); setFailed(false); }
@@ -86,7 +89,7 @@ export function MarketStrip() {
     void load();
     const timer = setInterval(() => void load(), 60_000);
     return () => { alive = false; controller.abort(); clearInterval(timer); };
-  }, []);
+  }, [isAdmin]);
 
   if (!breadth?.latest || !breadth.mode) {
     return <p role="status" className="py-3 text-sm text-muted">{failed ? "Market check is unavailable right now. It retries every minute." : "Checking market conditions. No trading permission is confirmed yet."}</p>;
@@ -101,7 +104,9 @@ export function MarketStrip() {
   const quoteAge = fyers?.connected ? ageLabel(fyers.feed?.freshestQuoteAgeMs ?? null) : null;
   const feed = fyers?.connected
     ? `Live prices from Fyers${quoteAge ? `, newest ${quoteAge}` : ""}.`
-    : `Prices from ${breadth.source.id === "yahoo" ? "Yahoo" : breadth.source.label}, up to a minute behind. Log in to Fyers for live prices.`;
+    : isAdmin
+      ? `Prices from ${breadth.source.id === "yahoo" ? "Yahoo" : breadth.source.label}, up to a minute behind. Log in to Fyers for live prices.`
+      : `Prices from ${breadth.source.id === "yahoo" ? "Yahoo" : breadth.source.label}, up to a minute behind.`;
 
   return (
     <section aria-label="Is it a good day to buy" className={`rounded-xl border border-l-4 shadow-sm ${verdict.box} ${verdict.edge}`}>
