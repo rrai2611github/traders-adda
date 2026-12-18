@@ -175,6 +175,69 @@ export interface DirectoryCount {
   detail?: string;
 }
 
+const DIRECTORY_DATE = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata",
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+});
+
+function formatSessionDate(dateKey: string | undefined): string | null {
+  if (!dateKey || !/^\d{4}-\d{2}-\d{2}$/.test(dateKey)) return null;
+  const date = new Date(`${dateKey}T12:00:00+05:30`);
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== dateKey) return null;
+  return DIRECTORY_DATE.format(date);
+}
+
+/** Source-specific date for the result count; null when this directory has no loaded source date. */
+export function directoryDataAsOf(
+  entry: DirectoryEntry,
+  scan: Pick<ScreenScan, "sessionDateKey"> | null,
+  scanners: Pick<ScannerPayload, "sessionDateKey"> | null,
+  rsiEdgeData: Pick<RsiEdgeSourcePayload, "updatedAt" | "scanners" | "errors"> | null,
+): string | null {
+  const source = entry.source;
+  if (source.kind === "screen" || source.kind === "rpci" || source.kind === "oscillator") {
+    return formatSessionDate(scan?.sessionDateKey);
+  }
+  if (source.kind === "trigger") return formatSessionDate(scanners?.sessionDateKey);
+  if (source.kind === "rsi-edge") {
+    if (!rsiEdgeData || rsiEdgeData.errors[source.key] || !rsiEdgeData.scanners[source.key]) return null;
+    if (!Number.isFinite(rsiEdgeData.updatedAt) || rsiEdgeData.updatedAt <= 0) return null;
+    return DIRECTORY_DATE.format(rsiEdgeData.updatedAt);
+  }
+  return null;
+}
+
+/** A few real matches for a card preview; keeps the same eligibility as its count. */
+export function directoryPreviewSymbols(
+  entry: DirectoryEntry,
+  scan: Pick<ScreenScan, "rows" | "extraRows"> | null,
+  scanners: Pick<ScannerPayload, "results"> | null,
+  rsiEdgeData: Pick<RsiEdgeSourcePayload, "scanners" | "errors"> | null,
+): string[] {
+  const source = entry.source;
+  let symbols: string[] = [];
+  if (source.kind === "screen" && scan) {
+    symbols = [...scan.rows, ...(scan.extraRows ?? [])]
+      .filter((row) => row.screens.includes(source.screen) && row.stage && row.stage !== "played-out")
+      .map((row) => row.symbol);
+  } else if (source.kind === "rpci" && scan) {
+    symbols = scan.rows.filter((row) => row.rpciApprox).map((row) => row.symbol);
+  } else if (source.kind === "oscillator" && scan) {
+    symbols = scan.rows
+      .filter((row) => row.oscillatorScore && (source.fresh
+        ? row.oscillatorScore.freshJump
+        : row.oscillatorScore.score >= SCORE_BANDS.strong))
+      .map((row) => row.symbol);
+  } else if (source.kind === "trigger" && scanners) {
+    symbols = (scanners.results[source.key] ?? []).filter((row) => row.passesFloor).map((row) => row.symbol);
+  } else if (source.kind === "rsi-edge" && rsiEdgeData && !rsiEdgeData.errors[source.key]) {
+    symbols = (rsiEdgeData.scanners[source.key]?.rows ?? []).map((row) => row.symbol);
+  }
+  return [...new Set(symbols)].slice(0, 3);
+}
+
 function screenCount(rows: ReadonlyArray<ScanRow>, screen: ScreenName): DirectoryCount {
   const active = new Set<string>();
   const breakouts = new Set<string>();

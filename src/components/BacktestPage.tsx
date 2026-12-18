@@ -114,21 +114,30 @@ export function EquityChart({ result }: { result: BacktestResult }) {
     return { strategy: line(account), bench: line(benchmark), dd, years, hi, lo };
   }, [account, benchmark, drawdown, days]);
   return (
-    <div className="surface-card p-4">
-      <div className="mb-2 flex flex-wrap items-center gap-4 text-[11.5px] font-semibold text-slate-600">
-        <span className="flex items-center gap-1.5"><i className="inline-block h-0.5 w-5 bg-emerald-600" />This strategy</span>
-        <span className="flex items-center gap-1.5"><i className="inline-block h-0.5 w-5 bg-slate-400" />Nifty 50, same money</span>
-        <span className="ml-auto text-slate-400">{money(geo.lo)} – {money(geo.hi)}</span>
+    <div className="surface-card overflow-hidden">
+      <div className="surface-card-header">
+        <div>
+          <p className="section-eyebrow">Account curve</p>
+          <h3 className="mt-1 text-base font-extrabold text-foreground">Money over time</h3>
+        </div>
+        <span className="shrink-0 rounded-full border border-border bg-raised px-2.5 py-1 text-[10px] font-bold text-muted">Saved history · no live prices</span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Account value over time against Nifty 50">
-        {geo.years.map((y) => <g key={y.label}><line x1={y.x} x2={y.x} y1={0} y2={H} stroke="#e2e8f0" /><text x={y.x + 3} y={H - 4} fontSize="10" fill="#94a3b8">{y.label}</text></g>)}
-        <path d={geo.bench} fill="none" stroke="#94a3b8" strokeWidth="1.5" />
-        <path d={geo.strategy} fill="none" stroke="#059669" strokeWidth="2" />
-      </svg>
-      <p className="mb-1 mt-2 text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">Drop from the previous peak</p>
-      <svg viewBox={`0 0 ${W} ${DH}`} className="w-full" role="img" aria-label="Drawdown">
-        <path d={geo.dd} fill="none" stroke="#e11d48" strokeWidth="1.5" />
-      </svg>
+      <div className="p-4">
+        <div className="mb-2 flex flex-wrap items-center gap-4 text-[11.5px] font-semibold text-muted">
+          <span className="flex items-center gap-1.5"><i className="inline-block h-0.5 w-5 bg-up" />This strategy</span>
+          <span className="flex items-center gap-1.5"><i className="inline-block h-0.5 w-5 bg-slate-400" />Nifty 50, same money</span>
+          <span className="ml-auto">{money(geo.lo)} – {money(geo.hi)}</span>
+        </div>
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Account value over time against Nifty 50">
+          {geo.years.map((y) => <g key={y.label}><line x1={y.x} x2={y.x} y1={0} y2={H} stroke="#e2e8f0" /><text x={y.x + 3} y={H - 4} fontSize="10" fill="#94a3b8">{y.label}</text></g>)}
+          <path d={geo.bench} fill="none" stroke="#94a3b8" strokeWidth="1.5" />
+          <path d={geo.strategy} fill="none" stroke="#059669" strokeWidth="2" />
+        </svg>
+        <p className="mb-1 mt-2 text-[11.5px] font-bold uppercase tracking-[0.08em] text-muted">Drop from the previous peak</p>
+        <svg viewBox={`0 0 ${W} ${DH}`} className="w-full" role="img" aria-label="Drawdown">
+          <path d={geo.dd} fill="none" stroke="#e11d48" strokeWidth="1.5" />
+        </svg>
+      </div>
     </div>
   );
 }

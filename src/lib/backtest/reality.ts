@@ -21,6 +21,15 @@ export const REALITY_SCENARIOS: ReadonlyArray<RealityScenario> = [
 /** The settings of a scenario: the same rules as the result being checked, plus the stress. */
 export const scenarioSettings = (base: BacktestSettings, scenario: RealityScenario): BacktestSettings => ({ ...base, stress: scenario.stress });
 
+/** A rejected job response must surface the server's own message, never an empty "result" that later breaks rendering. */
+export function jobResponseError(payload: unknown, status: number): string {
+  if (payload && typeof payload === "object" && "error" in payload) {
+    const error = (payload as { error?: unknown }).error;
+    if (typeof error === "string" && error.trim()) return error;
+  }
+  return `The check could not continue (${status}). Try again.`;
+}
+
 type Figures = Pick<BacktestStats, "totalProfit" | "cagrPercent" | "maxDrawdownPercent" | "avgR">;
 export interface RealityRow { scenario: RealityScenario; stats: Figures }
 

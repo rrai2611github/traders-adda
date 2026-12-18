@@ -4,10 +4,13 @@ import { useMemo } from "react";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import type { ScannerPayload } from "@/lib/screen/chartinkScans";
 import type { RsiEdgeSourcePayload } from "@/lib/screen/rsiEdgeSource";
+import { StockSymbolButton } from "./StockDetailContext";
 import {
   SCANNER_DIRECTORY,
   TRADING_STYLES,
   directoryCounts,
+  directoryDataAsOf,
+  directoryPreviewSymbols,
   type DirectoryDirection,
   type DirectoryEntry,
   type DirectoryFamily,
@@ -56,6 +59,13 @@ export function ScannerDirectory({
   onOpen: (target: DirectoryTarget) => void;
 }) {
   const counts = useMemo(() => directoryCounts(scan, scanners, rsiEdge), [rsiEdge, scan, scanners]);
+  const previews = useMemo(
+    () => new Map(SCANNER_DIRECTORY.map((entry) => [entry.id, {
+      symbols: directoryPreviewSymbols(entry, scan, scanners, rsiEdge),
+      asOf: directoryDataAsOf(entry, scan, scanners, rsiEdge),
+    }])),
+    [rsiEdge, scan, scanners],
+  );
 
   return (
     <section aria-labelledby="scanner-directory-title" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
@@ -87,19 +97,20 @@ export function ScannerDirectory({
                   <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
                     {entries.map((entry) => {
                       const count = counts.get(entry.id);
+                      const preview = previews.get(entry.id);
+                      const symbols = preview?.symbols ?? [];
                       const direction = DIRECTION_STYLES[entry.direction];
                       return (
-                        <button
+                        <article
                           key={entry.id}
-                          type="button"
-                          onClick={() => onOpen(entry.target)}
-                          className="group relative flex min-h-[9.5rem] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 pl-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+                          className="group relative flex min-h-[12rem] flex-col overflow-hidden rounded-xl border border-slate-200 bg-white p-3 pl-4 transition hover:border-emerald-300 hover:shadow-md"
                         >
                           <span className={`absolute inset-y-0 left-0 w-1 ${direction.accent}`} aria-hidden />
                           <div className="flex items-start justify-between gap-2">
                             <span className="text-sm font-black leading-5 text-slate-900">{entry.name}</span>
-                            <span className="text-right">
+                            <span className="shrink-0 text-right">
                               <span className="block font-mono text-xl font-black leading-6 tabular-nums text-slate-900">{count?.count ?? "—"}</span>
+                              <span className="block text-[10px] font-semibold text-slate-400">{count?.count == null ? "stocks" : count.count === 1 ? "stock" : "stocks"}</span>
                             </span>
                           </div>
                           <div className="mt-1.5 flex flex-wrap gap-1">
@@ -108,10 +119,33 @@ export function ScannerDirectory({
                           </div>
                           <p className="mt-2 flex-1 text-[11px] leading-4 text-slate-600">{entry.rule}</p>
                           <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
-                            <span className="truncate font-semibold text-slate-400">{count?.detail ?? (count?.count == null ? "Loading…" : " ")}</span>
-                            <span className="shrink-0 font-black text-emerald-700 opacity-70 transition group-hover:opacity-100">Open →</span>
+                            <span className="min-w-0">
+                              <span className="block truncate font-semibold text-slate-400">{count?.detail ?? (count?.count == null ? "Waiting for scan data…" : count.count === 0 ? "No matches today" : "Current scan results")}</span>
+                              {preview?.asOf && <span className="mt-0.5 block text-[10px] text-slate-400">Data as of {preview.asOf}</span>}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => onOpen(entry.target)}
+                              className="shrink-0 rounded-lg px-2 py-1 font-black text-emerald-700 transition hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-500"
+                            >
+                              Open scanner →
+                            </button>
                           </div>
-                        </button>
+                          {symbols.length > 0 && (
+                            <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-slate-100 pt-2 text-[10px]">
+                              <span className="font-bold uppercase tracking-wide text-slate-400">Preview</span>
+                              {symbols.map((symbol) => (
+                                <StockSymbolButton
+                                  key={symbol}
+                                  symbol={symbol}
+                                  className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-black text-slate-700 hover:border-emerald-300 hover:bg-emerald-50"
+                                >
+                                  {symbol}
+                                </StockSymbolButton>
+                              ))}
+                            </div>
+                          )}
+                        </article>
                       );
                     })}
                   </div>

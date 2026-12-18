@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SCANNER_DIRECTORY, TRADING_STYLES, directoryCounts } from "../src/lib/screen/scannerDirectory.ts";
+import { SCANNER_DIRECTORY, TRADING_STYLES, directoryCounts, directoryDataAsOf, directoryPreviewSymbols } from "../src/lib/screen/scannerDirectory.ts";
 import { VISIBLE_SCANNER_KEYS } from "../src/lib/screen/chartinkScans.ts";
 import { RSI_EDGE_SCAN_KEYS } from "../src/lib/screen/rsiEdgeSource.ts";
 
@@ -34,6 +34,43 @@ test("Core Setups count unique active symbols across primary and extra rows, exc
   assert.equal(counts.get("screen-ipo").count, 0);
 });
 
+test("card previews use active screen matches, deduplicate symbols, and cap at three", () => {
+  const scan = {
+    rows: [
+      row("AAA", { screens: ["VCP"], stage: "breakout" }),
+      row("BBB", { screens: ["VCP"], stage: "forming" }),
+      row("CCC", { screens: ["VCP"], stage: "climbing" }),
+      row("DDD", { screens: ["VCP"], stage: "forming" }),
+      row("OLD", { screens: ["VCP"], stage: "played-out" }),
+    ],
+    extraRows: [row("AAA", { screens: ["VCP"], stage: "breakout" })],
+  };
+  const entry = SCANNER_DIRECTORY.find((item) => item.id === "screen-vcp");
+  assert.ok(entry);
+  assert.deepEqual(directoryPreviewSymbols(entry, scan, null, null), ["AAA", "BBB", "CCC"]);
+});
+
+test("directory dates come from each scanner's own source and use IST", () => {
+  const screen = SCANNER_DIRECTORY.find((entry) => entry.id === "screen-vcp");
+  const trigger = SCANNER_DIRECTORY.find((entry) => entry.id === "trigger-range");
+  const edge = SCANNER_DIRECTORY.find((entry) => entry.id === "rsi-edge-daily-bullish");
+  const monthly = SCANNER_DIRECTORY.find((entry) => entry.id === "monthly-setups");
+  assert.ok(screen && trigger && edge && monthly);
+  assert.equal(directoryDataAsOf(screen, { sessionDateKey: "2026-12-18" }, null, null), "18 Dec 2026");
+  assert.equal(directoryDataAsOf(trigger, null, { sessionDateKey: "2026-12-17" }, null), "17 Dec 2026");
+  assert.equal(directoryDataAsOf(edge, null, null, {
+    updatedAt: Date.parse("2026-12-18T19:00:00.000Z"),
+    scanners: { "daily-bullish": { rows: [] } },
+    errors: {},
+  }), "19 Dec 2026");
+  assert.equal(directoryDataAsOf(edge, null, null, {
+    updatedAt: Date.now(),
+    scanners: {},
+    errors: { "daily-bullish": "unavailable" },
+  }), null);
+  assert.equal(directoryDataAsOf(monthly, { sessionDateKey: "2026-12-18" }, null, null), null);
+});
+
 test("RPCI and oscillator counts", () => {
   const scan = {
     rows: [
@@ -59,4 +96,19 @@ test("Trade Triggers count liquid hits only; RSI Edge failures stay unavailable"
   assert.equal(counts.get("rsi-edge-daily-bullish").count, 2);
   assert.equal(counts.get("rsi-edge-weekly-bullish").count, null);
   assert.deepEqual(counts.get("rsi-edge-bearish"), { count: null, detail: "Chartink source unavailable" });
+});
+
+test("trigger and RSI Edge previews exclude below-floor and failed-source rows", () => {
+  const scanners = { results: { range: [{ symbol: "AAA", passesFloor: true }, { symbol: "THIN", passesFloor: false }], nr7: [], fall4: [], rsidiv: [] } };
+  const rsiEdge = {
+    scanners: { "daily-bullish": { rows: [{ symbol: "BBB" }, { symbol: "BBB" }, { symbol: "CCC" }] } },
+    errors: { bearish: "timeout" },
+  };
+  const trigger = SCANNER_DIRECTORY.find((entry) => entry.id === "trigger-range");
+  const edge = SCANNER_DIRECTORY.find((entry) => entry.id === "rsi-edge-daily-bullish");
+  const failedEdge = SCANNER_DIRECTORY.find((entry) => entry.id === "rsi-edge-bearish");
+  assert.ok(trigger && edge && failedEdge);
+  assert.deepEqual(directoryPreviewSymbols(trigger, null, scanners, null), ["AAA"]);
+  assert.deepEqual(directoryPreviewSymbols(edge, null, null, rsiEdge), ["BBB", "CCC"]);
+  assert.deepEqual(directoryPreviewSymbols(failedEdge, null, null, rsiEdge), []);
 });
