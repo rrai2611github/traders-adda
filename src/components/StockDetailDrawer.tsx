@@ -51,11 +51,11 @@ const signed = (value: number | null, suffix = "%") =>
   value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}${suffix}`;
 
 
-function Kpi({ label, value, tone = "text-slate-900", hint }: { label: string; value: string; tone?: string; hint?: string }) {
+function Kpi({ label, value, tone = "text-foreground", hint }: { label: string; value: string; tone?: string; hint?: string }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white px-3 py-2.5 shadow-sm" title={hint}>
-      <div className="text-[10.5px] font-black uppercase tracking-[0.14em] text-slate-400">{label}</div>
-      <div className={`mt-1 font-mono text-base font-black tabular-nums ${tone}`}>{value}</div>
+    <div className="surface-card px-3 py-2.5" title={hint}>
+      <div className="stat-label text-[10px]">{label}</div>
+      <div className={`mt-1 font-mono text-base font-bold tabular-nums ${tone}`}>{value}</div>
     </div>
   );
 }
@@ -80,11 +80,11 @@ function CheckList({ checks }: { checks: RatedCheck[] }) {
 
 function Card({ title, subtitle, children, action }: { title: string; subtitle?: string; children: ReactNode; action?: ReactNode }) {
   return (
-    <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section className="surface-card p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black text-slate-900">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+          <h3 className="text-sm font-bold text-foreground">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
         </div>
         {action}
       </div>
@@ -94,10 +94,10 @@ function Card({ title, subtitle, children, action }: { title: string; subtitle?:
 }
 
 const SIGNAL_TONES: Record<SignalTone, string> = {
-  bull: "border-emerald-200 bg-emerald-50 text-emerald-800",
-  bear: "border-rose-200 bg-rose-50 text-rose-800",
-  neutral: "border-amber-200 bg-amber-50 text-amber-900",
-  muted: "border-slate-200 bg-slate-50 text-slate-500",
+  bull: "surface-card tile-good text-up",
+  bear: "surface-card tile-bad text-down",
+  neutral: "surface-card tile-warn text-warn",
+  muted: "surface-card tile-neutral text-muted",
 };
 
 function UnratedNotice({ symbol, reason }: { symbol: string; reason: UnratedReason | null }) {
@@ -192,9 +192,10 @@ export function StockDetailDrawer({
 }) {
   const [horizon, setHorizon] = useState<BuyHorizon>("mid");
   // Derive the tab from the symbol instead of resetting it in an effect: a new stock starts on Overview with no extra render.
-  const [tabState, setTabState] = useState<{ symbol: string; tab: 'overview' | 'chart' | 'plan' | 'research' }>({ symbol, tab: 'overview' });
-  const tab = tabState.symbol === symbol ? tabState.tab : 'overview';
-  const setTab = (next: 'overview' | 'chart' | 'plan' | 'research') => setTabState({ symbol, tab: next });
+  // Decision first: a new stock opens on its plan; chart, snapshot and research stay one tap away.
+  const [tabState, setTabState] = useState<{ symbol: string; tab: "plan" | "chart" | "overview" | "research" }>({ symbol, tab: "plan" });
+  const tab = tabState.symbol === symbol ? tabState.tab : "plan";
+  const setTab = (next: "plan" | "chart" | "overview" | "research") => setTabState({ symbol, tab: next });
   const [resolvedPlan, setResolvedPlan] = useState<{ symbol: string; plan: TradePlan | null } | null>(null);
   const [telegramSending, setTelegramSending] = useState(false);
   const [telegramResult, setTelegramResult] = useState<{ kind: "success" | "error"; message: string } | null>(null);
@@ -413,25 +414,26 @@ export function StockDetailDrawer({
             <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Show entry, stop and exit for ${symbol}`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Entry / stop / exit</a>
           </div>
           {telegramResult && <p role={telegramResult.kind === "error" ? "alert" : "status"} className={`mt-2 text-xs ${telegramResult.kind === "error" ? "text-rose-300" : "text-emerald-300"}`}>{telegramResult.message}</p>}
-          <p className="mt-2 text-[11px] text-slate-400">Rule-based answers from app data (no LLM). Not investment advice.</p>
+          <p className="mt-2 text-[11px] text-slate-300">Research only — no orders, no guaranteed outcomes. Answers use approved app data, never an LLM.</p>
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
-          <div className="mb-4 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-200 bg-white p-2 shadow-sm">
+          <div className="workspace-tabs mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-border bg-raised p-1">
             {([
-              ['overview', 'Overview'],
-              ['chart', 'Chart & levels'],
-              ['plan', 'Plan & checklist'],
-              ['research', 'Research checks'],
+              ["plan", "Decision"],
+              ["chart", "Chart"],
+              ["overview", "Quick read"],
+              ["research", "Research"],
             ] as const).map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setTab(key)} className={`rounded-xl px-3 py-2 text-xs font-black transition ${tab===key ? 'bg-[#16894f] text-white' : 'text-slate-600 hover:bg-slate-50'}`}>{label}</button>
+              <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className="rounded-lg px-3 py-2 text-xs font-bold transition">{label}</button>
             ))}
-            <div className="ml-auto flex flex-wrap items-center gap-2 text-[11px]">
-              <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-600">{quote ? 'Quote snapshot' : row ? 'Scan snapshot' : 'Daily close history'}</span>
-              <span className={`rounded-full px-2.5 py-1 font-semibold ${setupStatus(breadthPercent).allowed ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : 'bg-rose-50 text-rose-800 ring-1 ring-rose-200'}`}>Gate {setupStatus(breadthPercent).allowed ? 'open' : 'blocked'}</span>
-              {row && signal && <span className={`rounded-full px-2.5 py-1 font-semibold ${signal.status.key === 'buy-ready' ? 'bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200' : signal.status.key === 'watch' ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200' : signal.status.key === 'extended' ? 'bg-sky-50 text-sky-800 ring-1 ring-sky-200' : 'bg-rose-50 text-rose-800 ring-1 ring-rose-200'}`}>{signal.status.label}</span>}
+            <div className="ml-auto flex flex-wrap items-center gap-2 px-2 text-[11px]">
+              <span className="rounded-full border border-border bg-surface px-2.5 py-1 font-semibold text-muted">{quote ? "Quote snapshot" : row ? "Scan snapshot" : "Daily close history"}</span>
+              <span className={`rounded-full border px-2.5 py-1 font-semibold ${setupStatus(breadthPercent).allowed ? "tile-good text-up" : "tile-bad text-down"}`}>Gate {setupStatus(breadthPercent).allowed ? "open" : "blocked"}</span>
+              {row && signal && <span className={`rounded-full border px-2.5 py-1 font-semibold ${signal.status.key === "buy-ready" ? "tile-good text-up" : signal.status.key === "watch" ? "tile-warn text-warn" : signal.status.key === "extended" ? "tile-neutral text-accent" : "tile-bad text-down"}`}>{signal.status.label}</span>}
             </div>
           </div>
+          <p className="ui-note mb-4 text-xs">Research only. The decision and chart are rule-based checks on app data, not investment advice; validate prices and place orders in your own broker.</p>
 
           <div className="space-y-4">
           <MarketGateBanner label="Setup check" breadth={breadthPercent} healthy={setupStatus(breadthPercent).allowed} threshold={SETUP_BREADTH_MIN} allowedText="real buys allowed" blockedText="paper trade only" compact />
@@ -532,7 +534,7 @@ export function StockDetailDrawer({
             )}
           </>}
 
-          <p className="pb-2 text-[11px] leading-5 text-slate-400">Technical analytics only — not investment advice. Validate every setup and size positions to your own risk.</p>
+          <p className="pb-2 text-[11px] leading-5 text-muted">Technical analytics only — not investment advice. Validate every setup and size positions to your own risk.</p>
           </div>        </div>
       </aside>
     </div>

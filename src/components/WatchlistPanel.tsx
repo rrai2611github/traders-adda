@@ -42,6 +42,16 @@ import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./Works
 type SortKey = "symbol" | "ltp" | "changePercent" | "volume" | "buyRating";
 type SortDir = "asc" | "desc";
 type StatusFilter = "all" | TradeStatusKey;
+type WatchlistView = "compact" | "detail";
+type WatchlistRowData = {
+  quote: Quote;
+  isLiveQuote: boolean;
+  signal: ReturnType<typeof horizonBuySignal> | null;
+  sector: string;
+  buyRating: number;
+  shortRating: number;
+  status: TradeStatusKey;
+};
 
 const HORIZONS: { key: BuyHorizon; label: string; holding: string }[] = [
   { key: "short", label: "Short term", holding: HORIZON_HOLDING.short },
@@ -166,6 +176,107 @@ function WatchlistRow({
   );
 }
 
+/** Default watchlist view: one glanceable row, with the spreadsheet columns available on demand. */
+function WatchlistCompactRow({
+  rank,
+  row,
+  points,
+  rvol,
+  buyingStatus,
+  shortSellingStatus,
+  isIndexMember,
+  onRemove,
+}: {
+  rank: number;
+  row: WatchlistRowData;
+  points: PricePoint[];
+  rvol: RelativeVolume | null;
+  buyingStatus: BuyingStatus | null;
+  shortSellingStatus: ShortSellingStatus | null;
+  isIndexMember: boolean;
+  onRemove: (symbol: string) => void;
+}) {
+  const { quote, isLiveQuote, signal } = row;
+  const plan = signal?.plan ?? null;
+  const noTrade = signal?.noTrade ?? null;
+  const flash = usePriceFlash(quote.ltp);
+  const statusNode = buyingStatus && shortSellingStatus && buyingStatus.key === "avoid" && shortSellingStatus.key === "short-ready"
+    ? <ShortSellingStatusBadge status={shortSellingStatus} />
+    : buyingStatus ? <BuyingStatusBadge status={buyingStatus} /> : <span className="text-xs text-muted">Status unavailable</span>;
+
+  return (
+    <article className={`surface-card overflow-hidden transition ${flash}`}>
+      <div className="flex flex-wrap items-center gap-3 p-4">
+        <span className="w-6 shrink-0 text-center font-mono text-xs font-bold text-muted">{String(rank).padStart(2, "0")}</span>
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy text-[11px] font-black text-gold" aria-hidden>{quote.symbol.slice(0, 2)}</span>
+        <div className="min-w-[150px] flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <StockSymbolButton symbol={quote.symbol} className="text-sm font-bold text-foreground">{quote.symbol}</StockSymbolButton>
+            {!isLiveQuote && <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-amber-700">Snapshot</span>}
+          </div>
+          <p className="max-w-[240px] truncate text-xs text-muted">{quote.name} · {row.sector}</p>
+        </div>
+        <div className="text-right">
+          <div className="font-mono text-lg font-extrabold text-foreground">₹{formatPrice(quote.ltp)}</div>
+          <div className={`text-xs font-bold ${quote.changePercent >= 0 ? "text-emerald-700" : "text-rose-700"}`}>
+            {formatPercent(quote.changePercent)} <span className="ml-1 font-medium text-muted">{formatSigned(quote.change)}</span>
+          </div>
+        </div>
+        <div className="min-w-[150px]">
+          {statusNode}
+          <p className="mt-1 text-[11px] text-muted">{buyingStatus ? `${buyingStatus.passed}/${buyingStatus.total} checks pass` : "Pass/fail checks unavailable"}</p>
+        </div>
+        <div className="min-w-[160px] text-right text-xs">
+          {plan ? (
+            <>
+              <div className="font-mono font-bold text-foreground">Entry ₹{formatPrice(plan.entry)}</div>
+              <div className="font-mono text-rose-700">SL ₹{formatPrice(plan.stop)} · {plan.riskPercent.toFixed(1)}%</div>
+              <div className="font-mono text-emerald-700">T1 ₹{formatPrice(plan.target1)} · T2 ₹{formatPrice(plan.target2)}</div>
+            </>
+          ) : noTrade ? (
+            <span className="font-bold text-rose-700" title={noTrade.detail}>{noTrade.reason}</span>
+          ) : <span className="text-muted">No reference plan</span>}
+        </div>
+        <div className="flex items-center gap-2">
+          {isIndexMember && <span className="rounded-lg border border-border bg-raised px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Index</span>}
+          {!isIndexMember && (
+            <button
+              type="button"
+              onClick={() => onRemove(quote.symbol)}
+              aria-label={`Remove ${quote.symbol} from watchlist`}
+              className="ui-toolbar-button text-muted hover:text-down"
+            >
+              Remove
+            </button>
+          )}
+        </div>
+      </div>
+      <details className="border-t border-border bg-raised/40">
+        <summary className="cursor-pointer px-4 py-2 text-xs font-bold text-accent">Details and reference levels</summary>
+        <div className="grid gap-4 px-4 py-3 md:grid-cols-3">
+          <div>
+            <p className="stat-label">Quote detail</p>
+            <p className="mt-1 font-mono text-xs text-muted">Open {isLiveQuote ? formatPrice(quote.open) : "—"}</p>
+            <p className="font-mono text-xs text-muted">High / low {isLiveQuote ? `${formatPrice(quote.high)} / ${formatPrice(quote.low)}` : "—"}</p>
+            <p className="mt-1 text-xs text-muted">Volume {isLiveQuote ? formatVolume(quote.volume) : "—"}</p>
+            <div className="mt-1 flex items-center gap-2"><RvolPill rvol={rvol} />{isLiveQuote ? <Sparkline points={points} baseline={quote.previousClose} /> : <span className="text-xs text-muted">No intraday trend</span>}</div>
+          </div>
+          <div>
+            <p className="stat-label">Checks</p>
+            <p className="mt-1 text-xs leading-5 text-muted">{buyingStatus?.failed.length ? buyingStatus.failed.join(", ") : "No failed checks recorded."}</p>
+            <p className="mt-2 text-xs leading-5 text-muted">Status is decided by pass/fail rules, not probability.</p>
+          </div>
+          <div>
+            <p className="stat-label">Plan boundaries</p>
+            <p className="mt-1 text-xs leading-5 text-muted">{noTrade?.detail ?? "Reference levels are from the saved scan, not a trade instruction."}</p>
+            <p className="mt-2 text-xs leading-5 text-muted">{isIndexMember ? "Index constituent — cannot be removed from the tracked set." : "Personal addition — remove it from the row above."}</p>
+          </div>
+        </div>
+      </details>
+    </article>
+  );
+}
+
 export function WatchlistPanel({
   symbols,
   quotes,
@@ -181,6 +292,7 @@ export function WatchlistPanel({
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [minimumRating, setMinimumRating] = useState("0");
   const [sectorFilter, setSectorFilter] = useState("all");
+  const [viewMode, setViewMode] = useState<WatchlistView>("compact");
   const trackedSymbols = useMemo(() => [...new Set([...NIFTY50_SYMBOLS, ...symbols])], [symbols]);
   const breadthPercent = useMemo(() => movingAverageBreadth(scan?.rows ?? [], "vs50").percent, [scan]);
   const scanRows = useMemo(() => new Map((scan?.rows ?? []).map((row) => [row.symbol, row])), [scan]);
@@ -302,20 +414,14 @@ export function WatchlistPanel({
         title="Nifty 50 Watchlist"
         description={`All 50 index constituents${personalCount > 0 ? ` · ${personalCount} personal addition${personalCount === 1 ? "" : "s"}` : ""} · one live status per stock`}
         icon="watchlist"
-        action={<div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 p-2">
+        action={<div className="surface-card flex items-center gap-2 p-2">
           <SymbolSearch onSelect={onAdd} existing={symbols} />
-          <button
-            type="button"
-            onClick={onReset}
-            className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-600 transition-colors hover:border-slate-300 hover:text-slate-900"
-          >
-            Reset personal
-          </button>
+          <button type="button" onClick={onReset} className="ui-toolbar-button">Reset personal</button>
         </div>}
       />
 
-      <div className="grid grid-cols-4 gap-3 border-b border-border bg-slate-50/70 px-5 py-4">
-        <Summary label="Index members" value="50" tone="text-slate-900" />
+      <div className="grid grid-cols-2 gap-3 border-b border-border bg-raised px-5 py-4 sm:grid-cols-4">
+        <Summary label="Index members" value="50" tone="text-foreground" />
         <Summary label="Live quotes" value={`${liveQuoteCount}/${trackedSymbols.length}`} tone="text-blue-700" />
         <Summary label="Buy ready" value={String(buyReadyCount)} tone="text-emerald-700" />
         <Summary label="Short ready" value={String(shortReadyCount)} tone="text-rose-700" />
@@ -323,22 +429,20 @@ export function WatchlistPanel({
       <div className="border-b border-border px-5 py-3">
         <MarketGateBanner breadth={breadthPercent} healthy={breadthPercent != null && breadthPercent >= HEALTHY_BREADTH_PERCENT} compact />
       </div>
-      <p className="border-b border-border bg-amber-50/70 px-5 py-2.5 text-xs text-amber-900">
+      <p className="ui-note mx-5 my-3 text-xs">
         Status is decided by pass/fail checks, not probability. {HORIZON_RESEARCH_NOTE} Short ready does not assess borrow availability, margin, entry price or stop-loss placement.
       </p>
       <div className="border-b border-border bg-white px-5 py-4">
         <div className="flex flex-wrap items-end gap-3">
           <div>
-            <div className="mb-1.5 text-[11px] font-black uppercase tracking-wide text-slate-400">Buy horizon</div>
-            <div className="flex overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+            <div className="stat-label mb-1.5">Buy horizon</div>
+            <div className="segmented-control" role="group" aria-label="Buy horizon">
               {HORIZONS.map((option) => (
                 <button
                   key={option.key}
                   type="button"
                   onClick={() => setHorizon(option.key)}
-                  className={`px-4 py-2 text-xs font-black transition ${
-                    horizon === option.key ? "bg-[#16894f] text-white" : "text-slate-500 hover:bg-white"
-                  }`}
+                  aria-pressed={horizon === option.key}
                 >
                   {option.label}
                 </button>
@@ -367,19 +471,32 @@ export function WatchlistPanel({
               setMinimumRating("0");
               setSectorFilter("all");
             }}
-            className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-black text-slate-500 hover:bg-white"
+            className="ui-toolbar-button"
           >
             Clear filters
           </button>
-          <div className="ml-auto rounded-xl bg-emerald-50 px-3 py-2 text-right">
-            <div className="text-[11px] font-black uppercase tracking-wide text-emerald-700">{activeHorizon.label}</div>
+          <div className="ml-auto segmented-control" role="group" aria-label="Watchlist view">
+            {(["compact", "detail"] as const).map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setViewMode(mode)}
+                aria-pressed={viewMode === mode}
+                className="capitalize"
+              >
+                {mode}
+              </button>
+            ))}
+          </div>
+          <div className="rounded-xl bg-emerald-50 px-3 py-2 text-right">
+            <div className="text-[11px] font-bold uppercase tracking-wide text-emerald-700">{activeHorizon.label}</div>
             <div className="text-xs font-bold text-emerald-900">Hold {activeHorizon.holding} · {rows.length} matches</div>
           </div>
         </div>
       </div>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-slate-100 bg-white px-5 py-3 text-[11px] font-semibold text-slate-500">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border bg-surface px-5 py-3 text-xs text-muted">
         <TradeStatusLegend />
-        <span className="ml-auto rounded-lg bg-slate-100 px-2.5 py-1 font-mono font-black text-slate-600">
+        <span className="ml-auto rounded-lg bg-raised px-2.5 py-1 font-mono font-bold text-muted">
           Sorted: {sortKey === "changePercent" ? "Day change" : sortKey === "buyRating" ? "Checks passed" : sortKey} {sortDir === "desc" ? "↓" : "↑"}
         </span>
       </div>
@@ -388,6 +505,22 @@ export function WatchlistPanel({
         scan == null
           ? <LoadingState message="Loading Nifty 50 analysis…" rows={6} />
           : <EmptyState tone="search" title="No matches">No stocks match the selected horizon filters.</EmptyState>
+      ) : viewMode === "compact" ? (
+        <div className="space-y-3 p-4">
+          {rows.map((row, index) => (
+            <WatchlistCompactRow
+              key={row.quote.symbol}
+              rank={index + 1}
+              row={row}
+              points={series[row.quote.symbol] ?? []}
+              rvol={scanRows.get(row.quote.symbol)?.rvol ?? null}
+              buyingStatus={buyRatings.get(row.quote.symbol) ?? null}
+              shortSellingStatus={shortRatings.get(row.quote.symbol) ?? null}
+              isIndexMember={(NIFTY50_SYMBOLS as readonly string[]).includes(row.quote.symbol)}
+              onRemove={onRemove}
+            />
+          ))}
+        </div>
       ) : (
         <div className="max-h-[calc(100vh-280px)] overflow-auto">
           <table className="min-w-[1700px] w-full border-separate border-spacing-0 text-sm">
@@ -482,9 +615,9 @@ export function WatchlistPanel({
 
 function Summary({ label, value, tone }: { label: string; value: string; tone: string }) {
   return (
-    <div className="rounded-xl border border-border bg-white px-4 py-3">
-      <div className="text-[11px] font-black uppercase tracking-wide text-slate-400">{label}</div>
-      <div className={`mt-1 text-2xl font-black ${tone}`}>{value}</div>
+    <div className="surface-card px-4 py-3">
+      <div className="stat-label">{label}</div>
+      <div className={`mt-1 text-2xl font-extrabold ${tone}`}>{value}</div>
     </div>
   );
 }
@@ -492,7 +625,7 @@ function Summary({ label, value, tone }: { label: string; value: string; tone: s
 function FilterLabel({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label>
-      <span className="mb-1.5 block text-[11px] font-black uppercase tracking-wide text-slate-400">{label}</span>
+      <span className="stat-label mb-1.5 block">{label}</span>
       {children}
     </label>
   );

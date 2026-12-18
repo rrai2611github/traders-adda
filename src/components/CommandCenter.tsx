@@ -99,11 +99,11 @@ function Panel({
   className?: string;
 }) {
   return (
-    <section className={`flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm ${className}`}>
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-100 px-4 py-3">
+    <section className={`surface-card flex min-w-0 flex-col overflow-hidden ${className}`}>
+      <header className="surface-card-header flex-wrap">
         <div className="min-w-0">
-          <h3 className="text-sm font-black text-slate-900">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-slate-500">{subtitle}</p>}
+          <h3 className="text-sm font-bold text-foreground">{title}</h3>
+          {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
         </div>
         {action && <div className="shrink-0">{action}</div>}
       </header>
@@ -114,7 +114,7 @@ function Panel({
 
 function LinkButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-black text-emerald-700 transition hover:bg-emerald-50">
+    <button type="button" onClick={onClick} className="shrink-0 rounded-lg px-2 py-1 text-[11px] font-bold text-accent transition hover:bg-raised">
       {label} →
     </button>
   );
@@ -129,8 +129,8 @@ function Stat({ label, value, detail, tone = "text-slate-900", bar, onClick }: {
   onClick: () => void;
 }) {
   return (
-    <button type="button" onClick={onClick} className="dashboard-stat rounded-2xl border border-slate-200 bg-white px-4 py-3 text-left shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-      <div className="text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">{label}</div>
+    <button type="button" onClick={onClick} className="dashboard-stat surface-card px-4 py-3 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+      <div className="stat-label">{label}</div>
       <div className={`mt-1 font-mono text-2xl font-black tabular-nums ${tone}`}>{value}</div>
       {bar && (
         <div className="relative mt-2 h-1.5 overflow-hidden rounded-full bg-slate-100">

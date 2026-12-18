@@ -124,9 +124,9 @@ const MISTAKES = [
 
 function Section({ id, title, note, children }: { id?: string; title: string; note?: string; children: ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-28 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <h3 className="text-lg font-black text-slate-900">{title}</h3>
-      {note && <p className="mt-1 text-sm leading-6 text-slate-600">{note}</p>}
+    <section id={id} className="surface-card scroll-mt-28 p-5">
+      <h3 className="text-lg font-bold text-foreground">{title}</h3>
+      {note && <p className="mt-1 text-sm leading-6 text-muted">{note}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -202,8 +202,8 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
           <WorkspaceHero eyebrow="Playbook" icon="about" title="How to trade with this app"
             description="A step-by-step routine: check the market, find candidates, review saved-scan matches, size positions, practise and exit by the rules. It also explains the limits of historical tests." />
           <div className="space-y-4 bg-slate-50/60 p-5">
-            <div role="note" className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
-              <h3 className="font-black">Read this first</h3>
+            <div role="note" className="ui-note p-5 text-sm leading-6">
+              <h3 className="font-bold">Read this first</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>This app analyses markets. It does not give investment advice, and you place every order yourself, in your own broker.</li>
                 <li><b>The strategy is a tested rule set, not a promise.</b> {GLOSSARY.backtest.text}</li>
@@ -220,17 +220,17 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
             <Section title="Your routine, step by step" note="Do this once a day, after the close or before the open. The scans use finished daily candles, so there is nothing to gain from watching them minute by minute.">
               <ol className="space-y-3">
                 {steps.map((step, index) => (
-                  <li key={step.title} className="rounded-xl border border-slate-200 p-4">
+                  <li key={step.title} className="rounded-xl border border-border bg-surface p-4">
                     <div className="flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-100 text-sm font-black text-emerald-700" aria-hidden>{index + 1}</span>
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy text-sm font-black text-gold" aria-hidden>{index + 1}</span>
                       <div className="min-w-0 flex-1">
-                        <h4 className="font-black text-slate-900">{step.title}</h4>
+                        <h4 className="font-bold text-foreground">{step.title}</h4>
                         <p className="mt-1 text-sm leading-6 text-slate-700">{step.doThis}</p>
-                        <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs leading-5 text-slate-600"><b className="text-slate-800">Watch for:</b> {step.watch}</p>
-                        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs"><span className="font-bold text-slate-500">Where:</span>
+                        <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-xs leading-5 text-muted"><b className="text-foreground">Watch for:</b> {step.watch}</p>
+                        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs"><span className="font-bold text-muted">Where:</span>
                           {step.where.map((place) => (place.href.startsWith("#")
-                            ? <a key={place.label} href={place.href} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800 hover:bg-emerald-100">{place.label}</a>
-                            : <Link key={place.label} href={place.href} className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-bold text-emerald-800 hover:bg-emerald-100">{place.label}</Link>))}
+                            ? <a key={place.label} href={place.href} className="rounded-full border border-border bg-raised px-2.5 py-1 font-bold text-accent hover:bg-surface">{place.label}</a>
+                            : <Link key={place.label} href={place.href} className="rounded-full border border-border bg-raised px-2.5 py-1 font-bold text-accent hover:bg-surface">{place.label}</Link>))}
                         </p>
                       </div>
                     </div>
@@ -278,8 +278,8 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
               <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">{MISTAKES.map((m) => <li key={m}>{m}</li>)}</ul>
             </Section>
 
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 text-sm leading-6 text-amber-900">
-              <h3 className="font-black">Important risk notice</h3>
+            <div className="ui-note p-5 text-sm leading-6">
+              <h3 className="font-bold">Important risk notice</h3>
               <p className="mt-2">This is a market analytics and charting tool, not investment advice, and not a SEBI-registered adviser or research analyst service. Markets carry risk; you can lose money. Validate every setup yourself and consult a registered adviser where appropriate. More in <Link href="/#about" className="font-bold underline">About &amp; risk</Link>.</p>
             </div>
           </div>

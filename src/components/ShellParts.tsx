@@ -20,7 +20,7 @@ export function ThemeToggle() {
       onClick={cycle}
       aria-label={`Theme is ${preference}. Switch to ${next} theme`}
       title={`${preference === "auto" ? "Auto (follows your device)" : preference === "dark" ? "Dark theme" : "Light theme"}. Click for ${next}.`}
-      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-base text-slate-600 shadow-sm transition hover:border-slate-300 hover:text-slate-900"
+      className="ui-icon-button"
     >
       <NavIcon name={preference === "auto" ? "auto-theme" : preference === "dark" ? "moon" : "sun"} size={17} />
     </button>
@@ -128,9 +128,9 @@ export function navCountTrailing(
   );
 }
 
-export function SideGroup({ label, collapsed, children }: { label: string; collapsed: boolean; children: ReactNode }) {
+export function SideGroup({ label, collapsed, children, accent = false }: { label: string; collapsed: boolean; children: ReactNode; accent?: boolean }) {
   return (
-    <div>
+    <div className={accent ? "sidenav-group-admin" : undefined}>
       {collapsed ? <div className="sidenav-divider mx-3 mb-2 border-t" /> : <div className="sidenav-label">{label}</div>}
       <div className="space-y-0.5">{children}</div>
     </div>

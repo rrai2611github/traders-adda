@@ -60,7 +60,7 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
           </SideGroup>
 
           {isAdmin && (
-            <SideGroup label="Admin tools" collapsed={false}>
+            <SideGroup label="Admin tools" collapsed={false} accent>
               <SideItem icon="breadth" label="Results" current={current === "performance"} collapsed={false} onClick={go("/performance")} />
               <SideItem icon="picks" label="Email track record" current={current === "radar"} collapsed={false} onClick={go("/radar")} />
               <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={false} onClick={go("/scalp")} />
@@ -102,7 +102,6 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
               </ToolSection>
               <ToolSection label="Practice" collapsed={false}>
                 <SideItem icon="journal" label="Paper trades & journal" current={false} collapsed={false} onClick={go("/#journal")} />
-                {isAdmin && <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={false} onClick={go("/scalp")} />}
               </ToolSection>
             </div>
           </details>

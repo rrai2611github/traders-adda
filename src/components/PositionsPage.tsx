@@ -14,24 +14,25 @@ import { OrdersPanel } from "./OrdersPanel";
 import { TrackerPage } from "./TrackerPage";
 import { EmailActivityPanel } from "./EmailActivityPanel";
 import { authClient } from "@/lib/auth-client";
+import { WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 
 const px = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const signedMoney = (v: number) => `${v >= 0 ? "+" : "−"}${money(Math.abs(v))}`;
 const signedR = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}R`;
-const tone = (v: number) => (v >= 0 ? "text-emerald-700" : "text-rose-700");
+const tone = (v: number) => (v >= 0 ? "text-up" : "text-down");
 const dayLabel = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 const todayIst = () => new Date(Date.now() + 19_800_000).toISOString().slice(0, 10);
 
 const STATUS: Record<Status, { label: string; chip: string; card: string }> = {
-  "stop-hit": { label: "Stop hit: sell", chip: "bg-rose-600 text-white", card: "border-rose-300 bg-rose-50/60" },
-  "exit-signal": { label: "Exit signal: sell", chip: "bg-rose-600 text-white", card: "border-rose-300 bg-rose-50/60" },
-  "close-to-stop": { label: "Near stop", chip: "bg-amber-100 text-amber-800", card: "border-amber-200 bg-amber-50/50" },
-  hold: { label: "Hold", chip: "bg-emerald-600 text-white", card: "border-border bg-surface" },
-  "no-data": { label: "No data", chip: "bg-slate-200 text-slate-700", card: "border-border bg-surface" },
+  "stop-hit": { label: "Stop hit: sell", chip: "bg-down text-white", card: "tile-bad" },
+  "exit-signal": { label: "Exit signal: sell", chip: "bg-down text-white", card: "tile-bad" },
+  "close-to-stop": { label: "Near stop", chip: "bg-warn/15 text-warn", card: "tile-warn" },
+  hold: { label: "Hold", chip: "bg-up text-white", card: "tile-good" },
+  "no-data": { label: "No data", chip: "bg-raised text-muted", card: "tile-neutral" },
 };
 
-const field = "h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold text-slate-900";
-const label = "flex flex-col gap-1 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500";
+const field = "field-input";
+const label = "field-label";
 
 async function call(body: Record<string, unknown>): Promise<{ view?: PositionsView; error?: string; warning?: string }> {
   try {
@@ -86,15 +87,15 @@ function PlanEmailSwitch({ accountSize }: { accountSize: number }) {
 
   if (saved === undefined) return null;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-slate-50 px-3 py-2 text-[11.5px] leading-5 text-slate-700" aria-label="Tomorrow's plan email">
-      <span className={`rounded px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wide ${saved != null ? "bg-emerald-600 text-white" : "bg-slate-200 text-slate-700"}`}>Plan email {saved != null ? "on" : "off"}</span>
+    <div className="ui-note flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" aria-label="Tomorrow's plan email">
+      <span className={`rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide ${saved != null ? "bg-up text-white" : "bg-raised text-muted"}`}>Plan email {saved != null ? "on" : "off"}</span>
       <span className="min-w-[220px] flex-1">
         {saved != null
           ? `After the close, on days the market check passes and something fits your account (₹${saved.toLocaleString("en-IN")}), you get a private email with exact orders for the next open: shares, price, stop. Only to you.`
           : `Turn it on and, after the close on days the market check passes and something fits, you get a private email with exact orders for the next open, sized to the account above (₹${Math.round(accountSize).toLocaleString("en-IN")}). Only to you; nothing is sent until you turn it on.`}
       </span>
-      <button type="button" onClick={() => void (saved != null ? turnOff() : turnOn())} className="rounded-lg border border-slate-300 bg-white px-3 py-1 text-[11.5px] font-bold text-slate-800 hover:bg-slate-100">{saved != null ? "Turn off" : "Turn on"}</button>
-      {error && <span role="alert" className="w-full font-semibold text-rose-700">{error}</span>}
+      <button type="button" onClick={() => void (saved != null ? turnOff() : turnOn())} className="ui-toolbar-button">{saved != null ? "Turn off" : "Turn on"}</button>
+      {error && <span role="alert" className="w-full font-semibold text-down">{error}</span>}
     </div>
   );
 }
@@ -139,30 +140,44 @@ function AddForm({ prefill, onDone, onError, isAdmin }: { prefill: Prefill | nul
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Add a position">
-      <h2 className="text-[13px] font-extrabold text-slate-900">I bought a stock</h2>
-      {prefill && <p className="rounded-lg bg-emerald-50 px-3 py-2 text-[12px] font-semibold text-emerald-900">Filled in from the pick{planned != null ? `: planned buy ₹${px(planned)}` : ""}. Change the price to what you actually paid.</p>}
-      <div className="flex flex-wrap items-end gap-3">
-        <label className={label}>Symbol<input className={`${field} w-32 uppercase`} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="KPITTECH" required /></label>
-        <label className={label}>Price paid ₹<input className={`${field} w-28`} type="number" min={0} step="any" value={price} onChange={(e) => setPrice(e.target.value)} required /></label>
-        <label className={label}>Stop ₹ (optional)<input className={`${field} w-28`} type="number" min={0} step="any" value={stop} onChange={(e) => setStop(e.target.value)} placeholder={ruleDefault != null ? String(ruleDefault) : `${DEFAULT_STOP_PERCENT}% below`} /></label>
-        <label className={label}>Shares<input className={`${field} w-24`} type="number" min={1} step={1} value={shares} onChange={(e) => { setQty(e.target.value); setQtyTyped(true); }} required /></label>
-        <label className={label}>Bought on<input className={`${field} w-40`} type="date" max={todayIst()} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
-        <label className={`${label} min-w-[190px] flex-1`}>Algo / screener (optional)<input className={`${field} w-full`} value={source} maxLength={80} onChange={(e) => setSource(e.target.value)} placeholder="e.g. Blue sky, RSI Edge" /></label>
-        <label className={`${label} min-w-[180px] flex-1`}>Note (optional)<input className={`${field} w-full`} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Why you bought" /></label>
-        <button type="submit" disabled={busy} className="btn-gold h-9 rounded-lg px-4 text-[13px] font-extrabold">{busy ? "Saving…" : "Add position"}</button>
+    <form onSubmit={submit} className="surface-card space-y-4 p-4" aria-label="Add a position">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <p className="section-eyebrow">Record the actual fill</p>
+          <h2 className="mt-0.5 text-base font-bold text-foreground">I bought a stock</h2>
+          <p className="mt-1 text-xs text-muted">Three quick steps. The app only records what you did; it never places an order.</p>
+        </div>
+        <button type="submit" disabled={busy} className="btn-gold h-10 rounded-xl px-4 text-[13px] font-extrabold">{busy ? "Saving…" : "Add position"}</button>
       </div>
-      <div className="flex flex-wrap items-end gap-x-4 gap-y-2 text-[11.5px] text-slate-600">
-        <label className={label}>My account ₹<input className={`${field} w-32`} type="number" min={10000} step={10000} value={accountDraft ?? String(capital)} onChange={(e) => setAccountDraft(e.target.value)} onBlur={() => { if (accountDraft != null) setCapital(Number(accountDraft)); setAccountDraft(null); }} /></label>
-        <p className="min-w-[220px] flex-1 leading-5">
-          {suggestion && suggestion.qty > 0
-            ? <>The rules would buy <b>{suggestion.qty.toLocaleString("en-IN")} shares</b>{planned != null ? " at the planned price" : ""} (₹{suggestion.invested.toLocaleString("en-IN")}), about ₹{suggestion.atRisk.toLocaleString("en-IN")} lost if the stop is hit ({suggestion.limitedBy === "size" ? "limited by the 20% size cap" : "2% of your account at risk"}).</>
-            : basis > 0 ? "At this price and stop the rules would not buy even one share for this account size." : "Enter the price to see how many shares the rules would buy."}
-          {slip != null && Math.abs(slip) >= 0.05 ? <> You are paying <b>{slip >= 0 ? "+" : "−"}{Math.abs(slip).toFixed(2)}%</b> {slip >= 0 ? "above" : "below"} the planned price.</> : null}
-        </p>
+      {prefill && <p className="ui-note text-xs">Filled in from the pick{planned != null ? `: planned buy ₹${px(planned)}` : ""}. Change the price to what you actually paid.</p>}
+      <div className="grid gap-4 lg:grid-cols-3">
+        <fieldset className="space-y-3">
+          <legend className="stat-label mb-2">1 · Your fill</legend>
+          <label className={label}>Symbol<input className={`${field} uppercase`} value={symbol} onChange={(e) => setSymbol(e.target.value)} placeholder="KPITTECH" required /></label>
+          <label className={label}>Price paid ₹<input className={field} type="number" min={0} step="any" value={price} onChange={(e) => setPrice(e.target.value)} required /></label>
+          <label className={label}>Bought on<input className={field} type="date" max={todayIst()} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
+        </fieldset>
+        <fieldset className="space-y-3">
+          <legend className="stat-label mb-2">2 · Risk &amp; size</legend>
+          <label className={label}>Shares<input className={field} type="number" min={1} step={1} value={shares} onChange={(e) => { setQty(e.target.value); setQtyTyped(true); }} required /></label>
+          <label className={label}>Stop ₹ (optional)<input className={field} type="number" min={0} step="any" value={stop} onChange={(e) => setStop(e.target.value)} placeholder={ruleDefault != null ? String(ruleDefault) : `${DEFAULT_STOP_PERCENT}% below`} /></label>
+          <label className={label}>My account ₹<input className={field} type="number" min={10000} step={10000} value={accountDraft ?? String(capital)} onChange={(e) => setAccountDraft(e.target.value)} onBlur={() => { if (accountDraft != null) setCapital(Number(accountDraft)); setAccountDraft(null); }} /></label>
+          <p className="text-[11px] leading-5 text-muted">
+            {suggestion && suggestion.qty > 0
+              ? <>The rules would buy <b className="text-foreground">{suggestion.qty.toLocaleString("en-IN")} shares</b>{planned != null ? " at the planned price" : ""} (₹{suggestion.invested.toLocaleString("en-IN")}), about ₹{suggestion.atRisk.toLocaleString("en-IN")} at risk if the stop is hit ({suggestion.limitedBy === "size" ? "limited by the 20% size cap" : "2% of your account"}).</>
+              : basis > 0 ? "At this price and stop the rules would not buy even one share for this account size." : "Enter the price to see how many shares the rules would buy."}
+            {slip != null && Math.abs(slip) >= 0.05 ? <> You are paying <b className="text-foreground">{slip >= 0 ? "+" : "−"}{Math.abs(slip).toFixed(2)}%</b> {slip >= 0 ? "above" : "below"} the planned price.</> : null}
+          </p>
+        </fieldset>
+        <fieldset className="space-y-3">
+          <legend className="stat-label mb-2">3 · Notes (optional)</legend>
+          <label className={label}>Algo / screener<input className={field} value={source} maxLength={80} onChange={(e) => setSource(e.target.value)} placeholder="e.g. Blue sky, RSI Edge" /></label>
+          <label className={label}>Note<input className={field} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Why you bought" /></label>
+          <p className="text-[11px] leading-5 text-muted">Leave the stop empty to use the rules&apos; {DEFAULT_STOP_PERCENT}% under your price{ruleDefault != null ? ` (₹${px(ruleDefault)})` : ""}.</p>
+        </fieldset>
       </div>
       {isAdmin && <PlanEmailSwitch accountSize={capital} />}
-      <p className="text-[11.5px] text-slate-500">Leave the stop empty to use the rules&apos; {DEFAULT_STOP_PERCENT}% under your price{ruleDefault != null ? ` (₹${px(ruleDefault)})` : ""}. The app only records what you did; it never places an order.</p>
+      <p className="text-[11px] text-muted">Validate every fill in your own broker. This record is research and bookkeeping, not investment advice.</p>
     </form>
   );
 }
@@ -183,7 +198,7 @@ function SellForm({ holding, status, onDone, onError, onCancel }: { holding: Hol
     onDone(result.view);
   };
   return (
-    <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3" aria-label={`Mark ${holding.symbol} sold`}>
+    <form onSubmit={submit} className="surface-card mt-3 flex flex-wrap items-end gap-3 p-3" aria-label={`Mark ${holding.symbol} sold`}>
       <label className={label}>Sold at ₹<input className={`${field} w-28`} type="number" min={0} step="any" value={price} onChange={(e) => setPrice(e.target.value)} required autoFocus /></label>
       <label className={label}>Sold on<input className={`${field} w-40`} type="date" min={holding.buyDate} max={todayIst()} value={date} onChange={(e) => setDate(e.target.value)} required /></label>
       <label className={label}>Why
@@ -191,8 +206,8 @@ function SellForm({ holding, status, onDone, onError, onCancel }: { holding: Hol
           {(Object.keys(EXIT_LABEL) as ExitReason[]).map((r) => <option key={r} value={r}>{EXIT_LABEL[r]}</option>)}
         </select>
       </label>
-      <button type="submit" disabled={busy} className="h-9 rounded-lg bg-slate-900 px-4 text-[13px] font-extrabold text-white hover:bg-slate-700 disabled:opacity-50">{busy ? "Saving…" : "Save sale"}</button>
-      <button type="button" onClick={onCancel} className="h-9 rounded-lg border border-slate-200 px-3 text-[12px] font-bold text-slate-600 hover:bg-slate-50">Cancel</button>
+      <button type="submit" disabled={busy} className="btn-gold h-10 rounded-xl px-4 text-[13px] font-extrabold">{busy ? "Saving…" : "Save sale"}</button>
+      <button type="button" onClick={onCancel} className="ui-toolbar-button">Cancel</button>
     </form>
   );
 }
@@ -288,18 +303,15 @@ export function PositionsPage() {
   return (
     <AppShell current="positions">
     <div className="mx-auto w-full min-w-0 max-w-[1320px] space-y-4 px-4 py-5 lg:px-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.16em] text-emerald-700">Trading workspace</p>
-          <h1 className="mt-0.5 text-[25px] font-extrabold tracking-[-0.04em] text-slate-900">Portfolio</h1>
-          <p className="mt-1 text-[12px] leading-5 text-slate-500">Your private trade journal and strategy practice portfolio.</p>
-        </div>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[11px] font-bold text-emerald-800" role="status"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />{latestUpdate} · checks every 30s</span>
-          <button type="button" onClick={() => setRefreshKey((key) => key + 1)} className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:border-emerald-500 hover:text-emerald-700">Refresh</button>
-          <a href="/api/positions/export" download title="Every position, open and closed, as a spreadsheet file." className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm hover:border-emerald-500 hover:text-emerald-700">Export</a>
-        </div>
-      </header>
+      <WorkspaceFrame>
+        <WorkspaceHero eyebrow="Trading workspace" icon="journal" title="Portfolio"
+          description="Your private trade journal and strategy practice portfolio. Manually recorded holdings, rule-based checks and no broker sync."
+          action={<div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-gold/10 px-3 py-1.5 text-[11px] font-bold text-accent" role="status"><span className="h-1.5 w-1.5 rounded-full bg-gold pulse-dot" />{latestUpdate} · checks every 30s</span>
+            <button type="button" onClick={() => setRefreshKey((key) => key + 1)} className="ui-toolbar-button">Refresh</button>
+            <a href="/api/positions/export" download title="Every position, open and closed, as a spreadsheet file." className="ui-toolbar-button">Export</a>
+          </div>} />
+      </WorkspaceFrame>
 
       <section className="overflow-hidden rounded-2xl bg-[#0b1a34] text-white shadow-lg" aria-label="Portfolio overview">
         <div className="flex flex-wrap items-end justify-between gap-5 bg-[radial-gradient(ellipse_at_top_right,rgba(49,92,151,0.42),transparent_58%)] px-5 py-5 sm:px-7 sm:py-6">
@@ -326,55 +338,42 @@ export function PositionsPage() {
       {refreshError && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm font-semibold text-amber-900">{refreshError}</p>}
 
       {due.length > 0 && (
-        <section className="rounded-2xl border border-rose-300 bg-rose-50 p-4" aria-label="Needs a decision">
-          <h2 className="text-[13px] font-extrabold text-rose-900">{due.length} position{due.length === 1 ? "" : "s"} need{due.length === 1 ? "s" : ""} a decision</h2>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12.5px] text-rose-900">
+        <section className="surface-card tile-bad p-4" aria-label="Needs a decision">
+          <h2 className="text-[13px] font-bold text-down">{due.length} position{due.length === 1 ? "" : "s"} need{due.length === 1 ? "s" : ""} a decision</h2>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12.5px] text-foreground">
             {due.map((i) => <li key={i.holding.id}><b>{i.holding.symbol}</b>: {i.assessment.headline} {i.assessment.action}</li>)}
           </ul>
         </section>
       )}
 
       {(view?.crowded ?? []).length > 0 && (
-        <section className="rounded-2xl border border-amber-300 bg-amber-50 p-4" aria-label="Sector concentration">
-          <h2 className="text-[13px] font-extrabold text-amber-900">Too many positions in one sector</h2>
-          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12.5px] text-amber-900">
+        <section className="surface-card tile-warn p-4" aria-label="Sector concentration">
+          <h2 className="text-[13px] font-bold text-warn">Too many positions in one sector</h2>
+          <ul className="mt-1 list-disc space-y-0.5 pl-5 text-[12.5px] text-foreground">
             {view!.crowded.map((c) => <li key={c.sector}><b>{c.count} of your {open.length} open positions are in {c.sector}</b> ({c.symbols.join(", ")}). One bad turn in that sector hits them all at once.</li>)}
           </ul>
-          <p className="mt-1 text-[11.5px] text-amber-800">The tested limit is {SECTOR_LIMIT} per sector. In the 10-year test it never hurt either half and trimmed the worst drop a little, so avoid adding more there. Nothing is blocked: it is your call.</p>
+          <p className="mt-1 text-[11.5px] text-muted">The tested limit is {SECTOR_LIMIT} per sector. In the 10-year test it never hurt either half and trimmed the worst drop a little, so avoid adding more there. Nothing is blocked: it is your call.</p>
         </section>
       )}
 
       <section id="my-positions" aria-labelledby="my-positions-title" className="scroll-mt-20 space-y-3">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-emerald-700">Real portfolio</p>
-          <h2 id="my-positions-title" className="mt-0.5 text-[18px] font-extrabold tracking-[-0.03em] text-slate-900">Open positions <span className="ml-1 text-[13px] font-semibold text-slate-400">{view ? open.length : "…"}</span></h2>
-          <p className="mt-0.5 text-[11px] text-slate-500">Manually recorded holdings · not synced from your broker</p>
+          <p className="section-eyebrow">Real portfolio</p>
+          <h2 id="my-positions-title" className="mt-0.5 text-[18px] font-bold tracking-[-0.03em] text-foreground">Open positions <span className="ml-1 text-[13px] font-semibold text-muted">{view ? open.length : "…"}</span></h2>
+          <p className="mt-0.5 text-[11px] text-muted">Manually recorded holdings · not synced from your broker</p>
         </div>
       </header>
-      <details id="add-position" open={!!prefill} className="group overflow-hidden rounded-xl border border-border bg-surface shadow-sm">
-        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 [&::-webkit-details-marker]:hidden">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-700 text-lg font-medium leading-none text-white">+</span>
-          <span className="text-[12px] font-extrabold text-slate-900">Add a position</span>
-          <span className="hidden text-[11px] text-slate-500 sm:inline">Record the actual fill after your broker confirms it</span>
-          <span className="ml-auto text-[11px] font-bold text-emerald-700 group-open:hidden">Open form</span>
-          <span className="ml-auto hidden text-[11px] font-bold text-slate-500 group-open:inline">Close form</span>
-        </summary>
-        <div className="border-t border-border p-3 sm:p-4">
-          <AddForm key={prefill ? `from-${prefill.symbol}` : "blank"} prefill={prefill} onDone={accept} onError={setMessage} isAdmin={isAdmin} />
-        </div>
-      </details>
-
       <section className="space-y-3" aria-label="Open positions">
-        <h2 className="text-[13px] font-extrabold text-slate-900">Open positions</h2>
+        <h2 className="text-[13px] font-bold text-foreground">Open positions</h2>
         {!view ? (
           <div role="status" aria-label="Loading your positions" className="skeleton-card space-y-3"><span className="skeleton-line w-1/3" /><span className="skeleton-line" /><span className="skeleton-line w-2/3" /></div>
         ) : open.length === 0 ? (
-          <p className="rounded-xl border border-border bg-surface px-4 py-6 text-center text-sm text-slate-500">No open positions. When you buy a stock, add it above and the app will watch it for you.</p>
+          <p className="surface-card px-4 py-6 text-center text-sm text-muted">No open positions. When you buy a stock, add it below and the app will watch it for you.</p>
         ) : (
           <ul className="grid gap-2">
             {open.map(({ holding: h, assessment: a, sector }) => (
-              <li key={h.id} className={`min-w-0 rounded-xl border px-3 py-2.5 ${STATUS[a.status].card}`}>
+              <li key={h.id} className={`surface-card min-w-0 px-3 py-2.5 ${STATUS[a.status].card}`}>
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
@@ -392,12 +391,12 @@ export function PositionsPage() {
                 <div className="mt-1 flex flex-wrap items-center gap-x-1 text-[11px] text-slate-600">
                   <span className="font-bold text-slate-500">Algo / screener:</span>
                   <span>{h.source ?? "Not recorded"}</span>
-                  {editingSource === h.id ? null : <button type="button" onClick={() => { setEditingSource(h.id); setSourceDraft(h.source ?? ""); setSelling(null); setRemoving(null); }} className="ml-1 font-bold text-emerald-700 hover:underline">Edit</button>}
+                  {editingSource === h.id ? null : <button type="button" onClick={() => { setEditingSource(h.id); setSourceDraft(h.source ?? ""); setSelling(null); setRemoving(null); }} className="ml-1 font-bold text-accent hover:underline">Edit</button>}
                 </div>
                 {editingSource === h.id && (
                   <form onSubmit={(event) => { event.preventDefault(); void saveSource(h.id); }} className="mt-2 flex flex-wrap items-end gap-2" aria-label={`Edit ${h.symbol} strategy or screener`}>
                     <label className={`${label} min-w-[200px] flex-1`}>Algo / screener<input className={`${field} w-full`} value={sourceDraft} maxLength={80} onChange={(event) => setSourceDraft(event.target.value)} placeholder="e.g. Blue sky, RSI Edge" /></label>
-                    <button type="submit" disabled={sourceBusy} className="h-9 rounded-lg bg-emerald-700 px-3 text-[11px] font-bold text-white disabled:opacity-50">{sourceBusy ? "Saving…" : "Save source"}</button>
+                    <button type="submit" disabled={sourceBusy} className="btn-gold h-9 rounded-lg px-3 text-[11px] font-extrabold">{sourceBusy ? "Saving…" : "Save source"}</button>
                     <button type="button" onClick={() => setEditingSource(null)} className="h-9 rounded-lg border border-slate-200 px-3 text-[11px] font-bold text-slate-600">Cancel</button>
                   </form>
                 )}
@@ -443,8 +442,23 @@ export function PositionsPage() {
         <p className="text-[11px] text-slate-500">The rules sell on only two things: the price touching your stop, or a close under the 50-day average (sell at the next open). The stop and the 50-day check use finished daily prices{view?.lastDay ? `, up to ${dayLabel(view.lastDay)}` : ""}, refreshed after about 4:30 pm IST. A stop can be hit during the day, so also set it with your broker. {isAdmin ? "Admin position alerts are emailed after the refresh." : "These records are private to your account and are checked while you use the app."}</p>
       </section>
 
-      <details className="space-y-3 rounded-2xl border border-border bg-surface p-4" aria-label="Journal">
-        <summary className="cursor-pointer text-[13px] font-extrabold text-slate-900">Real-trade journal · closed trades</summary>
+      <details id="add-position" open={!!prefill} className="group surface-card overflow-hidden scroll-mt-20" aria-label="Add a position">
+        <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 [&::-webkit-details-marker]:hidden">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy text-lg font-medium leading-none text-gold">+</span>
+          <span className="min-w-0">
+            <span className="block text-[13px] font-bold text-foreground">Add a position</span>
+            <span className="block text-[11px] text-muted">After your broker confirms a fill, record it here in three steps.</span>
+          </span>
+          <span className="ml-auto text-[11px] font-bold text-accent group-open:hidden">Open form</span>
+          <span className="ml-auto hidden text-[11px] font-bold text-muted group-open:inline">Close form</span>
+        </summary>
+        <div className="border-t border-border p-3 sm:p-4">
+          <AddForm key={prefill ? `from-${prefill.symbol}` : "blank"} prefill={prefill} onDone={accept} onError={setMessage} isAdmin={isAdmin} />
+        </div>
+      </details>
+
+      <details className="surface-card space-y-3 p-4" aria-label="Journal">
+        <summary className="cursor-pointer text-[13px] font-bold text-foreground">Real-trade journal · closed trades</summary>
         {!j || j.count === 0 ? (
           <p className="text-[12.5px] text-slate-600">{j?.lines[0] ?? "Loading…"}</p>
         ) : (

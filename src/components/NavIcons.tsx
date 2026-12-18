@@ -22,6 +22,8 @@ export type NavIconName =
   | "clock"
   | "link"
   | "check"
+  | "menu"
+  | "close"
   | "picks"
   | "journal";
 
@@ -47,6 +49,8 @@ const PATHS: Record<NavIconName, ReactNode> = {
   clock: (<><circle cx="12" cy="12" r="8.5" /><path d="M12 7.5V12l3 2" /></>),
   link: (<><path d="M10 14a4 4 0 0 0 5.66 0l3-3a4 4 0 0 0-5.66-5.66l-1 1" /><path d="M14 10a4 4 0 0 0-5.66 0l-3 3a4 4 0 0 0 5.66 5.66l1-1" /></>),
   check: (<path d="m5 12.5 4.5 4.5L19 7.5" />),
+  menu: (<><path d="M4 7h16M4 12h16M4 17h16" /></>),
+  close: (<><path d="M6 6l12 12M18 6L6 18" /></>),
   picks: (<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17" /></>),
   journal: (<><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z" /><path d="M4 7h4" /><path d="M9 9h6M9 13h6M9 17h4" /></>),
 };

@@ -533,7 +533,7 @@ export function Dashboard() {
           </SideGroup>
 
           {isAdmin && (
-            <SideGroup label="Admin tools" collapsed={sidebarCollapsed}>
+            <SideGroup label="Admin tools" collapsed={sidebarCollapsed} accent>
               <SideItem icon="breadth" label="Results" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/performance")} />
               <SideItem icon="picks" label="Email track record" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/radar")} />
               <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/scalp")} />
@@ -608,8 +608,8 @@ export function Dashboard() {
           <div className="dashboard-search ml-auto min-w-0 max-w-[420px] flex-1 [&>div]:w-full [&_input]:h-9 [&_input]:rounded-xl [&_input]:border-slate-200 [&_input]:bg-slate-50 [&_input]:px-3.5 [&_input]:text-[13px] [&_input]:transition [&_input]:focus:bg-white">
             <SymbolSearch onSelect={openStock} existing={[]} />
           </div>
-          <button type="button" onClick={() => setCommandOpen(true)} aria-label="Quick actions" title="Quick actions (Ctrl K)" className="flex h-9 shrink-0 items-center gap-2 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-500 transition hover:border-slate-300 hover:text-slate-900">
-            <span className="hidden 2xl:inline">Quick actions</span><kbd className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-mono text-[11px]">Ctrl K</kbd>
+          <button type="button" onClick={() => setCommandOpen(true)} aria-label="Quick actions" title="Quick actions (Ctrl K)" className="ui-toolbar-button gap-2">
+            <span className="hidden 2xl:inline">Quick actions</span><kbd className="rounded-md border border-border bg-raised px-1.5 py-0.5 font-mono text-[11px]">Ctrl K</kbd>
           </button>
           <div className="hidden sm:block"><CopyPageLink /></div>
           <ThemeToggle />

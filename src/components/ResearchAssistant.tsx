@@ -108,7 +108,7 @@ export function ResearchAssistant() {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px]">
         <div className="space-y-4">
           <div role="log" aria-label="Research conversation" aria-live="polite" aria-busy={busy} className="space-y-5">
-            {!turns.length && <div className="rounded-2xl border border-slate-200 bg-white p-5 text-sm leading-6 text-slate-600 shadow-sm">
+            {!turns.length && <div className="surface-card p-5 text-sm leading-6 text-slate-600">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-black uppercase tracking-wide text-emerald-800 ring-1 ring-emerald-200">App data only</span>
                 <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600">No predictions</span>
@@ -119,10 +119,10 @@ export function ResearchAssistant() {
             </div>}
 
             {turns.map((turn, index) => <section key={index} className="space-y-3">
-              <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-emerald-700 p-4 text-white shadow-sm"><p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-emerald-100">You</p><h2 className="break-words text-sm font-semibold">{turn.question}</h2></div>
-              <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-white p-4 shadow-sm">
+              <div className="ml-auto max-w-[85%] rounded-2xl rounded-tr-sm bg-navy p-4 text-white shadow-sm"><p className="mb-1 text-[10px] font-bold uppercase tracking-wide text-gold">You</p><h2 className="break-words text-sm font-semibold">{turn.question}</h2></div>
+              <div className="surface-card rounded-tl-sm p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-extrabold text-emerald-700">Assistant • App data only</p>
+                  <p className="text-xs font-extrabold text-accent">Assistant • App data only</p>
                   {turn.answer && <button type="button" onClick={() => void copyAnswer(turn.answer!, index)} className="rounded-lg border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:bg-slate-50">{copied === index ? "Copied" : "Copy summary"}</button>}
                 </div>
                 {!turn.answer && !turn.error && <div className="space-y-2" role="status"><div className="skeleton h-4 w-48 rounded" /><div className="skeleton h-4 w-full rounded" /><div className="skeleton h-4 w-5/6 rounded" /><p className="pt-1 text-sm text-slate-500">Reading the research snapshot...</p></div>}
@@ -169,7 +169,7 @@ export function ResearchAssistant() {
 
                   {turn.answer.sections.slice(turn.answer.focus === "radar" ? 2 : 0).map((s) => <div key={s.title} className="my-3 rounded-xl bg-slate-50 p-3"><h3 className="text-sm font-bold text-slate-800">{s.title}</h3>{s.lines.map((line) => <p key={line} className="mt-1 text-xs leading-5 text-slate-600">{line}</p>)}</div>)}
 
-                  <div className="mt-3 flex flex-wrap gap-3">{turn.answer.sources.map((s) => <Link key={s.href} href={s.href} className="text-xs font-bold text-emerald-700 underline">{s.label}</Link>)}</div>
+                  <div className="mt-3 flex flex-wrap gap-3">{turn.answer.sources.map((s) => <Link key={s.href} href={s.href} className="text-xs font-bold text-accent underline">{s.label}</Link>)}</div>
 
                   <div className="mt-4 border-t border-slate-100 pt-3">
                     <p className="mb-2 text-[11px] font-bold uppercase tracking-wide text-slate-400">Suggested follow-ups</p>
@@ -181,7 +181,7 @@ export function ResearchAssistant() {
             <div ref={end} />
           </div>
 
-          <form onSubmit={(event) => { event.preventDefault(); if (question.trim()) void ask(question.trim()); }} className="sticky bottom-3 space-y-3 rounded-2xl border border-slate-200 bg-white/95 p-4 shadow-lg backdrop-blur">
+          <form onSubmit={(event) => { event.preventDefault(); if (question.trim()) void ask(question.trim()); }} className="surface-card sticky bottom-3 space-y-3 p-4 backdrop-blur">
             <div><h2 className="text-sm font-bold text-slate-800">Ask a question</h2><p className="mt-1 text-xs text-slate-500">Selected stocks stay for follow-ups. Application-wide questions need no stock.</p>
               <div className="mt-3 grid gap-3 sm:grid-cols-2">{[{label: "Stock", value: stock, change: setStock, other: compare}, {label: "Compare with (optional)", value: compare, change: setCompare, other: stock}].map((field) =>
                 <div key={field.label} className="min-w-0"><p className="mb-1 text-xs font-bold text-slate-700">{field.label}</p>
@@ -189,18 +189,18 @@ export function ResearchAssistant() {
                   {field.value && <div className="mt-2 flex items-start justify-between gap-2 rounded-xl bg-emerald-50 p-2 text-xs text-emerald-800"><span className="min-w-0 break-words"><b>{field.value}</b>{names[field.value] ? ` — ${names[field.value]}` : ""}</span><button type="button" disabled={busy} aria-label={`Remove ${field.value}`} onClick={() => field.change("")} className="font-bold">Remove</button></div>}
                 </div>)}</div>
             </div>
-            <div className="flex items-end gap-2"><textarea aria-label="Message" value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy} maxLength={500} rows={2} required placeholder="Ask about a stock, setup, risk, or market..." onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (question.trim()) void ask(question.trim()); } }} className="min-w-0 flex-1 resize-y rounded-xl border border-slate-200 p-3 text-sm" /><button disabled={busy || !question.trim()} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white hover:bg-emerald-800 disabled:opacity-50">{busy ? "Reading..." : "Send"}</button></div>
+            <div className="flex items-end gap-2"><textarea aria-label="Message" value={question} onChange={(e) => setQuestion(e.target.value)} disabled={busy} maxLength={500} rows={2} required placeholder="Ask about a stock, setup, risk, or market..." onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); if (question.trim()) void ask(question.trim()); } }} className="min-w-0 flex-1 resize-y rounded-xl border border-slate-200 p-3 text-sm" /><button disabled={busy || !question.trim()} className="btn-gold rounded-xl px-4 py-3 text-sm font-extrabold">{busy ? "Reading..." : "Send"}</button></div>
             <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-xs text-slate-500">Enter to send • Shift+Enter for a new line. Last 10 replies, page memory only.</p><button type="button" disabled={busy} onClick={() => setTurns([])} className="text-xs font-bold text-slate-500 hover:text-slate-700">Clear conversation</button></div>
           </form>
         </div>
 
         <aside className="space-y-4">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          <div className="surface-card p-4">
             <h2 className="text-sm font-bold text-slate-800">Quick questions</h2>
             <p className="mt-1 text-xs text-slate-500">Use these for common analysis tasks.</p>
             <div className="mt-3 flex flex-col gap-2">{QUESTIONS.map((q) => <button type="button" key={q} disabled={busy} onClick={() => void ask(q)} className="rounded-xl border border-slate-200 px-3 py-2 text-left text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50">{q}</button>)}</div>
           </div>
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
+          <div className="ui-note text-xs leading-5">
             <p className="font-bold">Safety notes</p>
             <ul className="mt-2 list-inside list-disc space-y-1">
               <li>Research only, not investment advice.</li>
@@ -209,13 +209,13 @@ export function ResearchAssistant() {
               <li>Uses app snapshot data; stale/missing data is shown.</li>
             </ul>
           </div>
-          {lastAnswer && <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+          {lastAnswer && <div className="surface-card p-4">
             <h2 className="text-sm font-bold text-slate-800">Current context</h2>
             <p className="mt-2 text-xs text-slate-600">Last focus: <b className="text-slate-900">{lastAnswer.focus}</b></p>
             {lastAnswer.symbols.length > 0 && <p className="mt-1 text-xs text-slate-600">Stocks: <b className="text-slate-900">{lastAnswer.symbols.join(", ")}</b></p>}
             <p className="mt-1 text-xs text-slate-500">Report read: {timestamp(lastAnswer.readAt)}</p>
           </div>}
-          <Link href="/" className="inline-block text-sm font-bold text-emerald-700">Back to Today</Link>
+          <Link href="/" className="inline-block text-sm font-bold text-accent">Back to Today</Link>
         </aside>
       </div>
     </div>

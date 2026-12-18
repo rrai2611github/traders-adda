@@ -9,6 +9,7 @@ import { Term } from "./Term";
 import { TradeCards } from "./TradeCards";
 import { authClient } from "@/lib/auth-client";
 import { MEMBER_BACKTEST_PRESETS } from "@/lib/backtest/memberPresets";
+import { WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 
 type Job = { status: "running"; id: string; message: string } | { status: "failed"; id: string; error: string } | { status: "done"; id: string; result: BacktestResult };
 type PresetComparison = { presetId: string; job: Job | null };
@@ -78,21 +79,21 @@ export const num = (v: number | null, digits = 2) => (v == null ? "—" : v.toFi
 
 function Field({ label, children, hint }: { label: string; children: React.ReactNode; hint?: string }) {
   return (
-    <label className="flex min-w-0 flex-col gap-1 text-[11px] font-bold uppercase tracking-[0.06em] text-slate-500">
+    <label className="field-label">
       {label}
       {children}
-      {hint && <span className="text-[11.5px] font-medium normal-case tracking-normal text-slate-400">{hint}</span>}
+      {hint && <span className="text-[11px] font-medium normal-case tracking-normal text-muted">{hint}</span>}
     </label>
   );
 }
-const inputCls = "h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-[13px] font-semibold normal-case tracking-normal text-slate-900";
+const inputCls = "field-input";
 
 export function Stat({ label, value, tone, note }: { label: ReactNode; value: string; tone?: "good" | "bad"; note?: string }) {
   return (
-    <div className="rounded-xl border border-border bg-surface p-3.5">
-      <p className="text-[11.5px] font-bold uppercase tracking-[0.08em] text-slate-500">{label}</p>
-      <p className={`mt-1 text-[22px] font-extrabold tracking-[-0.02em] ${tone === "good" ? "text-emerald-700" : tone === "bad" ? "text-rose-700" : "text-slate-900"}`}>{value}</p>
-      {note && <p className="mt-0.5 text-[11px] text-slate-500">{note}</p>}
+    <div className="surface-card p-3.5">
+      <p className="stat-label">{label}</p>
+      <p className={`stat-value mt-1 ${tone === "good" ? "text-up" : tone === "bad" ? "text-down" : "text-foreground"}`}>{value}</p>
+      {note && <p className="mt-0.5 text-[11px] text-muted">{note}</p>}
     </div>
   );
 }
@@ -113,7 +114,7 @@ export function EquityChart({ result }: { result: BacktestResult }) {
     return { strategy: line(account), bench: line(benchmark), dd, years, hi, lo };
   }, [account, benchmark, drawdown, days]);
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
+    <div className="surface-card p-4">
       <div className="mb-2 flex flex-wrap items-center gap-4 text-[11.5px] font-semibold text-slate-600">
         <span className="flex items-center gap-1.5"><i className="inline-block h-0.5 w-5 bg-emerald-600" />This strategy</span>
         <span className="flex items-center gap-1.5"><i className="inline-block h-0.5 w-5 bg-slate-400" />Nifty 50, same money</span>
@@ -142,7 +143,7 @@ function YearTable({ result }: { result: BacktestResult }) {
   const total = { trades: s.trades, bought: s.totalBought };
   const cell = "px-2 py-1.5 text-right tabular-nums";
   return (
-    <div className="rounded-xl border border-border bg-surface p-4">
+    <div className="surface-card p-4">
       <h3 className="text-[13px] font-extrabold text-slate-900">Profit and money used, year by year</h3>
       <p className="mb-2 text-[11.5px] text-slate-500">Profit is the change in account value after costs, with open positions counted at the year-end price. &quot;Money in trades&quot; is the rupees held in shares, on average across the year and at its highest close. &quot;Bought&quot; is the total spent on shares for trades started that year. These tests only use stocks that are listed today, so companies that failed or were delisted are missing and real results are likely lower.</p>
       <div className="overflow-x-auto">
@@ -191,7 +192,7 @@ function Results({ result }: { result: BacktestResult }) {
   const verdict = (s.avgR ?? 0) <= 0 ? "No edge: this rule lost money per trade after costs." : (result.halves && Math.min(result.halves.first.avgR ?? 0, result.halves.second.avgR ?? 0) <= 0) ? "Positive overall but one half of the period lost money, so treat the edge as unproven." : "Positive in both halves of the period.";
   return (
     <section className="space-y-4" aria-label="Backtest result">
-      <div className="rounded-xl border border-border bg-surface p-4 text-[13px] text-slate-700">
+      <div className="surface-card p-4 text-[13px] text-slate-700">
         <p className="font-bold text-slate-900">{verdict}</p>
         <p className="mt-1">
           {s.trades} trades over {result.data.sessions} sessions ({result.data.symbols} stocks in the history). R is the money risked on a trade: +1R means a profit equal to the loss you accepted at the stop.
@@ -211,7 +212,7 @@ function Results({ result }: { result: BacktestResult }) {
       <EquityChart result={result} />
       <div className="grid gap-4 lg:grid-cols-2">
         {result.halves && (
-          <div className="rounded-xl border border-border bg-surface p-4">
+          <div className="surface-card p-4">
             <h3 className="text-[13px] font-extrabold text-slate-900">Does it hold up? Two halves of the period</h3>
             <p className="mb-2 text-[11.5px] text-slate-500">Split at {result.halves.split}. A real edge shows in both.</p>
             <table className="w-full text-left text-[12.5px]"><thead className="text-[11.5px] uppercase tracking-[0.06em] text-slate-500"><tr><th className="py-1">Half</th><th>Trades</th><th>Win</th><th>Avg</th><th>PF</th></tr></thead><tbody>
@@ -222,7 +223,7 @@ function Results({ result }: { result: BacktestResult }) {
       </div>
       <YearTable result={result} />
       <RealityCheck result={result} />
-      <details className="rounded-xl border border-border bg-surface p-4">
+      <details className="surface-card p-4">
         <summary className="cursor-pointer text-[13px] font-extrabold text-slate-900">Latest trades ({Math.min(60, result.trades.length)} of {result.tradeCount})</summary>
         <div className="mt-3">
         <TradeCards label="Latest trades" items={result.trades.slice(-60).reverse().map((t, i) => ({
@@ -243,8 +244,8 @@ function Results({ result }: { result: BacktestResult }) {
         </div>
         </div>
       </details>
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-[12px] text-amber-950">
-        <p className="font-extrabold">Read this before trusting the numbers</p>
+      <div className="ui-note p-4 text-xs">
+        <p className="font-bold">Read this before trusting the numbers</p>
         <ul className="mt-1 list-disc space-y-0.5 pl-5">{result.warnings.map((w) => <li key={w}>{w}</li>)}</ul>
       </div>
     </section>
@@ -371,24 +372,32 @@ export function BacktestPage() {
   return (
     <AppShell current="backtest">
     <div className="mx-auto w-full min-w-0 max-w-[1180px] space-y-5 px-4 py-6 lg:px-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <div>
-          <h1 className="text-[20px] font-extrabold tracking-[-0.02em] text-slate-900">Backtest</h1>
-          <p className="text-[12.5px] text-slate-500">{isAdmin ? "Replay a stock-picking rule on ten years of NSE prices with one account, real costs and the breadth gate." : "Compare supported fixed strategy rules on historical NSE prices with real costs and the breadth gate."}</p>
-        </div>
-      </header>
+      <WorkspaceFrame>
+        <WorkspaceHero eyebrow="Historical research" icon="signals" title="Backtest"
+          description={isAdmin
+            ? "Replay a stock-picking rule on ten years of NSE prices with one account, real costs and the breadth gate. Pick a starting point, then open Customize only if you need to change it."
+            : "Compare supported fixed strategy rules on historical NSE prices with real costs and the breadth gate. Members run fixed presets only; results are research, not forecasts."} />
+      </WorkspaceFrame>
 
-      <section className="space-y-4 rounded-2xl border border-border bg-surface p-4" aria-label="Settings">
+      <section className="surface-card space-y-4 p-4" aria-label="Settings">
         {isAdmin ? <>
         <div role="group" aria-label="Starting points" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {PRESETS.map((p, index) => (
-            <button key={p.name} type="button" onClick={() => setForm({ ...RECOMMENDED, ...p.form })} className={`flex flex-col gap-1 rounded-xl border bg-white px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:shadow-md ${index === 0 ? "border-[#e6b53c] ring-1 ring-[#e6b53c]/40" : "border-slate-200 hover:border-slate-300"}`}>
-              <span className="flex items-center gap-2 text-[12.5px] font-extrabold text-slate-900">{p.name}{index === 0 && <span className="rounded-full bg-[#e6b53c]/20 px-1.5 py-0.5 text-[11px] font-black text-accent">main plan</span>}</span>
-              <span className="text-[11.5px] leading-4 text-slate-500">{p.note}</span>
+            <button key={p.name} type="button" onClick={() => setForm({ ...RECOMMENDED, ...p.form })}
+              className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:shadow-md ${index === 0 ? "border-gold bg-gold/10 ring-1 ring-gold/40" : "border-border bg-surface hover:border-accent"}`}>
+              <span className="flex items-center gap-2 text-[12.5px] font-bold text-foreground">{p.name}{index === 0 && <span className="rounded-full bg-gold/20 px-1.5 py-0.5 text-[11px] font-bold text-accent">main plan</span>}</span>
+              <span className="text-[11.5px] leading-4 text-muted">{p.note}</span>
             </button>
           ))}
         </div>
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+        <details className="group rounded-xl border border-border bg-raised">
+          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
+            <span className="text-[12.5px] font-bold text-foreground">Customize strategy <span className="font-medium text-muted">· only open this if a preset does not fit</span></span>
+            <span className="shrink-0 text-[11.5px] font-bold text-accent group-open:hidden">Edit settings</span>
+            <span className="hidden shrink-0 text-[11.5px] font-bold text-muted group-open:inline">Done</span>
+          </summary>
+          <div className="space-y-3 border-t border-border p-3.5">
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Field label="Which stocks" hint="Screens test breakouts that passed that screen; Top 5 rule picks strong stocks daily.">
             <select className={inputCls} value={form.strategy} onChange={(e) => set("strategy", e.target.value as Form["strategy"])}>
               {SCREENS.map((s) => <option key={s}>{s}</option>)}<option value="leaders">Top 5 rule (strong stocks)</option>
@@ -414,12 +423,13 @@ export function BacktestPage() {
           <Field label="To"><input className={inputCls} type="date" value={form.to} onChange={(e) => set("to", e.target.value)} /></Field>
           <Field label="Capital ₹"><input className={inputCls} type="number" min={10000} step={100000} value={form.capital} onChange={(e) => set("capital", Number(e.target.value))} /></Field>
         </div>
-        <details className="group rounded-xl border border-slate-200 bg-slate-50/60">
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
-            <span className="text-[12.5px] font-extrabold text-slate-800">More options <span className="font-semibold text-slate-500">· one stock only, minimum RS, breadth and Nifty checks, extra screens, adding to winners, positions, risk and costs</span></span>
-            <span className="shrink-0 text-[11.5px] font-bold text-accent group-open:hidden">Show</span><span className="hidden shrink-0 text-[11.5px] font-bold text-accent group-open:inline">Hide</span>
-          </summary>
-          <div className="grid grid-cols-2 gap-3 border-t border-slate-200 p-3.5 md:grid-cols-4">
+          <details className="group/more rounded-xl border border-border bg-surface">
+            <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3.5 py-2.5 [&::-webkit-details-marker]:hidden">
+              <span className="text-[12.5px] font-bold text-foreground">More options <span className="font-medium text-muted">· one stock only, breadth and Nifty checks, extra screens, risk and costs</span></span>
+              <span className="shrink-0 text-[11.5px] font-bold text-accent group-open/more:hidden">Show</span>
+              <span className="hidden shrink-0 text-[11.5px] font-bold text-muted group-open/more:inline">Hide</span>
+            </summary>
+            <div className="grid grid-cols-2 gap-3 border-t border-border p-3.5 md:grid-cols-4">
           <Field label="Only this stock" hint="Optional symbol, e.g. TATAELXSI"><input className={inputCls} type="text" value={form.symbol} placeholder="all stocks" onChange={(e) => set("symbol", e.target.value)} /></Field>
           {form.strategy !== "leaders" && <Field label="Minimum RS rank" hint="0 = the screen's own band. Higher skips weaker stocks"><input className={inputCls} type="number" min={0} max={99} value={form.minRs} onChange={(e) => set("minRs", Number(e.target.value))} /></Field>}
           <Field label="Sell after (days)" hint="0 = no time limit"><input className={inputCls} type="number" min={0} max={500} value={form.maxHold} onChange={(e) => set("maxHold", Number(e.target.value))} /></Field>
@@ -442,49 +452,51 @@ export function BacktestPage() {
           <Field label="Max positions"><input className={inputCls} type="number" min={1} max={50} value={form.positions} onChange={(e) => set("positions", Number(e.target.value))} /></Field>
           <Field label="Risk per trade %"><input className={inputCls} type="number" min={0.1} max={5} step={0.1} value={form.risk} onChange={(e) => set("risk", Number(e.target.value))} /></Field>
           <Field label="Cost per side %" hint="Brokerage, tax, slippage"><input className={inputCls} type="number" min={0} max={3} step={0.05} value={form.cost} onChange={(e) => set("cost", Number(e.target.value))} /></Field>
+            </div>
+          </details>
+          <p className="text-xs text-muted">Want to see these rules on today&apos;s real prices instead of the past? Follow them with paper money in the <Link href="/positions#strategy-check" className="font-bold text-accent underline">Live strategy check</Link>.</p>
           </div>
         </details>
-        <p className="text-[12px] text-slate-500">Want to see these rules on today&apos;s real prices instead of the past? Follow them with paper money in the <Link href="/positions#strategy-check" className="font-bold text-emerald-700 underline">Live strategy check</Link>.</p>
         </> : <div className="space-y-3">
-          <p className="text-[12px] text-slate-600">Choose a supported historical test. Members can run these fixed rules only; custom backtest settings remain admin-only.</p>
+          <p className="text-xs text-muted">Choose a supported historical test. Members can run these fixed rules only; custom backtest settings remain admin-only.</p>
           <div role="group" aria-label="Supported backtest strategies" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {MEMBER_BACKTEST_PRESETS.map((preset) => (
               <button key={preset.id} type="button" aria-pressed={memberPresetId === preset.id} onClick={() => setMemberPresetId(preset.id)}
-                className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 text-left transition hover:shadow-md ${memberPresetId === preset.id ? "border-emerald-600 bg-emerald-50 ring-1 ring-emerald-600/30" : "border-slate-200 bg-white hover:border-slate-300"}`}>
-                <span className="text-[12.5px] font-extrabold text-slate-900">{preset.name}</span>
-                <span className="text-[11.5px] leading-4 text-slate-500">{preset.description}</span>
+                className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 text-left transition hover:shadow-md ${memberPresetId === preset.id ? "border-gold bg-gold/10 ring-1 ring-gold/40" : "border-border bg-surface hover:border-accent"}`}>
+                <span className="text-[12.5px] font-bold text-foreground">{preset.name}</span>
+                <span className="text-[11.5px] leading-4 text-muted">{preset.description}</span>
               </button>
             ))}
           </div>
-          <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11.5px] leading-5 text-amber-950">
+          <p className="ui-note text-xs leading-5">
             These tests do not replay your saved screener filters. The history contains stocks listed today, not delisted companies, so results can be optimistic; backtests are research, not forecasts or recommendations.
           </p>
         </div>}
-        {!isAdmin && <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5">
+        {!isAdmin && <div className="surface-card space-y-3 p-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <p className="text-[12.5px] font-extrabold text-slate-900">Compare supported presets</p>
-              <p className="mt-1 text-[11.5px] text-slate-500">Runs each fixed test one at a time. Cached results are reused.</p>
+              <p className="text-[12.5px] font-bold text-foreground">Compare supported presets</p>
+              <p className="mt-1 text-[11.5px] text-muted">Runs each fixed test one at a time. Cached results are reused.</p>
             </div>
             <button type="button" onClick={() => void comparePresets()} disabled={sessionPending || job?.status === "running" || comparisonRunning}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-800 hover:border-emerald-300 disabled:opacity-40">
+              className="ui-toolbar-button disabled:opacity-40">
               {comparisonRunning ? "Comparing…" : "Compare all three"}
             </button>
           </div>
-          {comparisonPresetId && <p role="status" className="text-xs font-semibold text-slate-600">Running {MEMBER_BACKTEST_PRESETS.find((preset) => preset.id === comparisonPresetId)?.name ?? "preset"}…</p>}
-          {comparisonError && <p role="alert" className="text-xs font-semibold text-rose-700">{comparisonError}</p>}
-          {comparison && <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+          {comparisonPresetId && <p role="status" className="text-xs font-semibold text-muted">Running {MEMBER_BACKTEST_PRESETS.find((preset) => preset.id === comparisonPresetId)?.name ?? "preset"}…</p>}
+          {comparisonError && <p role="alert" className="text-xs font-semibold text-down">{comparisonError}</p>}
+          {comparison && <div className="overflow-x-auto rounded-xl border border-border bg-surface">
             <table className="w-full min-w-[760px] text-left text-xs">
-              <thead className="bg-slate-50 text-[10px] uppercase tracking-wide text-slate-500">
+              <thead className="bg-raised text-[10px] uppercase tracking-wide text-muted">
                 <tr><th className="px-3 py-2">Strategy</th><th className="px-3 py-2">Status</th><th className="px-3 py-2 text-right">Trades</th><th className="px-3 py-2 text-right">Win</th><th className="px-3 py-2 text-right">Avg R</th><th className="px-3 py-2 text-right">CAGR</th><th className="px-3 py-2 text-right">Worst drop</th></tr>
               </thead>
               <tbody>
                 {comparison.map((row) => {
                   const preset = MEMBER_BACKTEST_PRESETS.find((item) => item.id === row.presetId);
                   const stats = row.job?.status === "done" ? row.job.result.stats : null;
-                  return <tr key={row.presetId} className="border-t border-slate-100">
-                    <th scope="row" className="px-3 py-2 font-bold text-slate-800">{preset?.name ?? row.presetId}</th>
-                    <td className="max-w-[260px] px-3 py-2 text-slate-600">
+                  return <tr key={row.presetId} className="border-t border-border">
+                    <th scope="row" className="px-3 py-2 font-bold text-foreground">{preset?.name ?? row.presetId}</th>
+                    <td className="max-w-[260px] px-3 py-2 text-muted">
                       {!row.job ? "Queued" : row.job.status === "running" ? row.job.message || "Running…" : row.job.status === "failed" ? `Failed: ${row.job.error}` : "Complete"}
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">{stats?.trades ?? "—"}</td>
@@ -497,13 +509,13 @@ export function BacktestPage() {
               </tbody>
             </table>
           </div>}
-          <p className="text-[11px] text-slate-500">Compare these results as research, not forecasts; they do not replay custom screener filters.</p>
+          <p className="text-[11px] text-muted">Compare these results as research, not forecasts; they do not replay custom screener filters.</p>
         </div>}
         <div className="flex flex-wrap items-center gap-3">
           <button type="button" onClick={run} disabled={sessionPending || job?.status === "running" || comparisonRunning} className="btn-gold h-10 rounded-xl px-5 text-sm font-extrabold">{job?.status === "running" ? "Running…" : "Run backtest"}</button>
-          {job?.status === "running" && <span className="text-xs font-semibold text-slate-500">{job.message || "working"} — the first run builds ranks and can take a minute or two.</span>}
-          {error && <span className="text-xs font-semibold text-rose-700">{error}</span>}
-          {job?.status === "failed" && <span className="text-xs font-semibold text-rose-700">Failed: {job.error}</span>}
+          {job?.status === "running" && <span className="text-xs font-semibold text-muted">{job.message || "working"} — the first run builds ranks and can take a minute or two.</span>}
+          {error && <span className="text-xs font-semibold text-down">{error}</span>}
+          {job?.status === "failed" && <span className="text-xs font-semibold text-down">Failed: {job.error}</span>}
         </div>
       </section>
 

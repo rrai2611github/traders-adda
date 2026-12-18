@@ -20,19 +20,19 @@ export function WorkspaceHero({
   featured?: boolean;
 }) {
   return (
-    <div className={`${featured ? "workspace-hero-featured" : ""} relative border-b border-slate-200 bg-white px-6 py-5`}>
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-emerald-500 via-teal-400 to-transparent" aria-hidden />
+    <div className={`workspace-hero ${featured ? "workspace-hero-featured" : ""} relative border-b border-border px-6 py-6`}>
+      <div className="workspace-hero-accent" aria-hidden />
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="flex min-w-0 items-start gap-3.5">
           {icon && (
-            <span className="mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-100 bg-emerald-50 text-emerald-700">
+            <span className="hero-icon mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border">
               <NavIcon name={icon} size={19} />
             </span>
           )}
           <div className="min-w-0">
-            <p className="text-[11.5px] font-extrabold uppercase tracking-[0.16em] text-emerald-700">{eyebrow}</p>
-            <h2 className="mt-1 text-[26px] font-extrabold leading-tight tracking-[-0.02em] text-slate-900">{title}</h2>
-            <p className="mt-1 max-w-3xl text-sm leading-6 text-slate-500">{description}</p>
+            <p className="section-eyebrow">{eyebrow}</p>
+            <h2 className="section-title mt-1">{title}</h2>
+            <p className="section-copy mt-1 max-w-3xl">{description}</p>
           </div>
         </div>
         {action}
@@ -55,7 +55,7 @@ export function WorkspaceFrame({
   bare?: boolean;
 }) {
   return (
-    <section id={id} className={`${bare ? "" : "overflow-hidden rounded-3xl border border-border bg-white shadow-sm"} ${className}`}>
+    <section id={id} className={`${bare ? "" : "surface-card overflow-hidden"} ${className}`}>
       {children}
     </section>
   );
@@ -66,8 +66,8 @@ export function LoadingState({ message, rows = 5 }: { message?: string | null; r
   return (
     <div role="status" aria-live="polite" className="space-y-3 p-5">
       {message && (
-        <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
-          <span className="h-2 w-2 rounded-full bg-emerald-500 pulse-dot" aria-hidden />
+        <p className="flex items-center gap-2 text-xs font-semibold text-muted">
+          <span className="h-2 w-2 rounded-full bg-gold pulse-dot" aria-hidden />
           {message}
         </p>
       )}
@@ -107,7 +107,7 @@ export function EmptyState({
   return (
     <div role={tone === "error" ? "alert" : undefined} className="flex min-h-[160px] flex-col items-center justify-center gap-2 px-6 py-8 text-center">
       <span className={`flex h-10 w-10 items-center justify-center rounded-xl text-lg font-black ${style.badge}`} aria-hidden>{style.icon}</span>
-      {title && <p className="text-sm font-black text-slate-800">{title}</p>}
+      {title && <p className="text-sm font-bold text-foreground">{title}</p>}
       <p className={`max-w-md text-xs leading-5 ${style.text}`}>{children}</p>
       {action}
     </div>
@@ -124,7 +124,7 @@ export function WorkspaceTabs<T extends string>({
   onSelect: (key: T) => void;
 }) {
   return (
-    <div className="workspace-tabs flex overflow-x-auto border-b border-border bg-slate-50">
+    <div className="workspace-tabs flex overflow-x-auto border-b border-border bg-raised">
       {items.map((item) => (
         <button
           key={item.key}
@@ -132,15 +132,15 @@ export function WorkspaceTabs<T extends string>({
           onClick={() => onSelect(item.key)}
           aria-pressed={active === item.key}
           className={`flex min-w-[160px] flex-1 items-center gap-3 border-r border-border px-4 py-3 text-left last:border-r-0 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent ${
-            active === item.key ? "bg-white shadow-[inset_0_-3px_0_#16894f]" : "hover:bg-white/70"
+            active === item.key ? "" : "hover:bg-surface/70"
           }`}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-sm font-black text-emerald-700">
+          <span className="tab-icon flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-sm font-black text-slate-600">
             {item.icon}
           </span>
           <span className="min-w-0">
-            <span className="block truncate font-black text-slate-900">{item.label}</span>
-            {item.detail && <span className="block truncate text-xs text-slate-500">{item.detail}</span>}
+            <span className="block truncate font-bold text-foreground">{item.label}</span>
+            {item.detail && <span className="block truncate text-xs text-muted">{item.detail}</span>}
           </span>
         </button>
       ))}

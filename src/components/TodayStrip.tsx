@@ -6,10 +6,10 @@ import { dataFreshness } from "@/lib/market/freshness";
 import { healthTile, liveTile, positionsTile, type HealthSlice, type PositionsSlice, type StripTile, type StripTone, type TrackerSlice } from "@/lib/screen/todayStrip";
 
 const TONE: Record<StripTone, { card: string; dot: string; big: string }> = {
-  good: { card: "border-emerald-200 bg-emerald-50/60", dot: "bg-emerald-500", big: "text-emerald-800" },
-  warn: { card: "border-amber-200 bg-amber-50/60", dot: "bg-amber-500", big: "text-amber-800" },
-  bad: { card: "border-rose-300 bg-rose-50", dot: "bg-rose-500", big: "text-rose-800" },
-  neutral: { card: "border-slate-200 bg-white", dot: "bg-slate-400", big: "text-slate-900" },
+  good: { card: "tile-good", dot: "bg-emerald-500", big: "text-emerald-800" },
+  warn: { card: "tile-warn", dot: "bg-amber-500", big: "text-amber-800" },
+  bad: { card: "tile-bad", dot: "bg-rose-500", big: "text-rose-800" },
+  neutral: { card: "tile-neutral", dot: "bg-slate-400", big: "text-slate-900" },
 };
 
 /** Polls one of the app's own JSON endpoints; `again` says how long to wait before the next look (null stops). Failures keep what is shown. */
@@ -45,15 +45,15 @@ function Tile({ tile }: { tile: StripTile }) {
   const t = TONE[tile.tone];
   const body = (
     <>
-      <div className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-[0.1em] text-slate-500">
+      <div className="stat-label flex items-center gap-1.5">
         <span className={`h-2 w-2 rounded-full ${t.dot}`} aria-hidden />
         {tile.title}
       </div>
-      <div className={`mt-1 text-[17px] font-black leading-tight tracking-tight ${t.big}`}>{tile.big}</div>
-      <p className="mt-1 text-[11.5px] leading-4 text-slate-600">{tile.sub}</p>
+      <div className={`stat-value mt-1 leading-tight tracking-tight ${t.big}`}>{tile.big}</div>
+      <p className="mt-1 text-xs leading-5 text-slate-600">{tile.sub}</p>
     </>
   );
-  const cls = `block h-full min-w-0 rounded-xl border p-3 shadow-sm transition ${t.card} ${tile.href ? "hover:shadow-md" : ""}`;
+  const cls = `surface-card block h-full min-w-0 p-4 transition ${t.card} ${tile.href ? "hover:shadow-md" : ""}`;
   return tile.href ? <Link href={tile.href} className={cls}>{body}</Link> : <div className={cls}>{body}</div>;
 }
 
@@ -77,7 +77,7 @@ export function TodayStrip() {
     <section aria-label="What to do today" className="space-y-2">
       <div className="grid items-stretch gap-3 md:grid-cols-3">{tiles.map((tile) => <Tile key={tile.key} tile={tile} />)}</div>
       {freshness?.state === "stale" && (
-        <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11.5px] font-semibold leading-5 text-amber-900">⚠ {freshness.message}</p>
+        <p role="status" className="ui-note text-xs font-semibold leading-5">⚠ {freshness.message}</p>
       )}
     </section>
   );

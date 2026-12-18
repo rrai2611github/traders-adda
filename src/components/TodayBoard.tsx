@@ -50,11 +50,11 @@ const money = (v: number) => `${v < 0 ? "−" : ""}₹${Math.abs(Math.round(v)).
 
 function Card({ title, hint, action, className = "", children }: { title: string; hint?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={`flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white p-4 shadow-sm transition-shadow duration-200 hover:shadow-md ${className}`}>
+    <section className={`surface-card flex min-w-0 flex-col p-4 transition-shadow duration-200 hover:shadow-md ${className}`}>
       <header className="mb-3 flex items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 className="text-[13px] font-black text-slate-900">{title}</h3>
-          {hint && <p className="mt-0.5 text-[11px] leading-4 text-slate-500">{hint}</p>}
+          <h3 className="text-sm font-bold text-foreground">{title}</h3>
+          {hint && <p className="mt-0.5 text-xs leading-4 text-muted">{hint}</p>}
         </div>
         {action}
       </header>
@@ -165,9 +165,9 @@ function TrendCard({ breadth }: { breadth: BreadthPayload | null }) {
 function Stat({ label, value, sub, tone = "text-slate-900", onClick, active }: { label: string; value: string; sub?: string; tone?: string; onClick?: () => void; active?: boolean }) {
   const body = (
     <>
-      <div className="text-[11px] font-black uppercase tracking-wide text-slate-400">{label}</div>
+      <div className="stat-label">{label}</div>
       <div className={`font-mono text-xl font-black ${tone}`}>{value}</div>
-      {sub && <div className="text-[11px] leading-4 text-slate-500">{sub}</div>}
+      {sub && <div className="text-[11px] leading-4 text-muted">{sub}</div>}
     </>
   );
   if (!onClick) return <div className="rounded-xl bg-slate-50 px-3 py-2.5">{body}</div>;
