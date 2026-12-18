@@ -1,9 +1,10 @@
 import type { FeedEvent, ScanRow } from "../../hooks/useScreenScan.ts";
 import { macroSector, UNCLASSIFIED } from "../industry.ts";
 import { HEALTHY_BREADTH_PERCENT, movingAverageBreadth } from "./breadth.ts";
-import type { BuyingStatus } from "./buyingStatus.ts";
+import { currentScanBuyingStatus, type BuyingStatus } from "./buyingStatus.ts";
 import { horizonBuySignal, type BuyHorizon, type HorizonSignal } from "./horizonSignal.ts";
 import { currentScanShortSellingStatus, type ShortSellingStatus } from "./shortSellingStatus.ts";
+import { LIQUIDITY_FLOOR } from "./liquidityFloor.ts";
 
 /** Averages over a handful of names are noise, so small sectors are left out. */
 export const MIN_SECTOR_MEMBERS = 3;
@@ -33,6 +34,11 @@ export interface SectorSummary {
 export interface BuyIdea {
   row: ScanRow;
   signal: HorizonSignal;
+}
+
+export interface RatedResearchCandidate {
+  row: ScanRow;
+  status: BuyingStatus;
 }
 
 export interface ShortIdea {
@@ -106,6 +112,33 @@ export function groupScanBySector(rows: ReadonlyArray<ScanRow>): SectorSummary[]
 }
 
 const BUY_ORDER: Record<BuyingStatus["key"], number> = { "buy-ready": 0, watch: 1, extended: 2, avoid: 3 };
+
+/** Top checklist scores for a non-recommendation research panel; duplicate scan stages count once per symbol. */
+export function rankTopRatedResearch(rows: ReadonlyArray<ScanRow>, breadthPercent: number | null): RatedResearchCandidate[] {
+  const ranked = rows
+    .filter((row) =>
+      row.series !== "BE"
+      && row.liquid !== false
+      && row.mcap != null
+      && row.mcap >= LIQUIDITY_FLOOR.mcapCr
+      && row.turnoverCr != null
+      && row.turnoverCr >= LIQUIDITY_FLOOR.turnoverCr)
+    .map((row) => ({ row, status: currentScanBuyingStatus(row, breadthPercent) }))
+    .sort((a, b) =>
+      b.status.rating - a.status.rating
+      || (b.row.rs ?? -1) - (a.row.rs ?? -1)
+      || a.row.symbol.localeCompare(b.row.symbol));
+
+  const seen = new Set<string>();
+  const top: RatedResearchCandidate[] = [];
+  for (const candidate of ranked) {
+    if (seen.has(candidate.row.symbol)) continue;
+    seen.add(candidate.row.symbol);
+    top.push(candidate);
+    if (top.length === 10) break;
+  }
+  return top;
+}
 
 /** Liquid Buy ready and Watch candidates for one horizon; within a status, highest RS first (see `todaysPicks`). */
 export function rankBuyIdeas(

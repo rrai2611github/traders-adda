@@ -11,8 +11,9 @@ import { callProgress, shortDay } from "@/lib/radar/pickCalls";
 import { holdPosition, pickTerm } from "@/lib/screen/pickTerm";
 import type { FeedEvent, ScanRow } from "@/hooks/useScreenScan";
 import { formatPercent, formatPrice } from "@/lib/format";
+import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { OVERBOUGHT_PERCENT, OVERSOLD_PERCENT } from "@/lib/screen/breadthHistory";
-import type { SectorSummary } from "@/lib/screen/commandCenter";
+import { rankTopRatedResearch, type SectorSummary } from "@/lib/screen/commandCenter";
 import { READY_RULES } from "@/lib/screen/readyToRun";
 import { heatingUpList, isHeatingUp, topMovers } from "@/lib/screen/movers";
 import { analysePick, type PickVerdict } from "@/lib/screen/pickAnalysis";
@@ -594,9 +595,92 @@ function LiveChip({ breadth }: { breadth: BreadthPayload | null }) {
   );
 }
 
-export function TodayBoard({ rows, sectors, advancing, declining, breakouts, failed, onNavigate }: {
+function TopRatedResearchSection({
+  rows,
+  breadthPercent,
+  sessionDateLabel,
+}: {
+  rows: ReadonlyArray<ScanRow>;
+  breadthPercent: number | null;
+  sessionDateLabel: string | null;
+}) {
+  const candidates = useMemo(() => rankTopRatedResearch(rows, breadthPercent), [rows, breadthPercent]);
+  return (
+    <section aria-labelledby="top-rated-research-title" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+        <div>
+          <h3 id="top-rated-research-title" className="text-sm font-black text-slate-900">Top 10 technical checklist ratings</h3>
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">
+            Highest share of existing scanner checks passed; Relative Strength breaks ties. A research comparison, not profit odds or a buy recommendation. This older scanner checklist is separate from tested Today&apos;s Picks.
+          </p>
+        </div>
+        <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">
+          Scan: {sessionDateLabel ?? "date unavailable"}
+        </span>
+      </header>
+      {candidates.length === 0 ? (
+        <p className="px-4 py-6 text-center text-sm text-slate-500">
+          {rows.length === 0
+            ? "Scan data is loading or unavailable."
+            : "No stocks currently have complete data above the ₹300 Cr market-cap and ₹5 Cr daily-turnover floors."}
+        </p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[760px] border-collapse text-left text-xs">
+            <thead className="bg-slate-50 text-[10px] font-black uppercase tracking-wide text-slate-500">
+              <tr>
+                <th scope="col" className="w-12 px-3 py-2.5">#</th>
+                <th scope="col" className="px-3 py-2.5">Stock</th>
+                <th scope="col" className="w-40 px-3 py-2.5">Checklist</th>
+                <th scope="col" className="w-20 px-3 py-2.5">RS</th>
+                <th scope="col" className="w-36 px-3 py-2.5">Trend</th>
+                <th scope="col" className="px-3 py-2.5">Checks to review</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {candidates.map(({ row, status }, index) => (
+                <tr key={row.symbol} className="align-top hover:bg-slate-50/70">
+                  <td className="px-3 py-3 font-mono font-bold text-slate-400">{index + 1}</td>
+                  <td className="px-3 py-3">
+                    <StockSymbolButton symbol={row.symbol} className="block font-bold text-slate-900">
+                      {row.symbol}
+                    </StockSymbolButton>
+                    <span className="mt-0.5 block max-w-48 truncate text-[11px] text-slate-500" title={row.name}>{row.name}</span>
+                  </td>
+                  <td className="px-3 py-3">
+                    <div className="flex items-baseline gap-1.5">
+                      <span className="font-mono text-sm font-black tabular-nums text-emerald-800">{status.rating}%</span>
+                      <span className="text-[11px] text-slate-500">{status.passed}/{status.total} checks</span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
+                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${status.rating}%` }} />
+                    </div>
+                  </td>
+                  <td className="px-3 py-3 font-mono font-semibold tabular-nums text-slate-700">{row.rs == null ? "—" : Math.round(row.rs)}</td>
+                  <td className="px-3 py-3 leading-5 text-slate-600">
+                    <div>50 DMA {row.vs50 == null ? "n/a" : row.vs50 > 0 ? "above" : "below"}</div>
+                    <div>200 DMA {row.vs200 == null ? "n/a" : row.vs200 > 0 ? "above" : "below"}</div>
+                  </td>
+                  <td className="px-3 py-3 leading-5 text-slate-600">
+                    {status.failed.length === 0 ? "All checklist checks pass" : status.failed.join(" · ")}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="border-t border-slate-100 px-4 py-2 text-[10px] leading-4 text-slate-500">
+        Checklist includes a 50% market-breadth check, liquidity, relative strength, trend, oscillator score, risk, buy-zone position and active setup. Missing checklist data counts as not passed.
+      </p>
+    </section>
+  );
+}
+
+export function TodayBoard({ rows, sectors, sessionDateLabel, advancing, declining, breakouts, failed, onNavigate }: {
   rows: ReadonlyArray<ScanRow>;
   sectors: ReadonlyArray<SectorSummary>;
+  sessionDateLabel: string | null;
   advancing: number;
   declining: number;
   breakouts: ReadonlyArray<FeedEvent>;
@@ -605,6 +689,7 @@ export function TodayBoard({ rows, sectors, advancing, declining, breakouts, fai
 }) {
   const { data: breadth } = useBreadth();
   const { data: top5 } = useWeeklyTop5();
+  const breadthPercent = useMemo(() => movingAverageBreadth(rows, "vs50").percent, [rows]);
   // Which "Today in numbers" tile is open: its stocks show in a full-width panel under the three cards.
   const [openStat, setOpenStat] = useState<StatKey | null>(null);
   const statLists = useMemo(() => Object.fromEntries(STAT_KEYS.map((key) => [key, statItems(key, rows, breakouts, failed)])) as Record<StatKey, StatItem[]>, [rows, breakouts, failed]);
@@ -617,6 +702,7 @@ export function TodayBoard({ rows, sectors, advancing, declining, breakouts, fai
         <TrendCard breadth={breadth} />
         <StatsCard lists={statLists} open={openStat} toggle={toggleStat} advancing={advancing} declining={declining} qualifying={top5?.qualifying ?? null} above200={breadth?.latest?.above[200] ?? null} />
       </div>
+      <TopRatedResearchSection rows={rows} breadthPercent={breadthPercent} sessionDateLabel={sessionDateLabel} />
       {openStat && <StatList key={openStat} statKey={openStat} items={statLists[openStat]} outOf={openStat === "above200" ? rows.filter((r) => r.vs200 != null).length : undefined} onClose={() => setOpenStat(null)} />}
       <TopPicksSection rows={rows} />
       <MoversCard rows={rows} />

@@ -6,6 +6,7 @@ import {
   nearestBuyIdeas,
   rankBuyIdeas,
   rankShortIdeas,
+  rankTopRatedResearch,
   sessionChanges,
 } from "../src/lib/screen/commandCenter.ts";
 
@@ -17,6 +18,7 @@ const base = {
   price: 100,
   changePercent: 1,
   turnoverCr: 20,
+  mcap: 500,
   rs: 90,
   vs50: 10,
   vs200: 25,
@@ -34,6 +36,41 @@ const base = {
 };
 
 const row = (overrides) => ({ ...base, ...overrides, key: overrides.symbol ?? base.symbol });
+
+test("top rated research sorts checklist score before RS and counts duplicate symbols once", () => {
+  const candidates = rankTopRatedResearch([
+    row({ symbol: "LOWER-RS", rs: 75 }),
+    row({ symbol: "HIGHER-RS", rs: 95 }),
+    row({ symbol: "ONE-CHECK-FAIL", rs: 100, vs200: -1 }),
+    row({ symbol: "DUP", rs: 80 }),
+    row({ symbol: "DUP", rs: 90 }),
+  ], 60);
+  assert.deepEqual(candidates.map(({ row: item }) => item.symbol), ["HIGHER-RS", "DUP", "LOWER-RS", "ONE-CHECK-FAIL"]);
+  assert.equal(candidates[1].row.rs, 90);
+  assert.equal(candidates[0].status.rating, 100);
+  assert.equal(candidates[3].status.rating, 88);
+});
+
+test("top rated research enforces the liquidity floor, excludes BE shares, and caps at ten unique stocks", () => {
+  const candidates = Array.from({ length: 11 }, (_, i) =>
+    row({ symbol: `S${String(i).padStart(2, "0")}`, rs: 100 - i, mcap: 500 }));
+  const selected = rankTopRatedResearch([
+    ...candidates,
+    row({ symbol: "SMALL-CAP", mcap: 299 }),
+    row({ symbol: "THIN", turnoverCr: 4 }),
+    row({ symbol: "BE-SERIES", series: "BE" }),
+  ], 60);
+  assert.equal(selected.length, 10);
+  assert.deepEqual(selected.map(({ row: item }) => item.symbol), candidates.slice(0, 10).map((item) => item.symbol));
+  assert.equal(rankTopRatedResearch([row({ symbol: "NO-MCAP", mcap: null })], 60).length, 0);
+});
+
+test("top rated research reports unavailable breadth as a failed checklist item and handles empty scans", () => {
+  assert.deepEqual(rankTopRatedResearch([], 60), []);
+  const [candidate] = rankTopRatedResearch([row({ symbol: "NO-BREADTH" })], null);
+  assert.equal(candidate.status.rating, 88);
+  assert.ok(candidate.status.failed.includes("Market breadth"));
+});
 
 test("regime is risk-on only with broad 50- and 200-day participation", () => {
   const strong = Array.from({ length: 10 }, (_, i) => row({ symbol: `S${i}`, vs50: i < 7 ? 5 : -5, vs200: i < 6 ? 5 : -5 }));

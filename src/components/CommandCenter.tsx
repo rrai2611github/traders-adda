@@ -357,6 +357,7 @@ export function CommandCenter({
           <TodayBoard
             rows={marketRows}
             sectors={sectors}
+            sessionDateLabel={sessionLabel(scan?.sessionDateKey)}
             advancing={regime.advancing}
             declining={regime.declining}
             breakouts={changes.breakouts}
