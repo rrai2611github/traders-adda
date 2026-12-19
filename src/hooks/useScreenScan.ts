@@ -9,6 +9,8 @@ import type { RsiEdgeFacts } from "@/lib/screen/rsiEdgeScans";
 import type { RelativeVolume, RiskFlag } from "@/lib/screen/riskFlags";
 import type { PriceActionRating } from "@/lib/screen/priceActionRating";
 import type { DataHealth } from "@/lib/market/historyQuality";
+import type { Top10ResearchSnapshot } from "@/lib/screen/top10History";
+import type { ResearchAlertEvaluationStatus } from "@/lib/user-research-alerts";
 
 const POLL_MS = 30_000;
 const WARMING_POLL_MS = 5_000;
@@ -120,6 +122,11 @@ export interface ScreenScan extends DataHealth {
   sessionDateKey: string;
   marketOpen: boolean;
   source: { id: string; label: string; isRealtime: boolean };
+  top10History?: Top10ResearchSnapshot[];
+  top10HistoryComparable?: boolean;
+  top10HistoryReason?: string | null;
+  top10HistoryError?: string | null;
+  researchAlertEvaluation?: ResearchAlertEvaluationStatus | null;
   scanned: number;
   /** Symbols whose quote or daily history the provider could not return this scan. */
   unavailable: string[];

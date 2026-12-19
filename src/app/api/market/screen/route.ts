@@ -1,8 +1,32 @@
 import { getDataSource } from "@/lib/market/engine";
 import { getUniverseSnapshot } from "@/lib/market/universeSnapshot";
+import type { Candle } from "@/lib/market/types";
 import { marketProviderErrorResponse, universeWarmingResponse } from "@/lib/market/apiErrors";
 import { getActiveSession } from "@/lib/market/marketHours";
+import { isScheduledResearchAlertRequest } from "@/lib/market/scheduledAlertRequest";
+import { requireAuthDb } from "@/lib/auth-db";
+import { sessionFromRequest } from "@/lib/auth-session";
+import { DEFAULT_WATCHLIST, NIFTY50_SYMBOLS } from "@/lib/market/defaults";
+import { normalizeWatchlistSymbols } from "@/lib/market/watchlistSymbols";
+import { getUserSavedScans } from "@/lib/user-saved-scans";
+import {
+  evaluateActiveUserResearchAlerts,
+  evaluateAndSaveUserResearchAlerts,
+  researchAlertScanSkipReason,
+  type ResearchAlertEvaluationStatus,
+  type ScheduledResearchAlertEvaluationStatus,
+} from "@/lib/user-research-alerts";
 import { EQUITIES, UNIVERSE_INFO } from "@/lib/market/universe";
+import { movingAverageBreadth } from "@/lib/screen/breadth";
+import { rankTopRatedResearch } from "@/lib/screen/commandCenter";
+import type { ScreenerRow } from "@/lib/screen/stockScreener";
+import {
+  buildTop10ResearchSnapshot,
+  readTop10ResearchHistory,
+  saveTop10ResearchSnapshot,
+  top10HistoryReadiness,
+  type Top10ResearchSnapshot,
+} from "@/lib/screen/top10History";
 import {
   HOUSE_PRESETS,
   SCREEN_BADGES,
@@ -24,6 +48,7 @@ import { measureRsiEdgeFacts, type RsiEdgeFacts } from "@/lib/screen/rsiEdgeScan
 import { priceActionRating, type PriceActionRating } from "@/lib/screen/priceActionRating";
 
 export const dynamic = "force-dynamic";
+const noStore = { "Cache-Control": "no-store" };
 
 type RowStage = "forming" | "breakout" | "climbing" | "played-out";
 
@@ -119,7 +144,13 @@ interface FeedEvent {
   level?: number;
 }
 
-let scanCache: { snapshotId: number; providerId: string; payload: unknown } | null = null;
+let scanCache: {
+  snapshotId: number;
+  providerId: string;
+  payload: ResearchAlertScanPayload;
+  newHighSymbols: string[];
+  closingPrices: Record<string, number>;
+} | null = null;
 
 function screensFor(values: FactorValues): ScreenName[] {
   return SCREEN_NAMES.filter((name) => matchesScreen(values, HOUSE_PRESETS[name]));
@@ -253,6 +284,237 @@ function historyFor(
   return { previous, run: null };
 }
 
+interface ResearchAlertScanPayload {
+  updatedAt: number;
+  sessionDateKey: string;
+  marketOpen: boolean;
+  feedDay: string | null;
+  unavailable: string[];
+  insufficientHistory?: string[];
+  dataQuality: Parameters<typeof top10HistoryReadiness>[0]["dataQuality"];
+  rows: ScanRow[];
+  feed: FeedEvent[];
+  top10History: Top10ResearchSnapshot[];
+  top10HistoryError: string | null;
+}
+
+function screenerRows(payload: ResearchAlertScanPayload): ScreenerRow[] {
+  return payload.rows.map((row) => ({
+    symbol: row.symbol,
+    name: row.name,
+    sector: row.sector,
+    liquid: row.liquid,
+    price: row.price,
+    changePercent: row.changePercent,
+    rs: row.rs,
+    vs50: row.vs50,
+    vs200: row.vs200,
+    fromHigh: row.fromHigh,
+    turnoverCr: row.turnoverCr,
+    mcap: row.mcap,
+    stage: row.stage,
+    baseWk: row.baseWk,
+    baseDepth: row.baseDepth,
+  }));
+}
+
+function currentClosingHighSymbols(
+  rows: ReadonlyArray<Pick<StockMetrics, "symbol">>,
+  candlesBySymbol: Map<string, Candle[]>,
+  sessionDateKey: string,
+): string[] {
+  const result = new Set<string>();
+  const checked = new Set<string>();
+  const sessionDay = istDayNumber(Date.parse(`${sessionDateKey}T00:00:00+05:30`));
+  for (const row of rows) {
+    if (checked.has(row.symbol)) continue;
+    checked.add(row.symbol);
+    const candles = candlesBySymbol.get(row.symbol) ?? [];
+    if (candles.length < 252) continue;
+    const latest = candles[candles.length - 1];
+    if (istDayNumber(latest.t) !== sessionDay) continue;
+    const priorSessions = candles.slice(-252, -1);
+    const priorClosingHigh = Math.max(...priorSessions.map((candle) => candle.close));
+    if (latest.close > priorClosingHigh) result.add(row.symbol);
+  }
+  return [...result];
+}
+
+function currentSessionClosingPrices(histories: Map<string, Candle[]>, sessionDateKey: string): Record<string, number> {
+  const sessionTimestamp = Date.parse(`${sessionDateKey}T00:00:00+05:30`);
+  const sessionDay = istDayNumber(sessionTimestamp);
+  const prices: Record<string, number> = {};
+  for (const [symbol, candles] of histories) {
+    const latest = candles[candles.length - 1];
+    if (!latest || istDayNumber(latest.t) !== sessionDay || !Number.isFinite(latest.close) || latest.close <= 0) continue;
+    prices[symbol] = latest.close;
+  }
+  return prices;
+}
+
+async function evaluateResearchAlertsForRequest(
+  request: Request | undefined,
+  payload: ResearchAlertScanPayload,
+  newHighSymbols: string[],
+  closingPrices: Record<string, number>,
+  refreshFailure: Parameters<typeof top10HistoryReadiness>[0]["refreshFailure"],
+): Promise<ResearchAlertEvaluationStatus | null> {
+  if (!request) return null;
+  let session;
+  try {
+    session = await sessionFromRequest(request);
+  } catch (error) {
+    console.error("[research-alerts] session lookup failed:", error);
+    return {
+      sessionDateKey: getActiveSession().dateKey,
+      evaluated: false,
+      skippedReason: "Alert evaluation failed.",
+      error: "Could not verify the signed-in account.",
+    };
+  }
+  if (!session) return null;
+
+  const activeSession = getActiveSession();
+  const readiness = top10HistoryReadiness({
+    sessionDateKey: activeSession.dateKey,
+    snapshotSessionDateKey: payload.sessionDateKey,
+    marketOpen: activeSession.isLive || payload.marketOpen,
+    refreshFailure,
+    unavailable: payload.unavailable,
+    dataQuality: payload.dataQuality,
+  });
+  const currentTop10 = payload.top10History.find((snapshot) => snapshot.sessionDateKey === activeSession.dateKey);
+  const skippedReason = researchAlertScanSkipReason({
+    activeSessionDateKey: activeSession.dateKey,
+    scanSessionDateKey: payload.sessionDateKey,
+    feedDay: payload.feedDay,
+    scanCompletedAt: payload.updatedAt,
+    sessionCloseAt: Date.parse(`${activeSession.dateKey}T15:30:00+05:30`),
+    marketOpen: activeSession.isLive || payload.marketOpen,
+    comparable: readiness.comparable,
+    record: readiness.record,
+    reason: readiness.reason,
+    hasTop10: currentTop10 !== undefined,
+  });
+  if (skippedReason) {
+    return { sessionDateKey: activeSession.dateKey, evaluated: false, skippedReason };
+  }
+  if (!currentTop10) {
+    return {
+      sessionDateKey: activeSession.dateKey,
+      evaluated: false,
+      skippedReason: "The completed Top 10 research list is unavailable.",
+    };
+  }
+
+  try {
+    const db = requireAuthDb();
+    const [savedScans, watchlistResult] = await Promise.all([
+      getUserSavedScans(session.user.id, db),
+      db.query<{ symbols: unknown }>("SELECT symbols FROM user_watchlists WHERE user_id = $1", [session.user.id]),
+    ]);
+    const storedSymbols = watchlistResult.rows[0]?.symbols;
+    const personalSymbols = storedSymbols === undefined
+      ? DEFAULT_WATCHLIST
+      : normalizeWatchlistSymbols(storedSymbols);
+    const watchlistSymbols = [...new Set([...NIFTY50_SYMBOLS, ...personalSymbols])];
+    return await evaluateAndSaveUserResearchAlerts(session.user.id, {
+      sessionDateKey: activeSession.dateKey,
+      rows: screenerRows(payload),
+      closingPrices,
+      watchlistSymbols,
+      newHighSymbols,
+      breakoutSymbols: payload.feed
+        .filter((item) => item.type === "breakout" || item.type === "inner_breakout")
+        .map((item) => item.symbol),
+      top10Symbols: currentTop10.entries.map((entry) => entry.symbol),
+      savedScans: savedScans.scans,
+      indeterminateSymbols: payload.insufficientHistory ?? [],
+    }, db);
+  } catch (error) {
+    console.error("[research-alerts] evaluation failed:", error);
+    return {
+      sessionDateKey: activeSession.dateKey,
+      evaluated: false,
+      skippedReason: "Alert evaluation failed.",
+      error: error instanceof Error ? error.message : "Could not evaluate research alerts.",
+    };
+  }
+}
+
+async function evaluateResearchAlertsForAllAccounts(
+  payload: ResearchAlertScanPayload,
+  newHighSymbols: string[],
+  closingPrices: Record<string, number>,
+  refreshFailure: Parameters<typeof top10HistoryReadiness>[0]["refreshFailure"],
+): Promise<ScheduledResearchAlertEvaluationStatus> {
+  const activeSession = getActiveSession();
+  const readiness = top10HistoryReadiness({
+    sessionDateKey: activeSession.dateKey,
+    snapshotSessionDateKey: payload.sessionDateKey,
+    marketOpen: activeSession.isLive || payload.marketOpen,
+    refreshFailure,
+    unavailable: payload.unavailable,
+    dataQuality: payload.dataQuality,
+  });
+  const currentTop10 = payload.top10History.find((snapshot) => snapshot.sessionDateKey === activeSession.dateKey);
+  const skippedReason = researchAlertScanSkipReason({
+    activeSessionDateKey: activeSession.dateKey,
+    scanSessionDateKey: payload.sessionDateKey,
+    feedDay: payload.feedDay,
+    scanCompletedAt: payload.updatedAt,
+    sessionCloseAt: Date.parse(`${activeSession.dateKey}T15:30:00+05:30`),
+    marketOpen: activeSession.isLive || payload.marketOpen,
+    comparable: readiness.comparable,
+    record: readiness.record,
+    reason: readiness.reason,
+    hasTop10: currentTop10 !== undefined,
+  });
+  const statusBase = {
+    sessionDateKey: activeSession.dateKey,
+    configuredAccounts: 0,
+    evaluatedAccounts: 0,
+    failedAccounts: 0,
+  };
+  if (skippedReason) {
+    return {
+      ...statusBase,
+      skippedReason,
+      retryable: payload.top10HistoryError !== null,
+    };
+  }
+  if (!currentTop10) {
+    return {
+      ...statusBase,
+      skippedReason: "The completed Top 10 research list is unavailable.",
+      retryable: payload.top10HistoryError !== null,
+    };
+  }
+
+  try {
+    const result = await evaluateActiveUserResearchAlerts({
+      sessionDateKey: activeSession.dateKey,
+      rows: screenerRows(payload),
+      closingPrices,
+      newHighSymbols,
+      breakoutSymbols: payload.feed
+        .filter((item) => item.type === "breakout" || item.type === "inner_breakout")
+        .map((item) => item.symbol),
+      top10Symbols: currentTop10.entries.map((entry) => entry.symbol),
+      indeterminateSymbols: payload.insufficientHistory ?? [],
+    }, requireAuthDb());
+    return { ...result, skippedReason: null, retryable: result.failedAccounts > 0 };
+  } catch (error) {
+    console.error("[research-alerts] scheduled account evaluation failed:", error);
+    return {
+      ...statusBase,
+      failedAccounts: 1,
+      skippedReason: "Alert evaluation failed.",
+      retryable: true,
+    };
+  }
+}
+
 /**
  * Runs the house screens across the universe using live prices.
  *
@@ -260,14 +522,40 @@ function historyFor(
  * out episodes on the facts of their breakout day, the way the reference
  * method judges them.
  */
-export async function GET() {
+export async function GET(request?: Request) {
+  return buildScreenResponse(request, isScheduledResearchAlertRequest(request));
+}
+
+async function buildScreenResponse(request: Request | undefined, scheduledAlertEvaluation: boolean) {
   const state = getUniverseSnapshot();
   if (state.status === "warming") return universeWarmingResponse(state.progress);
   if (state.status === "failed") return marketProviderErrorResponse(state.error);
   const snapshot = state.snapshot;
 
-  if (scanCache && scanCache.snapshotId === snapshot.id && scanCache.providerId === snapshot.providerId) {
-    return Response.json({ ...(scanCache.payload as object), refreshFailure: state.refreshFailure }, { headers: { "Cache-Control": "no-store" } });
+  if (
+    scanCache
+    && scanCache.snapshotId === snapshot.id
+    && scanCache.providerId === snapshot.providerId
+    && !(scheduledAlertEvaluation && scanCache.payload.top10HistoryError)
+  ) {
+    const cachedPayload = { ...(scanCache.payload as ResearchAlertScanPayload), refreshFailure: state.refreshFailure };
+    if (scheduledAlertEvaluation) {
+      const scheduledResearchAlertEvaluation = await evaluateResearchAlertsForAllAccounts(
+        cachedPayload,
+        scanCache.newHighSymbols,
+        scanCache.closingPrices,
+        state.refreshFailure,
+      );
+      return Response.json({ ...cachedPayload, scheduledResearchAlertEvaluation }, { headers: noStore });
+    }
+    const researchAlertEvaluation = await evaluateResearchAlertsForRequest(
+      request,
+      cachedPayload,
+      scanCache.newHighSymbols,
+      scanCache.closingPrices,
+      state.refreshFailure,
+    );
+    return Response.json({ ...cachedPayload, researchAlertEvaluation }, { headers: noStore });
   }
 
   const { metrics, candlesBySymbol, rawCandlesBySymbol, insufficientHistory } = scanUniverse(snapshot);
@@ -654,6 +942,58 @@ export async function GET() {
     feed,
   };
 
-  scanCache = { snapshotId: snapshot.id, providerId: snapshot.providerId, payload };
-  return Response.json({ ...payload, refreshFailure: state.refreshFailure }, { headers: { "Cache-Control": "no-store" } });
+  const breadthPercent = movingAverageBreadth(rows, "vs50").percent;
+  const top10Candidates = rankTopRatedResearch(rows, breadthPercent);
+  const top10Readiness = top10HistoryReadiness({
+    sessionDateKey: session.dateKey,
+    snapshotSessionDateKey: snapshot.sessionDateKey,
+    marketOpen: session.isLive,
+    refreshFailure: state.refreshFailure,
+    unavailable: snapshot.unavailable,
+    dataQuality: snapshot.dataQuality,
+  });
+  let top10History: Awaited<ReturnType<typeof readTop10ResearchHistory>> = [];
+  let top10HistoryError: string | null = null;
+  try {
+    const db = requireAuthDb();
+    if (top10Readiness.record && top10Candidates.length > 0) {
+      await saveTop10ResearchSnapshot(
+        buildTop10ResearchSnapshot(top10Candidates, session.dateKey, snapshot.completedAt, breadthPercent, getDataSource().id),
+        db,
+      );
+    }
+    top10History = await readTop10ResearchHistory(db);
+  } catch (error) {
+    console.error("[top10-history] save or load failed:", error);
+    top10HistoryError = "Top 10 history storage is unavailable; the current scan is still shown.";
+  }
+
+  const responsePayload = {
+    ...payload,
+    top10History,
+    top10HistoryComparable: top10Readiness.comparable && top10Candidates.length > 0,
+    top10HistoryReason: top10Readiness.reason ?? (top10Candidates.length === 0 ? "No eligible stocks were available for this scan." : null),
+    top10HistoryError,
+    refreshFailure: state.refreshFailure,
+  };
+  const newHighSymbols = currentClosingHighSymbols(metrics, candlesBySymbol, session.dateKey);
+  const closingPrices = currentSessionClosingPrices(snapshot.histories, session.dateKey);
+  scanCache = { snapshotId: snapshot.id, providerId: snapshot.providerId, payload: responsePayload, newHighSymbols, closingPrices };
+  if (scheduledAlertEvaluation) {
+    const scheduledResearchAlertEvaluation = await evaluateResearchAlertsForAllAccounts(
+      responsePayload,
+      newHighSymbols,
+      closingPrices,
+      state.refreshFailure,
+    );
+    return Response.json({ ...responsePayload, scheduledResearchAlertEvaluation }, { headers: noStore });
+  }
+  const researchAlertEvaluation = await evaluateResearchAlertsForRequest(
+    request,
+    responsePayload,
+    newHighSymbols,
+    closingPrices,
+    state.refreshFailure,
+  );
+  return Response.json({ ...responsePayload, researchAlertEvaluation }, { headers: noStore });
 }

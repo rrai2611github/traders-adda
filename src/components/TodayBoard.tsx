@@ -20,6 +20,7 @@ import { analysePick, type PickVerdict } from "@/lib/screen/pickAnalysis";
 import { setupStatus } from "@/lib/screen/setupGate";
 import { STAT_TITLES, statItems, type StatItem, type StatKey } from "@/lib/screen/statLists";
 import { buildTopPicks, PICK_RULES, type PickTag } from "@/lib/screen/topPicks";
+import { compareTop10Research, type Top10ResearchSnapshot } from "@/lib/screen/top10History";
 import { CompanyHealthTag } from "./FundamentalsPanel";
 import { LivePrice } from "./LivePrice";
 import { StockSymbolButton } from "./StockDetailContext";
@@ -595,16 +596,105 @@ function LiveChip({ breadth }: { breadth: BreadthPayload | null }) {
   );
 }
 
+function Top10HistoryDisclosure({ snapshots }: { snapshots: ReadonlyArray<Top10ResearchSnapshot> }) {
+  if (snapshots.length === 0) return null;
+  return (
+    <details className="border-t border-slate-100 px-4 py-2">
+      <summary className="cursor-pointer text-xs font-bold text-emerald-800">
+        Browse {snapshots.length} saved session{snapshots.length === 1 ? "" : "s"}
+      </summary>
+      <ol className="mt-2 space-y-2">
+        {snapshots.map((snapshot) => (
+          <li key={snapshot.sessionDateKey}>
+            <details className="rounded-lg border border-slate-200 bg-slate-50/60 px-3 py-2">
+              <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-slate-700">
+                <span>{snapshot.sessionDateKey} · {snapshot.entries.length} stocks</span>
+                <span className="font-normal text-slate-500">
+                  {snapshot.sourceId} · {new Date(snapshot.scannedAt).toLocaleTimeString("en-IN", {
+                    timeZone: "Asia/Kolkata",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                    hour12: false,
+                  })} IST
+                  {snapshot.breadthPercent != null ? ` · breadth ${snapshot.breadthPercent.toFixed(1)}%` : ""}
+                </span>
+              </summary>
+              <ol className="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-3">
+                {snapshot.entries.map((entry) => {
+                  const failed = entry.checks.filter((check) => !check.pass).map((check) => check.label);
+                  return (
+                    <li key={entry.symbol} className="min-w-0 rounded-md bg-white px-2 py-1.5 text-[10px] leading-4 text-slate-600">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span className="font-mono font-bold text-slate-400">#{entry.rank}</span>
+                          <StockSymbolButton symbol={entry.symbol} className="truncate font-bold text-slate-800">{entry.symbol}</StockSymbolButton>
+                        </span>
+                        <span className="shrink-0 font-mono font-bold tabular-nums text-emerald-800">
+                          Checklist {entry.rating}% · RS {entry.rs == null ? "—" : Math.round(entry.rs)}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 break-words" title={failed.length ? failed.join(" · ") : "All checklist checks passed"}>
+                        {entry.passed}/{entry.total} checks · {failed.length ? `Review: ${failed.join(" · ")}` : "All passed"}
+                      </p>
+                    </li>
+                  );
+                })}
+              </ol>
+            </details>
+          </li>
+        ))}
+      </ol>
+    </details>
+  );
+}
+
 function TopRatedResearchSection({
   rows,
   breadthPercent,
   sessionDateLabel,
+  sessionDateKey,
+  top10SourceId,
+  top10History,
+  top10HistoryComparable,
+  top10HistoryReason,
+  top10HistoryError,
+  watchlistSymbols,
+  watchlistReady,
+  onAddToWatchlist,
 }: {
   rows: ReadonlyArray<ScanRow>;
   breadthPercent: number | null;
   sessionDateLabel: string | null;
+  sessionDateKey: string | null;
+  top10SourceId: string | null;
+  top10History: ReadonlyArray<Top10ResearchSnapshot>;
+  top10HistoryComparable: boolean;
+  top10HistoryReason: string | null;
+  top10HistoryError: string | null;
+  watchlistSymbols: ReadonlyArray<string>;
+  watchlistReady: boolean;
+  onAddToWatchlist: (symbol: string) => void;
 }) {
   const candidates = useMemo(() => rankTopRatedResearch(rows, breadthPercent), [rows, breadthPercent]);
+  const previousSnapshot = useMemo(
+    () => top10History
+      .filter((snapshot) =>
+        sessionDateKey != null
+        && snapshot.sessionDateKey < sessionDateKey
+        && snapshot.sourceId === top10SourceId)
+      .sort((a, b) => b.sessionDateKey.localeCompare(a.sessionDateKey))[0] ?? null,
+    [top10History, sessionDateKey, top10SourceId],
+  );
+  const comparison = useMemo(
+    () => top10HistoryComparable && !top10HistoryError
+      ? compareTop10Research(candidates, previousSnapshot)
+      : null,
+    [candidates, previousSnapshot, top10HistoryComparable, top10HistoryError],
+  );
+  const newCount = comparison?.changes.filter((change) => change.newToTop10).length ?? 0;
+  const movedUpCount = comparison?.changes.filter((change) => (change.rankChange ?? 0) > 0).length ?? 0;
+  const movedDownCount = comparison?.changes.filter((change) => (change.rankChange ?? 0) < 0).length ?? 0;
+  const changedCheckCount = comparison?.changes.filter((change) => change.changedChecks.length > 0).length ?? 0;
   return (
     <section aria-labelledby="top-rated-research-title" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
@@ -618,6 +708,41 @@ function TopRatedResearchSection({
           Scan: {sessionDateLabel ?? "date unavailable"}
         </span>
       </header>
+      {top10HistoryError ? (
+        <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          History is unavailable: {top10HistoryError} Current rankings are still shown.
+        </p>
+      ) : !top10HistoryComparable ? (
+        <p role="status" className="border-b border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-900">
+          Comparison withheld{top10HistoryReason ? `: ${top10HistoryReason.toLowerCase()}` : " because this scan is not complete enough to compare"}.
+        </p>
+      ) : comparison ? (
+        <>
+          <p className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-xs text-slate-700">
+            Since {comparison.previousSessionDate}: {newCount} new to Top 10 · {comparison.dropped.length} left · {movedUpCount} moved up · {movedDownCount} moved down · checklist changed on {changedCheckCount} stocks.
+          </p>
+          {comparison.dropped.length > 0 && (
+            <p className="border-b border-slate-100 px-4 py-2 text-xs text-slate-600">
+              <b className="text-slate-800">Left the list:</b>{" "}
+              {comparison.dropped.map((entry, index) => (
+                <span key={entry.symbol}>
+                  {index > 0 && " · "}
+                  <StockSymbolButton symbol={entry.symbol} className="font-bold text-slate-800">{entry.symbol}</StockSymbolButton>
+                  <span className="text-slate-500"> (was #{entry.rank}, {entry.rating}%)</span>
+                </span>
+              ))}
+            </p>
+          )}
+        </>
+      ) : (
+        <p className="border-b border-slate-100 bg-slate-50/70 px-4 py-2 text-xs text-slate-600">
+          {top10History.some((snapshot) => sessionDateKey != null && snapshot.sessionDateKey < sessionDateKey) && top10SourceId
+            ? "The data source differs from earlier snapshots; comparison is withheld until a matching-source session is saved."
+            : top10HistoryReason
+              ? `No earlier matching-source snapshot is available. ${top10HistoryReason}`
+              : "No earlier matching-source snapshot is available. This completed scan will establish the next comparison baseline."}
+        </p>
+      )}
       {candidates.length === 0 ? (
         <p className="px-4 py-6 text-center text-sm text-slate-500">
           {rows.length === 0
@@ -625,62 +750,102 @@ function TopRatedResearchSection({
             : "No stocks currently have complete data above the ₹300 Cr market-cap and ₹5 Cr daily-turnover floors."}
         </p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[760px] border-collapse text-left text-xs">
-            <thead className="bg-slate-50 text-[10px] font-black uppercase tracking-wide text-slate-500">
-              <tr>
-                <th scope="col" className="w-12 px-3 py-2.5">#</th>
-                <th scope="col" className="px-3 py-2.5">Stock</th>
-                <th scope="col" className="w-40 px-3 py-2.5">Checklist</th>
-                <th scope="col" className="w-20 px-3 py-2.5">RS</th>
-                <th scope="col" className="w-36 px-3 py-2.5">Trend</th>
-                <th scope="col" className="px-3 py-2.5">Checks to review</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {candidates.map(({ row, status }, index) => (
-                <tr key={row.symbol} className="align-top hover:bg-slate-50/70">
-                  <td className="px-3 py-3 font-mono font-bold text-slate-400">{index + 1}</td>
-                  <td className="px-3 py-3">
-                    <StockSymbolButton symbol={row.symbol} className="block font-bold text-slate-900">
-                      {row.symbol}
-                    </StockSymbolButton>
-                    <span className="mt-0.5 block max-w-48 truncate text-[11px] text-slate-500" title={row.name}>{row.name}</span>
-                  </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="font-mono text-sm font-black tabular-nums text-emerald-800">{status.rating}%</span>
-                      <span className="text-[11px] text-slate-500">{status.passed}/{status.total} checks</span>
+        <ul className="top-picks-grid grid gap-3 p-4">
+          {candidates.map(({ row, status }, index) => {
+            const tracked = watchlistSymbols.includes(row.symbol);
+            const change = comparison?.changes[index] ?? null;
+            return (
+              <li key={row.symbol} className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-slate-50/70 p-3 transition duration-200 hover:border-emerald-300 hover:bg-white hover:shadow-md">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-start gap-2">
+                    <span className="mt-0.5 rounded-md bg-slate-200 px-1.5 py-0.5 font-mono text-[10px] font-black text-slate-600">#{index + 1}</span>
+                    <div className="min-w-0">
+                      <StockSymbolButton symbol={row.symbol} className="block truncate text-sm font-black text-slate-900">
+                        {row.symbol}
+                      </StockSymbolButton>
+                      <span className="block truncate text-[11px] text-slate-500" title={row.name}>{row.name}</span>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100">
-                      <div className="h-full rounded-full bg-emerald-500" style={{ width: `${status.rating}%` }} />
-                    </div>
-                  </td>
-                  <td className="px-3 py-3 font-mono font-semibold tabular-nums text-slate-700">{row.rs == null ? "—" : Math.round(row.rs)}</td>
-                  <td className="px-3 py-3 leading-5 text-slate-600">
-                    <div>50 DMA {row.vs50 == null ? "n/a" : row.vs50 > 0 ? "above" : "below"}</div>
-                    <div>200 DMA {row.vs200 == null ? "n/a" : row.vs200 > 0 ? "above" : "below"}</div>
-                  </td>
-                  <td className="px-3 py-3 leading-5 text-slate-600">
-                    {status.failed.length === 0 ? "All checklist checks pass" : status.failed.join(" · ")}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  </div>
+                  <div className="shrink-0 text-center" title={`${status.passed} of ${status.total} technical checks passed, not profit odds`}>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-emerald-500 bg-white font-mono text-xs font-black text-emerald-700">{status.rating}%</div>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-baseline justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-slate-600">{status.passed}/{status.total} checks passed</span>
+                  <span className="font-mono font-bold text-slate-700">RS {row.rs == null || !Number.isFinite(row.rs) ? "—" : Math.round(row.rs)}</span>
+                </div>
+                <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200">
+                  <div className="h-full rounded-full bg-emerald-500" style={{ width: `${status.rating}%` }} />
+                </div>
+                {change && (
+                  <div className="mt-2 text-[10px] font-semibold text-slate-600">
+                    {change.newToTop10 ? (
+                      <span className="rounded bg-sky-50 px-1.5 py-0.5 font-black text-sky-800">New to Top 10</span>
+                    ) : (
+                      <span>
+                        Rank {change.previousRank === change.rank ? `unchanged at #${change.rank}` : `#${change.previousRank} → #${change.rank}`}
+                        {change.ratingChange != null && change.ratingChange !== 0 && ` · checklist ${change.ratingChange > 0 ? "+" : ""}${change.ratingChange} pp`}
+                        {change.rsChange != null && change.rsChange !== 0 && ` · RS ${change.rsChange > 0 ? "+" : ""}${Math.round(change.rsChange)}`}
+                      </span>
+                    )}
+                    {change.changedChecks.length > 0 && (
+                      <span className="mt-1 block leading-4">
+                        {change.changedChecks.map((check) => `${check.nowPassing ? "Now passes" : "No longer passes"}: ${check.label}`).join(" · ")}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <div className="mt-2 flex flex-wrap gap-1">
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${row.vs50 == null ? "bg-slate-200 text-slate-600" : row.vs50 > 0 ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>
+                    50 DMA {row.vs50 == null ? "n/a" : row.vs50 > 0 ? "above" : "below"}
+                  </span>
+                  <span className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${row.vs200 == null ? "bg-slate-200 text-slate-600" : row.vs200 > 0 ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800"}`}>
+                    200 DMA {row.vs200 == null ? "n/a" : row.vs200 > 0 ? "above" : "below"}
+                  </span>
+                </div>
+                <div className="mt-2 min-h-10 text-[11px] leading-4 text-slate-600">
+                  <span className="font-black text-slate-500">{status.failed.length ? "Review: " : ""}</span>
+                  {status.failed.length === 0 ? "All checklist checks pass" : status.failed.join(" · ")}
+                </div>
+                <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+                  <span className="text-[10px] text-slate-400">Open symbol for research</span>
+                  <button
+                    type="button"
+                    disabled={tracked || !watchlistReady}
+                    onClick={() => onAddToWatchlist(row.symbol)}
+                    aria-label={tracked ? `${row.symbol} is in your watchlist` : `Add ${row.symbol} to your watchlist`}
+                    title={tracked ? "Already in your watchlist" : watchlistReady ? "Save to your watchlist" : "Loading your saved watchlist"}
+                    className="whitespace-nowrap rounded-lg border border-slate-200 px-2.5 py-1.5 text-[11px] font-bold text-emerald-800 transition hover:border-emerald-300 hover:bg-emerald-50 disabled:cursor-default disabled:border-emerald-200 disabled:bg-emerald-50 disabled:text-emerald-700"
+                  >
+                    {tracked ? "✓ Tracked" : watchlistReady ? "+ Track" : "Loading…"}
+                  </button>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
+      <Top10HistoryDisclosure snapshots={top10History} />
       <p className="border-t border-slate-100 px-4 py-2 text-[10px] leading-4 text-slate-500">
-        Checklist includes a 50% market-breadth check, liquidity, relative strength, trend, oscillator score, risk, buy-zone position and active setup. Missing checklist data counts as not passed.
+        Checklist includes a 50% market-breadth check, liquidity, relative strength, trend, oscillator score, risk, buy-zone position and active setup. Missing checklist data counts as not passed. A session is saved only from a complete, closed scan; live comparisons are not saved until close.
       </p>
     </section>
   );
 }
 
-export function TodayBoard({ rows, sectors, sessionDateLabel, advancing, declining, breakouts, failed, onNavigate }: {
+export function TodayBoard({ rows, sectors, sessionDateLabel, sessionDateKey, top10SourceId, top10History, top10HistoryComparable, top10HistoryReason, top10HistoryError, watchlistSymbols, watchlistReady, onAddToWatchlist, advancing, declining, breakouts, failed, onNavigate }: {
   rows: ReadonlyArray<ScanRow>;
   sectors: ReadonlyArray<SectorSummary>;
   sessionDateLabel: string | null;
+  sessionDateKey: string | null;
+  top10SourceId: string | null;
+  top10History: ReadonlyArray<Top10ResearchSnapshot>;
+  top10HistoryComparable: boolean;
+  top10HistoryReason: string | null;
+  top10HistoryError: string | null;
+  watchlistSymbols: ReadonlyArray<string>;
+  watchlistReady: boolean;
+  onAddToWatchlist: (symbol: string) => void;
   advancing: number;
   declining: number;
   breakouts: ReadonlyArray<FeedEvent>;
@@ -702,7 +867,20 @@ export function TodayBoard({ rows, sectors, sessionDateLabel, advancing, declini
         <TrendCard breadth={breadth} />
         <StatsCard lists={statLists} open={openStat} toggle={toggleStat} advancing={advancing} declining={declining} qualifying={top5?.qualifying ?? null} above200={breadth?.latest?.above[200] ?? null} />
       </div>
-      <TopRatedResearchSection rows={rows} breadthPercent={breadthPercent} sessionDateLabel={sessionDateLabel} />
+      <TopRatedResearchSection
+        rows={rows}
+        breadthPercent={breadthPercent}
+        sessionDateLabel={sessionDateLabel}
+        sessionDateKey={sessionDateKey}
+        top10SourceId={top10SourceId}
+        top10History={top10History}
+        top10HistoryComparable={top10HistoryComparable}
+        top10HistoryReason={top10HistoryReason}
+        top10HistoryError={top10HistoryError}
+        watchlistSymbols={watchlistSymbols}
+        watchlistReady={watchlistReady}
+        onAddToWatchlist={onAddToWatchlist}
+      />
       {openStat && <StatList key={openStat} statKey={openStat} items={statLists[openStat]} outOf={openStat === "above200" ? rows.filter((r) => r.vs200 != null).length : undefined} onClose={() => setOpenStat(null)} />}
       <TopPicksSection rows={rows} />
       <MoversCard rows={rows} />

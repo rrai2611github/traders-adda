@@ -25,6 +25,7 @@ import { HEALTHY_BREADTH_PERCENT, movingAverageBreadth } from "@/lib/screen/brea
 import { NIFTY50_SYMBOLS } from "@/lib/market/defaults";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
 import { MarketGateBanner } from "./MarketGateBanner";
+import { ResearchAlertsPanel } from "./ResearchAlertsPanel";
 import { ShortSellingStatusBadge } from "./ShortSellingStatusBadge";
 import { combinedStatusKey, TRADE_STATUS, TRADE_STATUS_ORDER, type TradeStatusKey } from "@/lib/screen/tradeStatus";
 import { TradeStatusLegend } from "./TradeStatusBadge";
@@ -37,6 +38,7 @@ import {
   type NoTrade,
 } from "@/lib/screen/horizonSignal";
 import { horizonTargetOdds } from "@/lib/screen/horizonOdds";
+import { MAX_COMPARISON_SYMBOLS } from "@/lib/screen/stockComparison";
 import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 
 type SortKey = "symbol" | "ltp" | "changePercent" | "volume" | "buyRating";
@@ -67,6 +69,8 @@ interface WatchlistPanelProps {
   onRemove: (symbol: string) => void;
   onReset: () => void;
   scan: ScreenScan | null;
+  comparisonSymbols: ReadonlyArray<string>;
+  onToggleComparison: (symbol: string) => void;
 }
 
 function WatchlistRow({
@@ -81,6 +85,9 @@ function WatchlistRow({
   isIndexMember,
   isLiveQuote,
   rvol,
+  comparisonSelected,
+  canCompare,
+  onToggleComparison,
 }: {
   rank: number;
   quote: Quote;
@@ -93,6 +100,9 @@ function WatchlistRow({
   isIndexMember: boolean;
   isLiveQuote: boolean;
   rvol: RelativeVolume | null;
+  comparisonSelected: boolean;
+  canCompare: boolean;
+  onToggleComparison: (symbol: string) => void;
 }) {
   const flash = usePriceFlash(quote.ltp);
 
@@ -110,6 +120,10 @@ function WatchlistRow({
             <StockSymbolButton symbol={quote.symbol} className="block font-black text-slate-900">{quote.symbol}</StockSymbolButton>
             <div className="max-w-[190px] truncate text-xs text-muted">{quote.name}</div>
             {!isLiveQuote && <div className="mt-0.5 text-[10.5px] font-black uppercase tracking-wide text-amber-600">Scan snapshot</div>}
+            <button type="button" aria-pressed={comparisonSelected} disabled={!comparisonSelected && !canCompare} title={!comparisonSelected && !canCompare ? `Compare up to ${MAX_COMPARISON_SYMBOLS} stocks at once` : undefined} onClick={() => onToggleComparison(quote.symbol)}
+              className="mt-1 rounded border border-border bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40">
+              {comparisonSelected ? "Remove comparison" : "Compare"}
+            </button>
           </div>
         </div>
       </td>
@@ -186,6 +200,9 @@ function WatchlistCompactRow({
   shortSellingStatus,
   isIndexMember,
   onRemove,
+  comparisonSelected,
+  canCompare,
+  onToggleComparison,
 }: {
   rank: number;
   row: WatchlistRowData;
@@ -195,6 +212,9 @@ function WatchlistCompactRow({
   shortSellingStatus: ShortSellingStatus | null;
   isIndexMember: boolean;
   onRemove: (symbol: string) => void;
+  comparisonSelected: boolean;
+  canCompare: boolean;
+  onToggleComparison: (symbol: string) => void;
 }) {
   const { quote, isLiveQuote, signal } = row;
   const plan = signal?.plan ?? null;
@@ -238,6 +258,10 @@ function WatchlistCompactRow({
           ) : <span className="text-muted">No reference plan</span>}
         </div>
         <div className="flex items-center gap-2">
+          <button type="button" aria-pressed={comparisonSelected} disabled={!comparisonSelected && !canCompare} title={!comparisonSelected && !canCompare ? `Compare up to ${MAX_COMPARISON_SYMBOLS} stocks at once` : undefined} onClick={() => onToggleComparison(quote.symbol)}
+            className="ui-toolbar-button text-emerald-800 disabled:cursor-not-allowed disabled:opacity-40">
+            {comparisonSelected ? "Comparing" : "Compare"}
+          </button>
           {isIndexMember && <span className="rounded-lg border border-border bg-raised px-2 py-1 text-[10px] font-bold uppercase tracking-wide text-muted">Index</span>}
           {!isIndexMember && (
             <button
@@ -285,6 +309,8 @@ export function WatchlistPanel({
   onRemove,
   onReset,
   scan,
+  comparisonSymbols,
+  onToggleComparison,
 }: WatchlistPanelProps) {
   const [sortKey, setSortKey] = useState<SortKey>("changePercent");
   const [sortDir, setSortDir] = useState<SortDir>("desc");
@@ -293,6 +319,8 @@ export function WatchlistPanel({
   const [minimumRating, setMinimumRating] = useState("0");
   const [sectorFilter, setSectorFilter] = useState("all");
   const [viewMode, setViewMode] = useState<WatchlistView>("compact");
+  const comparisonSet = useMemo(() => new Set(comparisonSymbols), [comparisonSymbols]);
+  const canCompare = comparisonSymbols.length < MAX_COMPARISON_SYMBOLS;
   const trackedSymbols = useMemo(() => [...new Set([...NIFTY50_SYMBOLS, ...symbols])], [symbols]);
   const breadthPercent = useMemo(() => movingAverageBreadth(scan?.rows ?? [], "vs50").percent, [scan]);
   const scanRows = useMemo(() => new Map((scan?.rows ?? []).map((row) => [row.symbol, row])), [scan]);
@@ -429,6 +457,7 @@ export function WatchlistPanel({
       <div className="border-b border-border px-5 py-3">
         <MarketGateBanner breadth={breadthPercent} healthy={breadthPercent != null && breadthPercent >= HEALTHY_BREADTH_PERCENT} compact />
       </div>
+      <ResearchAlertsPanel symbols={symbols} scan={scan} />
       <p className="ui-note mx-5 my-3 text-xs">
         Status is decided by pass/fail checks, not probability. {HORIZON_RESEARCH_NOTE} Short ready does not assess borrow availability, margin, entry price or stop-loss placement.
       </p>
@@ -496,6 +525,11 @@ export function WatchlistPanel({
       </div>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-b border-border bg-surface px-5 py-3 text-xs text-muted">
         <TradeStatusLegend />
+        {comparisonSymbols.length > 0 && (
+          <button type="button" onClick={() => document.getElementById("stock-comparison-title")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="font-bold text-emerald-800 hover:underline">
+            {comparisonSymbols.length} selected · jump to comparison ↓
+          </button>
+        )}
         <span className="ml-auto rounded-lg bg-raised px-2.5 py-1 font-mono font-bold text-muted">
           Sorted: {sortKey === "changePercent" ? "Day change" : sortKey === "buyRating" ? "Checks passed" : sortKey} {sortDir === "desc" ? "↓" : "↑"}
         </span>
@@ -518,6 +552,9 @@ export function WatchlistPanel({
               shortSellingStatus={shortRatings.get(row.quote.symbol) ?? null}
               isIndexMember={(NIFTY50_SYMBOLS as readonly string[]).includes(row.quote.symbol)}
               onRemove={onRemove}
+              comparisonSelected={comparisonSet.has(row.quote.symbol)}
+              canCompare={canCompare}
+              onToggleComparison={onToggleComparison}
             />
           ))}
         </div>
@@ -603,6 +640,9 @@ export function WatchlistPanel({
                   isIndexMember={(NIFTY50_SYMBOLS as readonly string[]).includes(quote.symbol)}
                   isLiveQuote={isLiveQuote}
                   rvol={scanRows.get(quote.symbol)?.rvol ?? null}
+                  comparisonSelected={comparisonSet.has(quote.symbol)}
+                  canCompare={canCompare}
+                  onToggleComparison={onToggleComparison}
                 />
               ))}
             </tbody>

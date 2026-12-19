@@ -124,10 +124,13 @@ export function rankTopRatedResearch(rows: ReadonlyArray<ScanRow>, breadthPercen
       && row.turnoverCr != null
       && row.turnoverCr >= LIQUIDITY_FLOOR.turnoverCr)
     .map((row) => ({ row, status: currentScanBuyingStatus(row, breadthPercent) }))
-    .sort((a, b) =>
-      b.status.rating - a.status.rating
-      || (b.row.rs ?? -1) - (a.row.rs ?? -1)
-      || a.row.symbol.localeCompare(b.row.symbol));
+    .sort((a, b) => {
+      const ratingDifference = b.status.rating - a.status.rating;
+      if (ratingDifference !== 0) return ratingDifference;
+      const rsA = a.row.rs != null && Number.isFinite(a.row.rs) ? a.row.rs : -1;
+      const rsB = b.row.rs != null && Number.isFinite(b.row.rs) ? b.row.rs : -1;
+      return rsB - rsA || a.row.symbol.localeCompare(b.row.symbol);
+    });
 
   const seen = new Set<string>();
   const top: RatedResearchCandidate[] = [];

@@ -36,16 +36,19 @@ export interface ScreenerFilter {
   maxFromHigh: number | null;
   minTurnoverCr: number | null;
   minMcapCr: number | null;
+  above50: boolean;
+  above200: boolean;
   liquidOnly: boolean;
 }
 
 export const DEFAULT_SCREENER_FILTER: ScreenerFilter = {
-  search: "", sector: null, stage: null, minRs: null, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, liquidOnly: true,
+  search: "", sector: null, stage: null, minRs: null, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, above50: false, above200: false, liquidOnly: true,
 };
 
 export const SCREENER_PRESETS: { label: string; filter: Partial<ScreenerFilter> }[] = [
   { label: "RS leaders near the high", filter: { minRs: 80, maxFromHigh: 10 } },
   { label: "Liquid leaders: ₹25 Cr/day, RS 70+", filter: { minRs: 70, minTurnoverCr: 25 } },
+  { label: "Above 50/200-DMA, RS 70+", filter: { minRs: 70, above50: true, above200: true } },
   { label: "Forming bases, RS 60+", filter: { stage: "forming", minRs: 60 } },
   { label: "Fresh breakouts", filter: { stage: "breakout" } },
 ];
@@ -60,10 +63,12 @@ export function matchesScreener(row: ScreenerRow, f: ScreenerFilter): boolean {
   if (f.maxFromHigh != null && (row.fromHigh == null || Math.abs(row.fromHigh) > f.maxFromHigh)) return false;
   if (f.minTurnoverCr != null && (row.turnoverCr == null || row.turnoverCr < f.minTurnoverCr)) return false;
   if (f.minMcapCr != null && (row.mcap == null || row.mcap < f.minMcapCr)) return false;
+  if (f.above50 && (row.vs50 == null || !Number.isFinite(row.vs50) || row.vs50 < 0)) return false;
+  if (f.above200 && (row.vs200 == null || !Number.isFinite(row.vs200) || row.vs200 < 0)) return false;
   return true;
 }
 
-export type ScreenerSortKey = "symbol" | "price" | "changePercent" | "rs" | "vs50" | "fromHigh" | "turnoverCr" | "mcap" | "baseWk";
+export type ScreenerSortKey = "symbol" | "price" | "changePercent" | "rs" | "vs50" | "vs200" | "fromHigh" | "turnoverCr" | "mcap" | "baseWk";
 export interface ScreenerSort { key: ScreenerSortKey; dir: "asc" | "desc" }
 
 /** Sorts a copy. Blanks always sink to the bottom, whichever way the column is sorted. */
@@ -151,10 +156,14 @@ export function validateSavedScans(value: unknown): SavedScansValidation {
     const search = filter.search ?? "";
     const sector = filter.sector ?? null;
     const stage = filter.stage ?? null;
+    const above50 = filter.above50 ?? false;
+    const above200 = filter.above200 ?? false;
     const liquidOnly = filter.liquidOnly ?? true;
     if (typeof search !== "string" || search.trim().length > 100) return { ok: false, error: `Search text for "${name}" must be at most 100 characters.` };
     if (sector !== null && (typeof sector !== "string" || sector.length > 100)) return { ok: false, error: `Sector for "${name}" is invalid.` };
     if (stage !== null && !isStage(stage)) return { ok: false, error: `Stage for "${name}" is invalid.` };
+    if (typeof above50 !== "boolean") return { ok: false, error: `The above-50-DMA setting for "${name}" is invalid.` };
+    if (typeof above200 !== "boolean") return { ok: false, error: `The above-200-DMA setting for "${name}" is invalid.` };
     if (typeof liquidOnly !== "boolean") return { ok: false, error: `The liquid-stock setting for "${name}" is invalid.` };
 
     type NumericFilterKey = "minRs" | "maxFromHigh" | "minTurnoverCr" | "minMcapCr";
@@ -185,6 +194,8 @@ export function validateSavedScans(value: unknown): SavedScansValidation {
         maxFromHigh: numeric.maxFromHigh,
         minTurnoverCr: numeric.minTurnoverCr,
         minMcapCr: numeric.minMcapCr,
+        above50,
+        above200,
         liquidOnly,
       },
     });
@@ -213,6 +224,8 @@ export function parseSavedScans(raw: string | null): SavedScan[] {
         maxFromHigh: num(filter.maxFromHigh),
         minTurnoverCr: num(filter.minTurnoverCr),
         minMcapCr: num(filter.minMcapCr),
+        above50: filter.above50 === true,
+        above200: filter.above200 === true,
         liquidOnly: filter.liquidOnly !== false,
       },
     });

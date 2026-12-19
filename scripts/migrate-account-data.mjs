@@ -20,6 +20,35 @@ try {
     )
   `);
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_research_alert_preferences (
+      user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+      preferences jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(preferences) = 'object'),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_research_alert_state (
+      user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+      session_date date NOT NULL,
+      state jsonb NOT NULL CHECK (jsonb_typeof(state) = 'object'),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_research_alert_events (
+      id bigserial PRIMARY KEY,
+      user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+      session_date date NOT NULL,
+      dedupe_key text NOT NULL,
+      kind text NOT NULL,
+      payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
+      read_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE (user_id, dedupe_key)
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS user_research_alert_events_history_idx ON user_research_alert_events (user_id, session_date DESC, id DESC)");
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS user_positions (
       user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
       holdings jsonb NOT NULL DEFAULT '[]'::jsonb CHECK (jsonb_typeof(holdings) = 'array'),
@@ -31,6 +60,15 @@ try {
       user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
       config jsonb CHECK (config IS NULL OR jsonb_typeof(config) = 'object'),
       updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS top10_research_snapshots (
+      session_date date PRIMARY KEY,
+      scanned_at timestamptz NOT NULL,
+      breadth_percent double precision CHECK (breadth_percent IS NULL OR breadth_percent BETWEEN 0 AND 100),
+      source_id text NOT NULL,
+      entries jsonb NOT NULL CHECK (jsonb_typeof(entries) = 'array')
     )
   `);
   await pool.query(`
@@ -56,7 +94,7 @@ try {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS admin_audit_events_created_at_idx ON admin_audit_events (created_at DESC, id DESC)");
-  console.log("Account data tables are ready.");
+  console.log("Account data, Top 10 research history, and research alert tables are ready.");
 } finally {
   await pool.end();
 }

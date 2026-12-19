@@ -22,7 +22,7 @@ function fakeDatabase() {
 const scan = (name, search) => ({
   name,
   filter: {
-    search, sector: null, stage: null, minRs: null, maxFromHigh: null,
+    search, sector: null, stage: null, minRs: null, maxFromHigh: null, above50: false, above200: false,
     minTurnoverCr: null, minMcapCr: null, liquidOnly: true,
   },
 });

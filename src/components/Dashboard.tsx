@@ -47,6 +47,7 @@ import { MonthlySetups } from "./MonthlySetups";
 import { BottomedOutScreener } from "./BottomedOutScreener";
 import { Stage2Bases } from "./Stage2Bases";
 import { StockScreener } from "./StockScreener";
+import { StockComparisonPanel } from "./StockComparisonPanel";
 import { SavedScanMatchesCard } from "./SavedScanMatchesCard";
 import { SectorStage2 } from "./SectorStage2";
 import { DailyChanges } from "./DailyChanges";
@@ -59,6 +60,7 @@ import { usePaperTrading } from "@/hooks/usePaperTrading";
 import { AccountMenu } from "./auth/AccountMenu";
 import { authClient } from "@/lib/auth-client";
 import { SectorHeatmap } from "./SectorHeatmap";
+import { SectorRotationPanel } from "./SectorRotationPanel";
 import { NavIcon } from "./NavIcons";
 import { HeaderClock, MarketPill, SideGroup, SideItem, SidebarClock, ThemeToggle, ToolSection } from "./ShellParts";
 import { useNow } from "@/hooks/useNow";
@@ -66,6 +68,7 @@ import type { MarketStatus } from "@/lib/market/types";
 import { parseRoute, routeHash, routeUrl, type ActiveNavKey, type MarketMenuKey } from "@/lib/appRoute";
 import type { DashboardMetric } from "@/lib/screen/dashboardMetrics";
 import type { BuyHorizon } from "@/lib/screen/horizonSignal";
+import { toggleComparisonSymbol as toggleComparedSymbol } from "@/lib/screen/stockComparison";
 
 const PAGE_TITLES: Record<ActiveNavKey, string> = {
   today: "Today",
@@ -178,42 +181,11 @@ function MarketPanel({
   const downPercent = total ? `${Math.round((declining / total) * 100)}%` : "—";
   const breadth50 = movingAverageBreadth(scan?.rows ?? [], "vs50");
   const breadth200 = movingAverageBreadth(scan?.rows ?? [], "vs200");
-  const strongest = sectorRows.filter((row) => row.avgChange > 0).slice(0, 6);
-  const weakest = sectorRows
-    .filter((row) => row.avgChange < 0)
-    .sort((left, right) => left.avgChange - right.avgChange)
-    .slice(0, 6);
 
   if (active === "breakouts") return null;
 
   if (active === "rotation") {
-    return (
-      <section className="rounded-2xl border border-border bg-surface p-5">
-        <p className="text-xs font-black uppercase tracking-wide text-slate-400">Market · rotation</p>
-        <h2 className="mt-1 text-2xl font-black tracking-tight text-foreground">Where money is moving today</h2>
-        <p className="mt-1 text-xs text-muted">Average 1-day move of eligible equities per NSE sector (sectors with at least {MIN_SECTOR_MEMBERS} names; stocks without a published sector are excluded).</p>
-        <div className="mt-4 grid gap-3 lg:grid-cols-2">
-          <div className="rounded-xl border border-border bg-white p-3">
-            <div className="mb-2 text-sm font-black text-foreground">Heating up</div>
-            {strongest.map((row) => (
-              <div key={row.sector} className="flex items-center justify-between border-t border-border/60 py-2 text-sm first:border-0">
-                <span className="font-semibold">{row.sector}</span>
-                <span className="font-mono text-[#16894f]">{signedPercent(row.avgChange)}</span>
-              </div>
-            ))}
-          </div>
-          <div className="rounded-xl border border-border bg-white p-3">
-            <div className="mb-2 text-sm font-black text-foreground">Cooling off</div>
-            {weakest.map((row) => (
-              <div key={row.sector} className="flex items-center justify-between border-t border-border/60 py-2 text-sm first:border-0">
-                <span className="font-semibold">{row.sector}</span>
-                <span className="font-mono text-down">{signedPercent(row.avgChange)}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-    );
+    return <SectorRotationPanel rows={scan?.marketRows ?? scan?.rows ?? []} scanError={scanError} />;
   }
 
   if (active === "sectors") {
@@ -380,12 +352,17 @@ export function Dashboard() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [commandOpen, setCommandOpen] = useState(false);
   const [detailSymbol, setDetailSymbol] = useState<string | null>(null);
+  const [comparisonSymbols, setComparisonSymbols] = useState<string[]>([]);
+  const toggleComparison = useCallback((symbol: string) => {
+    setComparisonSymbols((current) => toggleComparedSymbol(current, symbol));
+  }, []);
+  const clearComparison = useCallback(() => setComparisonSymbols([]), []);
   const openStock = useCallback((symbol: string) => {
     setCommandOpen(false);
     setDetailSymbol(symbol.toUpperCase());
   }, []);
   const closeStock = useCallback(() => setDetailSymbol(null), []);
-  const { symbols, add, remove, reset, error: watchlistError } = useWatchlist();
+  const { symbols, add, remove, reset, hydrated: watchlistHydrated, error: watchlistError } = useWatchlist();
   const journal = useTradeJournal();
   const watchlistView = activeNav === "watchlist";
   const journalView = activeNav === "journal";
@@ -698,6 +675,9 @@ export function Dashboard() {
           loadingMessage={scanLoadingMessage}
           scanners={universeScanners}
           rsiEdge={universeRsiEdge}
+          watchlistSymbols={trackedWatchlistSymbols}
+          watchlistReady={watchlistHydrated}
+          onAddToWatchlist={add}
           isAdmin={isAdmin}
           onNavigate={navigateFromCommandCenter}
         />
@@ -714,7 +694,14 @@ export function Dashboard() {
       ) : activeNav === "sectorStage2" ? (
         <SectorStage2 />
       ) : activeNav === "screener" ? (
-        <StockScreener scan={scan} error={scanError} loadingMessage={scanLoadingMessage} keep={universeKeep} />
+        <StockScreener
+          scan={scan}
+          error={scanError}
+          loadingMessage={scanLoadingMessage}
+          keep={universeKeep}
+          comparisonSymbols={comparisonSymbols}
+          onToggleComparison={toggleComparison}
+        />
       ) : activeNav === "picks" ? (
         <TodaysPicks
           data={scanners.data}
@@ -807,6 +794,8 @@ export function Dashboard() {
           onRemove={remove}
           onReset={reset}
           scan={scan}
+          comparisonSymbols={comparisonSymbols}
+          onToggleComparison={toggleComparison}
         />
       ) : journalView ? (
         <>
@@ -917,6 +906,18 @@ export function Dashboard() {
             </div>
           </div>
         </WorkspaceFrame>
+      )}
+      {comparisonSymbols.length > 0 && (activeNav === "screener" || watchlistView) && (
+        <div className="mt-4">
+          <StockComparisonPanel
+            symbols={comparisonSymbols}
+            rows={scan?.rows ?? []}
+            sourceLabel={scan?.source.label ?? null}
+            updatedAt={scan?.updatedAt ?? null}
+            onToggle={toggleComparison}
+            onClear={clearComparison}
+          />
+        </div>
       )}
       </div>
 

@@ -254,6 +254,9 @@ export function CommandCenter({
   loadingMessage,
   scanners,
   rsiEdge,
+  watchlistSymbols,
+  watchlistReady,
+  onAddToWatchlist,
   onNavigate,
   view,
   metric,
@@ -267,6 +270,9 @@ export function CommandCenter({
   loadingMessage: string | null;
   scanners: ScannerPayload | null;
   rsiEdge: RsiEdgeSourcePayload | null;
+  watchlistSymbols: ReadonlyArray<string>;
+  watchlistReady: boolean;
+  onAddToWatchlist: (symbol: string) => void;
   onNavigate: (target: CommandCenterTarget) => void;
   view: "today" | "metrics" | "research" | "directory";
   metric: DashboardMetric;
@@ -358,6 +364,15 @@ export function CommandCenter({
             rows={marketRows}
             sectors={sectors}
             sessionDateLabel={sessionLabel(scan?.sessionDateKey)}
+            watchlistSymbols={watchlistSymbols}
+            watchlistReady={watchlistReady}
+            onAddToWatchlist={onAddToWatchlist}
+            sessionDateKey={scan?.sessionDateKey ?? null}
+            top10SourceId={scan?.source.id ?? null}
+            top10History={scan?.top10History ?? []}
+            top10HistoryComparable={Boolean(scan?.top10HistoryComparable && !scan?.refreshFailure && !error)}
+            top10HistoryReason={scan?.top10HistoryReason ?? null}
+            top10HistoryError={scan?.top10HistoryError ?? null}
             advancing={regime.advancing}
             declining={regime.declining}
             breakouts={changes.breakouts}

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_SCREENER_FILTER, matchesScreener, sortScreenerRows, toScreenerCsv, toTradingViewList,
+  DEFAULT_SCREENER_FILTER, SCREENER_PRESETS, matchesScreener, sortScreenerRows, toScreenerCsv, toTradingViewList,
   parseSavedScans, upsertSavedScan, removeSavedScan, MAX_SAVED_SCANS, validateSavedScans,
 } from "../src/lib/screen/stockScreener.ts";
 
@@ -34,6 +34,25 @@ test("numeric floors and ceilings are inclusive, and a missing value fails a set
   assert.equal(matchesScreener(row({ mcap: 100 }), f({ minMcapCr: 500 })), false);
 });
 
+test("moving-average filters include equality and exclude below or unavailable trend data", () => {
+  assert.equal(matchesScreener(row({ vs50: 0, vs200: 0 }), f({ above50: true, above200: true })), true);
+  assert.equal(matchesScreener(row({ vs50: -0.1 }), f({ above50: true })), false);
+  assert.equal(matchesScreener(row({ vs50: null }), f({ above50: true })), false);
+  assert.equal(matchesScreener(row({ vs50: Number.NaN }), f({ above50: true })), false);
+  assert.equal(matchesScreener(row({ vs200: -0.1 }), f({ above200: true })), false);
+  assert.equal(matchesScreener(row({ vs200: null }), f({ above200: true })), false);
+  assert.equal(matchesScreener(row({ vs200: Number.NaN }), f({ above200: true })), false);
+});
+
+test("the uptrend preset combines RS and both moving-average checks", () => {
+  const preset = SCREENER_PRESETS.find((item) => item.label === "Above 50/200-DMA, RS 70+");
+  assert.ok(preset);
+  const filter = { ...DEFAULT_SCREENER_FILTER, ...preset.filter };
+  assert.equal(matchesScreener(row({ rs: 70, vs50: 0, vs200: 0 }), filter), true);
+  assert.equal(matchesScreener(row({ rs: 69 }), filter), false);
+  assert.equal(matchesScreener(row({ vs200: -0.1 }), filter), false);
+});
+
 test("sector and stage must match exactly", () => {
   assert.equal(matchesScreener(row(), f({ sector: "Healthcare", stage: "forming" })), true);
   assert.equal(matchesScreener(row(), f({ sector: "Energy" })), false);
@@ -45,6 +64,8 @@ test("sorting works across numbers and text, and blanks sink in both directions"
   assert.deepEqual(sortScreenerRows(rows, { key: "rs", dir: "desc" }).map((r) => r.symbol), ["C", "B", "A"]);
   assert.deepEqual(sortScreenerRows(rows, { key: "rs", dir: "asc" }).map((r) => r.symbol), ["B", "C", "A"]);
   assert.deepEqual(sortScreenerRows(rows, { key: "symbol", dir: "asc" }).map((r) => r.symbol), ["A", "B", "C"]);
+  const trendRows = [row({ symbol: "B", vs200: 0 }), row({ symbol: "A", vs200: null }), row({ symbol: "C", vs200: -5 })];
+  assert.deepEqual(sortScreenerRows(trendRows, { key: "vs200", dir: "asc" }).map((r) => r.symbol), ["C", "B", "A"]);
   assert.equal(rows[0].symbol, "B"); // input untouched
 });
 
@@ -78,6 +99,11 @@ test("saved scans survive bad storage and keep only valid fields", () => {
   assert.equal(parsed[0].filter.sector, null); // wrong type dropped
   assert.equal(parsed[0].filter.search, "");
   assert.equal(parsed[0].filter.liquidOnly, false);
+  assert.equal(parsed[0].filter.above50, false);
+  assert.equal(parsed[0].filter.above200, false);
+  const parsedTrend = parseSavedScans(JSON.stringify([{ name: "Trend", filter: { above50: true, above200: true } }]));
+  assert.equal(parsedTrend[0].filter.above50, true);
+  assert.equal(parsedTrend[0].filter.above200, true);
   assert.equal(parseSavedScans(JSON.stringify([{ name: "x", filter: { stage: "bogus" } }]))[0].filter.stage, null);
 });
 
@@ -98,9 +124,11 @@ test("saved scans validate persisted filter bounds and normalize optional fields
   const valid = validateSavedScans([{ name: "  Leaders  ", filter: { search: "  TCS ", minRs: 80, stage: "forming" } }]);
   assert.deepEqual(valid, {
     ok: true,
-    scans: [{ name: "Leaders", filter: { search: "TCS", sector: null, stage: "forming", minRs: 80, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, liquidOnly: true } }],
+    scans: [{ name: "Leaders", filter: { search: "TCS", sector: null, stage: "forming", minRs: 80, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, above50: false, above200: false, liquidOnly: true } }],
   });
+  assert.equal(validateSavedScans([{ name: "Trend", filter: { above50: true, above200: true } }]).ok, true);
   assert.equal(validateSavedScans([{ name: "bad", filter: { minRs: 100 } }]).ok, false);
+  assert.equal(validateSavedScans([{ name: "bad", filter: { above50: "true" } }]).ok, false);
   assert.equal(validateSavedScans([{ name: "bad", filter: { stage: "unknown" } }]).ok, false);
   assert.equal(validateSavedScans([{ name: "same", filter: {} }, { name: "SAME", filter: {} }]).ok, false);
   assert.equal(validateSavedScans(Array.from({ length: MAX_SAVED_SCANS + 1 }, (_, i) => ({ name: `scan-${i}`, filter: {} }))).ok, false);

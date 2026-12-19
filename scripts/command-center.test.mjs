@@ -72,6 +72,15 @@ test("top rated research reports unavailable breadth as a failed checklist item 
   assert.ok(candidate.status.failed.includes("Market breadth"));
 });
 
+test("top rated research treats invalid RS as unavailable for tie-breaking", () => {
+  const candidates = rankTopRatedResearch([
+    row({ symbol: "INVALID-RS", rs: NaN }),
+    row({ symbol: "VALID-RS", rs: 85, vs200: -1 }),
+  ], 60);
+  assert.deepEqual(candidates.map(({ row: item }) => item.symbol), ["VALID-RS", "INVALID-RS"]);
+  assert.equal(candidates[0].status.rating, candidates[1].status.rating);
+});
+
 test("regime is risk-on only with broad 50- and 200-day participation", () => {
   const strong = Array.from({ length: 10 }, (_, i) => row({ symbol: `S${i}`, vs50: i < 7 ? 5 : -5, vs200: i < 6 ? 5 : -5 }));
   assert.equal(marketRegime(strong).key, "risk-on");

@@ -8,6 +8,7 @@ import {
   toTradingViewList, upsertSavedScan, type ScreenerFilter, type ScreenerSort, type ScreenerSortKey, type ScreenerStage,
 } from "@/lib/screen/stockScreener";
 import { formatPrice, toneClass } from "@/lib/format";
+import { MAX_COMPARISON_SYMBOLS } from "@/lib/screen/stockComparison";
 import { useSavedScans } from "@/hooks/useSavedScans";
 import { StockSymbolButton } from "./StockDetailContext";
 import { DataQualityNotice } from "./DataQualityNotice";
@@ -27,6 +28,7 @@ const COLUMNS: { key: ScreenerSortKey; label: string }[] = [
   { key: "changePercent", label: "Day" },
   { key: "rs", label: "RS" },
   { key: "vs50", label: "vs 50-DMA" },
+  { key: "vs200", label: "vs 200-DMA" },
   { key: "fromHigh", label: "From 52W high" },
   { key: "turnoverCr", label: "₹ Cr/day" },
   { key: "mcap", label: "Mkt cap Cr" },
@@ -51,11 +53,13 @@ function download(name: string, text: string, type: string) {
   URL.revokeObjectURL(url);
 }
 
-export function StockScreener({ scan, error, loadingMessage, keep }: {
+export function StockScreener({ scan, error, loadingMessage, keep, comparisonSymbols, onToggleComparison }: {
   scan: ScreenScan | null;
   error: boolean;
   loadingMessage: string | null;
   keep: ((symbol: string) => boolean) | null;
+  comparisonSymbols: ReadonlyArray<string>;
+  onToggleComparison: (symbol: string) => void;
 }) {
   const [filter, setFilter] = useState<ScreenerFilter>(DEFAULT_SCREENER_FILTER);
   const [sort, setSort] = useState<ScreenerSort>({ key: "rs", dir: "desc" });
@@ -67,6 +71,7 @@ export function StockScreener({ scan, error, loadingMessage, keep }: {
   const flash = (message: string) => { setNote(message); window.setTimeout(() => setNote(null), 2500); };
 
   const rows = useMemo(() => (scan?.rows ?? []).filter((row) => !keep || keep(row.symbol)), [scan, keep]);
+  const compared = useMemo(() => new Set(comparisonSymbols), [comparisonSymbols]);
   const sectors = useMemo(() => [...new Set(rows.map((row) => row.sector).filter((s): s is string => !!s))].sort(), [rows]);
   const matched = useMemo(() => sortScreenerRows(rows.filter((row) => matchesScreener(row, filter)), sort), [rows, filter, sort]);
   const savedMatches = useMemo(
@@ -88,7 +93,7 @@ export function StockScreener({ scan, error, loadingMessage, keep }: {
   return (
     <WorkspaceFrame id="stock-screener" className="scroll-mt-28">
       <WorkspaceHero eyebrow="All stocks" icon="setups" title="Stock Screener"
-        description="Every stock in the scan in one table. Filter, sort, save account-level scans, or export the result. Delivery % is not shown because no data feed here carries it." />
+        description="Every stock in the scan in one table. Filter by relative strength, trend, liquidity, setup and more; save account-level scans or export results. Delivery % is not shown because no data feed here carries it." />
       <div className="space-y-4 p-4 sm:p-5">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">Scan refresh failed.{scan ? " Retained results may be stale." : " No results substituted."}</p>}
         {savedError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{savedError}</p>}
@@ -122,8 +127,11 @@ export function StockScreener({ scan, error, loadingMessage, keep }: {
                 <input type="number" min={0} inputMode="decimal" value={filter.minTurnoverCr ?? ""} onChange={(e) => change({ minTurnoverCr: numberInput(e.target.value) })} placeholder="e.g. 25" className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2" /></label>
               <label className="block"><span className="font-bold text-foreground">Market cap Cr at least</span>
                 <input type="number" min={0} inputMode="decimal" value={filter.minMcapCr ?? ""} onChange={(e) => change({ minMcapCr: numberInput(e.target.value) })} placeholder="e.g. 1000" className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2" /></label>
-              <label className="flex items-end gap-2 pb-2"><input type="checkbox" checked={filter.liquidOnly} onChange={(e) => change({ liquidOnly: e.target.checked })} /><span className="font-bold text-foreground">Liquid stocks only</span></label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={filter.above50} onChange={(e) => change({ above50: e.target.checked })} /><span className="font-bold text-foreground">Price above 50-DMA</span></label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={filter.above200} onChange={(e) => change({ above200: e.target.checked })} /><span className="font-bold text-foreground">Price above 200-DMA</span></label>
+              <label className="flex items-center gap-2"><input type="checkbox" checked={filter.liquidOnly} onChange={(e) => change({ liquidOnly: e.target.checked })} /><span className="font-bold text-foreground">Liquid stocks only</span></label>
             </div>
+            <p className="text-[11px] text-muted">When enabled, a moving-average filter excludes stocks with unavailable trend data.</p>
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <span className="font-bold text-foreground">Saved scans</span>
               {savedLoading && <span className="text-muted">Loading account scans…</span>}
@@ -165,6 +173,11 @@ export function StockScreener({ scan, error, loadingMessage, keep }: {
 
           <div className="flex flex-wrap items-center gap-2 text-xs">
             <p className="text-muted"><b className="text-foreground">{matched.length.toLocaleString("en-IN")}</b> of {rows.length.toLocaleString("en-IN")} stocks · {scan.source.label} · {new Date(scan.updatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST</p>
+            {comparisonSymbols.length > 0 && (
+              <button type="button" onClick={() => document.getElementById("stock-comparison-title")?.scrollIntoView({ behavior: "smooth", block: "start" })} className="font-bold text-emerald-800 hover:underline">
+                {comparisonSymbols.length} selected · jump to comparison ↓
+              </button>
+            )}
             <span role="status" className="text-emerald-700">{note}</span>
             <div className="ml-auto flex gap-2">
               <button type="button" disabled={!matched.length} onClick={copyList} className="rounded-lg border border-border bg-white px-3 py-1.5 font-bold disabled:opacity-40">Copy to TradingView</button>
@@ -188,11 +201,22 @@ export function StockScreener({ scan, error, loadingMessage, keep }: {
                       <StockSymbolButton symbol={row.symbol} className="font-bold">{row.symbol}</StockSymbolButton>
                       <div className="mt-1 truncate text-muted">{row.name}</div>
                       {row.sector && <div className="truncate text-[11px] text-muted">{row.sector}</div>}
+                      <button
+                        type="button"
+                        aria-pressed={compared.has(row.symbol)}
+                        disabled={!compared.has(row.symbol) && comparisonSymbols.length >= MAX_COMPARISON_SYMBOLS}
+                        title={!compared.has(row.symbol) && comparisonSymbols.length >= MAX_COMPARISON_SYMBOLS ? `Compare up to ${MAX_COMPARISON_SYMBOLS} stocks at once` : undefined}
+                        onClick={() => onToggleComparison(row.symbol)}
+                        className="mt-1 rounded border border-border bg-white px-2 py-0.5 text-[10px] font-bold text-emerald-800 hover:bg-emerald-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {compared.has(row.symbol) ? "Remove comparison" : "Compare"}
+                      </button>
                     </td>
                     <td className="border-b border-border px-3 py-3 font-mono">₹{formatPrice(row.price)}</td>
                     <td className={`border-b border-border px-3 py-3 font-mono ${toneClass(row.changePercent)}`}>{pct(row.changePercent, 2)}</td>
                     <td className="border-b border-border px-3 py-3 font-mono font-bold text-accent">{row.rs ?? "—"}</td>
                     <td className={`border-b border-border px-3 py-3 font-mono ${row.vs50 == null ? "" : toneClass(row.vs50)}`}>{pct(row.vs50)}</td>
+                    <td className={`border-b border-border px-3 py-3 font-mono ${row.vs200 == null ? "" : toneClass(row.vs200)}`}>{pct(row.vs200)}</td>
                     <td className="border-b border-border px-3 py-3 font-mono">{row.fromHigh == null ? "—" : `${Math.abs(row.fromHigh).toFixed(1)}%`}</td>
                     <td className="border-b border-border px-3 py-3 font-mono">{row.turnoverCr == null ? "—" : row.turnoverCr.toLocaleString("en-IN", { maximumFractionDigits: 1 })}</td>
                     <td className="border-b border-border px-3 py-3 font-mono">{row.mcap == null ? "—" : Math.round(row.mcap).toLocaleString("en-IN")}</td>
