@@ -34,7 +34,7 @@ try {
     await goto("/");
     if (width === 1280) {
       const nav = page.getByRole("navigation", { name: "Primary navigation" });
-      for (const label of ["Today", "Positions & strategy", "Backtest (10 years)", "Email track record", "Watchlist", "Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers", "About & risk"]) {
+      for (const label of ["Today", "Positions & strategy", "Backtest (10 years)", "Email track record", "Watchlist", "Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers", "How to use Traders Adda"]) {
         assert.ok(await nav.locator(`button[aria-label="${label}"]`).count(), `${label} appears in the workspace menu`);
       }
       const tools = nav.locator("details.sidenav-tools");

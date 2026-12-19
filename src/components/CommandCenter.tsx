@@ -42,7 +42,7 @@ import { NavIcon } from "./NavIcons";
 import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 import { TodayBoard } from "./TodayBoard";
 
-export type CommandCenterTarget = "today" | "journal" | "learn" | "research" | "directory" | "picks" | "screens" | "watchlist" | "breakouts" | "sectors" | "breadth" | DirectoryTarget;
+export type CommandCenterTarget = "today" | "journal" | "research" | "directory" | "picks" | "screens" | "watchlist" | "breakouts" | "sectors" | "breadth" | DirectoryTarget;
 
 const IDEA_LIMIT = 8;
 const NEAREST_LIMIT = 6;
@@ -690,8 +690,8 @@ export function CommandCenter({
               </button>
             ))}
             <Link href="/playbook" className="rounded-xl border border-border bg-surface p-4 text-left hover:border-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
-              <span className="block text-sm font-black text-foreground">Trading workflow</span>
-              <span className="mt-1 block text-xs text-muted">Follow a simple map through the app.</span>
+              <span className="block text-sm font-black text-foreground">How to use Traders Adda</span>
+              <span className="mt-1 block text-xs text-muted">Workflow, glossary and risk information in one guide.</span>
             </Link>
           </section>
           <details className="dashboard-details">
@@ -706,7 +706,7 @@ export function CommandCenter({
               <LinkButton label="Older scanner picks · experimental" onClick={() => onNavigate("picks")} />
               <LinkButton label="Paper trades & journal" onClick={() => onNavigate("journal")} />
               {isAdmin && <a href="/scalp" className="px-2 py-1 text-xs font-bold text-emerald-700">Index Scalp Desk</a>}
-              <LinkButton label="About & risk" onClick={() => onNavigate("learn")} />
+              <Link href="/playbook#about" className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">About &amp; risk</Link>
             </div>
           </details>
         </>}

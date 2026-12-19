@@ -20,6 +20,7 @@ interface SendEmailInput {
   text: string;
   attachments?: EmailAttachment[];
   from?: string;
+  idempotencyKey?: string;
 }
 
 export function emailProviderConfig(fromAddress?: string): EmailProviderConfig | null {
@@ -62,6 +63,7 @@ export async function sendEmailViaProvider(input: SendEmailInput): Promise<strin
     headers: {
       Authorization: `Bearer ${config.apiKey}`,
       "Content-Type": "application/json",
+      ...(input.idempotencyKey ? { "Idempotency-Key": input.idempotencyKey } : {}),
     },
     body: JSON.stringify({
       from: emailFrom(config),

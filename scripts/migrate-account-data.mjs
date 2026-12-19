@@ -94,7 +94,35 @@ try {
     )
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS admin_audit_events_created_at_idx ON admin_audit_events (created_at DESC, id DESC)");
-  console.log("Account data, Top 10 research history, and research alert tables are ready.");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS product_update_announcements (
+      deployment_id text PRIMARY KEY,
+      project_id text NOT NULL,
+      environment_id text NOT NULL,
+      service_id text NOT NULL,
+      commit_sha text NOT NULL DEFAULT '',
+      commit_message text NOT NULL DEFAULT '',
+      status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sending', 'sent', 'failed')),
+      attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+      lease_until timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS product_update_email_deliveries (
+      deployment_id text NOT NULL REFERENCES product_update_announcements(deployment_id) ON DELETE CASCADE,
+      user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+      status text NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'sending', 'sent', 'failed', 'skipped')),
+      attempts integer NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+      provider_message_id text,
+      last_error text,
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      PRIMARY KEY (deployment_id, user_id)
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS product_update_email_deliveries_pending_idx ON product_update_email_deliveries (deployment_id, status, updated_at)");
+  console.log("Account data, research history, and deployment update email tables are ready.");
 } finally {
   await pool.end();
 }

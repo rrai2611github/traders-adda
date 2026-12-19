@@ -81,7 +81,7 @@ export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
   );
 }
 
-/** Every word, for the About page. */
+/** Every glossary term, collected for the guide page. */
 export function GlossaryList() {
   return (
     <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

@@ -122,7 +122,7 @@ try {
         if (!(await moreTools.count())) fail(shellWhere, "More tools disclosure is missing");
         else if (await moreTools.evaluate((element) => element.open)) fail(shellWhere, "More tools should remain collapsed by default");
         await nav.locator('summary[aria-label="More tools"]').click();
-        for (const label of ["Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers", "Trading workflow"]) {
+        for (const label of ["Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers", "How to use Traders Adda"]) {
           if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from More tools`);
         }
         await page.getByRole("button", { name: "Scanner directory" }).first().click();
@@ -134,14 +134,31 @@ try {
       if (problems.length) fail(shellWhere, [...new Set(problems)].slice(0, 4).join(" | "));
     }
 
-    // The glossary on About & risk, and a tap-to-explain word: the note must open fully on screen, never widen the page, and close again.
+    // The guide link should be available on Today; its combined About & risk section contains the glossary.
+    {
+      const guideWhere = `guide link @ ${wname}`;
+      problems = [];
+      await page.goto(`${BASE}/`, { waitUntil: "domcontentloaded" });
+      await page.waitForTimeout(3000);
+      const guideLink = page.getByRole("link", { name: /New to Traders Adda\? See how to use the app/ });
+      if (!(await guideLink.count())) fail(guideWhere, "the Today dashboard guide link is missing");
+      else {
+        await guideLink.click();
+        await page.waitForURL(/\/playbook$/, { timeout: 15_000 }).catch(() => {});
+        if (!page.url().includes("/playbook")) fail(guideWhere, "the guide link did not open the combined guide");
+        else ok(guideWhere, "Today opens the combined guide");
+      }
+      if (problems.length) fail(guideWhere, [...new Set(problems)].slice(0, 4).join(" | "));
+    }
+
+    // The glossary and tap-to-explain note must remain usable in the combined guide.
     {
       const termWhere = `glossary @ ${wname}`;
       problems = [];
-      await page.goto(`${BASE}/#about`, { waitUntil: "domcontentloaded" });
+      await page.goto(`${BASE}/playbook#about`, { waitUntil: "domcontentloaded" });
       await page.waitForTimeout(4500);
       const words = await page.locator("dl dt").count();
-      if (words < 15) fail(termWhere, `only ${words} words listed on About & risk`);
+      if (words < 15) fail(termWhere, `only ${words} words listed in the guide`);
       else if (await sideways()) fail(termWhere, "the page scrolls sideways");
       else ok(termWhere, `${words} words listed`);
       await page.goto(`${BASE}/positions`, { waitUntil: "domcontentloaded" });

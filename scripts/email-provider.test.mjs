@@ -73,6 +73,22 @@ test("reports provider HTTP errors without exposing response bodies", () => with
   );
 }));
 
+test("passes optional idempotency keys to Resend", () => withEmailEnv(async () => {
+  let request;
+  globalThis.fetch = async (url, options) => {
+    request = { url, options };
+    return new Response(JSON.stringify({ id: "email-id" }), { status: 200 });
+  };
+  await sendEmailViaProvider({
+    to: "reader@example.com",
+    subject: "Update",
+    html: "<p>Update</p>",
+    text: "Update",
+    idempotencyKey: "deployment/user",
+  });
+  assert.equal(request.options.headers["Idempotency-Key"], "deployment/user");
+}));
+
 test("verifies the API key with the provider over HTTPS", () => withEmailEnv(async () => {
   let request;
   globalThis.fetch = async (url, options) => {

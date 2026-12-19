@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BreakoutsRecordSection } from "./BreakoutsRecordSection";
 import { IndexStrip } from "./IndexStrip";
@@ -39,7 +40,6 @@ import { toneClass } from "@/lib/format";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { groupScanBySector as groupSectors, MIN_SECTOR_MEMBERS as SHARED_MIN_SECTOR_MEMBERS } from "@/lib/screen/commandCenter";
 import { NIFTY50_SYMBOLS } from "@/lib/market/defaults";
-import { GlossaryList } from "./Term";
 import { WorkspaceFrame, WorkspaceHero, WorkspaceTabs } from "./WorkspaceShell";
 import { StockDetailProvider } from "./StockDetailContext";
 import { StockDetailDrawer } from "./StockDetailDrawer";
@@ -91,7 +91,7 @@ const PAGE_TITLES: Record<ActiveNavKey, string> = {
   market: "Market",
   watchlist: "Watchlist",
   journal: "Trade Journal",
-  learn: "About & risk",
+  learn: "How to use Traders Adda",
 };
 
 type QuickAction = {
@@ -108,7 +108,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   { kind: "nav", label: "Watchlist", description: "Review stocks you are tracking", icon: "watchlist", nav: "watchlist" },
   { kind: "route", label: "Portfolio", description: "Positions, paper trades and journal", icon: "journal", href: "/positions" },
   { kind: "nav", label: "Research", description: "Explore scanners and market research", icon: "search", nav: "directory" },
-  { kind: "route", label: "Trading workflow", description: "Follow the app from research to review", icon: "about", href: "/playbook" },
+  { kind: "route", label: "How to use Traders Adda", description: "Workflow, glossary and risk information in one guide", icon: "about", href: "/playbook" },
 ];
 
 const MARKET_MENU_ITEMS: {
@@ -414,6 +414,10 @@ export function Dashboard() {
   useEffect(() => {
     const applyUrl = () => {
       const route = parseRoute(window.location.hash, window.location.search);
+      if (route.nav === "learn") {
+        window.location.replace("/playbook#about");
+        return;
+      }
       setActiveNav(route.nav);
       setActiveScanner(route.scanner);
       setActiveMarketMenu(route.market);
@@ -559,8 +563,7 @@ export function Dashboard() {
                 <SideItem icon="signals" label="Live strategy check" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/positions#strategy-check")} />
                 <SideItem icon="journal" label="Paper trades & journal" current={journalView} collapsed={sidebarCollapsed} onClick={() => selectNav("journal")} />
                 <SideItem icon="signals" label="Backtest" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/backtest")} />
-                <SideItem icon="about" label="Trading workflow" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/playbook")} />
-                <SideItem icon="about" label="About & risk" current={activeNav === "learn"} collapsed={sidebarCollapsed} onClick={() => selectNav("learn")} />
+                <SideItem icon="about" label="How to use Traders Adda" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/playbook")} />
                 <SideItem icon="search" label="Assistant" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/assistant")} />
               </ToolSection>
               {isAdmin && <ToolSection label="Admin tools" collapsed={sidebarCollapsed}>
@@ -657,6 +660,17 @@ export function Dashboard() {
       {activeNav !== "metrics" && <section aria-label="Market index snapshot" className="scroll-mt-36">
         <IndexStrip quotes={indices.quotes} lastUpdate={indices.lastUpdate} error={indices.error} />
       </section>}
+
+      {activeNav === "today" && (
+        <Link href="/playbook" className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950 transition hover:border-emerald-400 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700" aria-hidden><NavIcon name="about" size={18} /></span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-black">New to Traders Adda? See how to use the app</span>
+            <span className="mt-0.5 block text-xs text-emerald-900/75">Workflow, glossary, methodology and risk information in one guide.</span>
+          </span>
+          <span className="shrink-0 text-sm font-bold">Open guide <span aria-hidden>→</span></span>
+        </Link>
+      )}
 
       <div key={activeNav} className="page-enter">
       {activeNav !== "today" && activeNav !== "metrics" && activeNav !== "directory" && (
@@ -819,43 +833,6 @@ export function Dashboard() {
           </div>
           <TradeJournal entries={journal.entries} onClose={journal.close} onReopen={journal.reopen} onRemove={journal.remove} />
         </>
-      ) : activeNav === "learn" ? (
-        <WorkspaceFrame id="learn" className="scroll-mt-28">
-          <WorkspaceHero
-            eyebrow="Method and risk" icon="about"
-            title="How to use Traders Adda"
-            description="A transparent guide to scanner roles, ratings, risk controls, data limitations, and responsible use."
-          />
-          <div className="grid gap-4 bg-slate-50/60 p-5 lg:grid-cols-3">
-            {[
-              ["1", "Discover", "Start with Core Setups, Trade Triggers, or RSI Edge. A scanner match is only a candidate."],
-              ["2", "Confirm", "Prefer Buy ready status, supportive breadth, adequate liquidity, and aligned trend."],
-              ["3", "Plan risk", "Use the displayed entry, stop, targets and risk percentage. Never treat a rating as a probability of success."],
-            ].map(([number, title, text]) => (
-              <div key={number} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-100 text-sm font-black text-emerald-700">{number}</span>
-                <h3 className="mt-4 text-lg font-black text-slate-900">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-slate-600">{text}</p>
-              </div>
-            ))}
-            <div className="lg:col-span-3">
-              <h3 className="text-lg font-black text-slate-900">Words used in the app</h3>
-              <p className="mb-3 mt-1 text-sm text-slate-600">Dotted words on other pages explain themselves when tapped. Here they all are in one place.</p>
-              <GlossaryList />
-            </div>
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-5 lg:col-span-3">
-              <h3 className="font-black text-emerald-900">New to the app?</h3>
-              <p className="mt-2 text-sm leading-6 text-emerald-900/80">The <a href="/playbook" className="font-bold underline">Trading playbook</a> walks through a daily routine step by step, from the market check to the exit, and says what is proven and what is not.</p>
-            </div>
-            <div className="rounded-2xl border border-amber-200 bg-amber-50 p-5 lg:col-span-3">
-              <h3 className="font-black text-amber-900">Important risk notice</h3>
-              <p className="mt-2 text-sm leading-6 text-amber-900/80">
-                This is a market analytics and charting tool, not investment advice, and not a SEBI-registered adviser or research analyst service.
-                Markets carry risk; validate every setup and consult a registered adviser where appropriate.
-              </p>
-            </div>
-          </div>
-        </WorkspaceFrame>
       ) : activeNav === "market" ? (
         <WorkspaceFrame id="market" className="scroll-mt-28">
           <WorkspaceHero

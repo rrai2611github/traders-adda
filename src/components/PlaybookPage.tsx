@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AppShell } from "./AppShell";
+import { GlossaryList } from "./Term";
 import { WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 import { useAccountSize } from "@/hooks/useAccountSize";
 import { formatPrice } from "@/lib/format";
@@ -200,8 +201,8 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
     <AppShell current="playbook">
       <div className="mx-auto max-w-5xl space-y-5 p-4 lg:p-6">
         <WorkspaceFrame id="playbook">
-          <WorkspaceHero eyebrow="Playbook" icon="about" title="How to trade with this app"
-            description="A step-by-step routine: check the market, find candidates, review saved-scan matches, size positions, practise and exit by the rules. It also explains the limits of historical tests." />
+          <WorkspaceHero eyebrow="Guide & risk" icon="about" title="How to use Traders Adda"
+            description="The app workflow, methodology, glossary and risk information together in one place." />
           <div className="space-y-4 bg-slate-50/60 p-5">
             <div role="note" className="ui-note p-5 text-sm leading-6">
               <h3 className="font-bold">Read this first</h3>
@@ -316,10 +317,32 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
               <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">{MISTAKES.map((m) => <li key={m}>{displayScreenText(m)}</li>)}</ul>
             </Section>
 
-            <div className="ui-note p-5 text-sm leading-6">
-              <h3 className="font-bold">Important risk notice</h3>
-              <p className="mt-2">This is a market analytics and charting tool, not investment advice, and not a SEBI-registered adviser or research analyst service. Markets carry risk; you can lose money. Validate every setup yourself and consult a registered adviser where appropriate. More in <Link href="/#about" className="font-bold underline">About &amp; risk</Link>.</p>
-            </div>
+            <Section id="about" title="About Traders Adda & risk" note="A short overview of how to use the research tools, what the terms mean and the limits to keep in mind.">
+              <div className="space-y-5">
+                <div className="grid gap-3 lg:grid-cols-3">
+                  {[
+                    ["1", "Discover", "Start with Core Setups, Trade Triggers or RSI Edge. A scanner match is only a candidate."],
+                    ["2", "Confirm", "Check status, market breadth, liquidity and trend before considering a setup."],
+                    ["3", "Plan risk", "Review the entry, stop and position size. A rating is not a probability of success."],
+                  ].map(([number, title, text]) => (
+                    <div key={number} className="rounded-xl border border-border bg-surface p-4">
+                      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-100 text-sm font-black text-emerald-700">{number}</span>
+                      <h4 className="mt-3 font-bold text-foreground">{title}</h4>
+                      <p className="mt-1 text-sm leading-6 text-muted">{text}</p>
+                    </div>
+                  ))}
+                </div>
+                <div>
+                  <h4 className="font-bold text-foreground">Words used in the app</h4>
+                  <p className="mb-3 mt-1 text-sm text-muted">Dotted words explain themselves when tapped. The glossary is collected here for easy reference.</p>
+                  <GlossaryList />
+                </div>
+                <div role="note" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm leading-6 text-amber-950">
+                  <h4 className="font-bold">Important risk notice</h4>
+                  <p className="mt-1">Traders Adda is a market analytics and charting tool, not investment advice, and not a SEBI-registered adviser or research analyst service. Markets carry risk; you can lose money. Validate every setup yourself and consult a registered adviser where appropriate. Historical results are not a promise of future performance.</p>
+                </div>
+              </div>
+            </Section>
           </div>
         </WorkspaceFrame>
       </div>

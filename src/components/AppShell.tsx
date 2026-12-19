@@ -20,7 +20,7 @@ const TITLES: Record<ShellPage, string> = {
   performance: "Results",
   assistant: "Assistant",
   opencode: "OpenCode",
-  playbook: "Trading workflow",
+  playbook: "How to use Traders Adda",
 };
 
 /**
@@ -87,8 +87,7 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
                 <SideItem icon="signals" label="Live strategy check" current={false} collapsed={false} onClick={go("/positions#strategy-check")} />
                 <SideItem icon="journal" label="Paper trades & journal" current={false} collapsed={false} onClick={go("/#journal")} />
                 <SideItem icon="signals" label="Backtest" current={current === "backtest"} collapsed={false} onClick={go("/backtest")} />
-                <SideItem icon="about" label="Trading workflow" current={current === "playbook"} collapsed={false} onClick={go("/playbook")} />
-                <SideItem icon="about" label="About & risk" current={false} collapsed={false} onClick={go("/#about")} />
+                <SideItem icon="about" label="How to use Traders Adda" current={current === "playbook"} collapsed={false} onClick={go("/playbook")} />
                 <SideItem icon="search" label="Assistant" current={current === "assistant"} collapsed={false} onClick={go("/assistant")} />
               </ToolSection>
               {isAdmin && <ToolSection label="Admin tools" collapsed={false}>

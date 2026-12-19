@@ -1,5 +1,7 @@
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") return;
+  const { startDeploymentUpdateWorker } = await import("./lib/deploymentUpdateQueue");
+  startDeploymentUpdateWorker();
   const { startMarketAutoRefresh } = await import("./lib/market/autoRefresh");
   startMarketAutoRefresh();
   const { startHourlyEmailScheduler } = await import("./lib/alerts/hourlyEmail");
