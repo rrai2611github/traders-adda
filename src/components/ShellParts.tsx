@@ -137,7 +137,7 @@ export function SideGroup({ label, collapsed, children, accent = false }: { labe
   );
 }
 
-/** A small heading inside "Research & older tools" so its twelve items read as four short groups. */
+/** A small heading that groups secondary sidebar links. */
 export function ToolSection({ label, collapsed, children }: { label: string; collapsed: boolean; children: ReactNode }) {
   return (
     <div role="group" aria-label={label}>

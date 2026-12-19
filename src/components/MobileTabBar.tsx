@@ -2,31 +2,76 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { NavIcon, type NavIconName } from "./NavIcons";
 import { authClient } from "@/lib/auth-client";
 
-type Tab = { href: string; label: string; icon: NavIconName; adminOnly?: boolean };
-type SheetLink = Tab & { detail: string };
+type Tab = { key: "today" | "watchlist" | "portfolio" | "research"; href: string; label: string; icon: NavIconName };
+type SheetLink = { href: string; label: string; icon: NavIconName; detail: string; adminOnly?: boolean };
 
 const TABS: ReadonlyArray<Tab> = [
-  { href: "/", label: "Today", icon: "today" },
-  { href: "/assistant", label: "Assistant", icon: "search" },
-  { href: "/positions", label: "Portfolio", icon: "journal" },
-  { href: "/backtest", label: "Backtest", icon: "signals" },
-  { href: "/radar", label: "Emails", icon: "picks", adminOnly: true },
+  { key: "today", href: "/", label: "Today", icon: "today" },
+  { key: "watchlist", href: "/#watchlist", label: "Watchlist", icon: "watchlist" },
+  { key: "portfolio", href: "/positions", label: "Portfolio", icon: "journal" },
+  { key: "research", href: "/#scanner-directory", label: "Research", icon: "search" },
 ];
 
-// Only routes listed in routeAccess: member links first, admin-only links kept in their own group and never rendered for members.
+const NAV_PATHS = new Set([
+  "/", "/positions", "/tracker", "/backtest", "/playbook", "/assistant",
+  "/radar", "/performance", "/opencode", "/admin",
+]);
+
+function subscribeToHash(callback: () => void) {
+  window.addEventListener("hashchange", callback);
+  window.addEventListener("popstate", callback);
+  return () => {
+    window.removeEventListener("hashchange", callback);
+    window.removeEventListener("popstate", callback);
+  };
+}
+
+function getHashSnapshot() {
+  return window.location.hash;
+}
+
+function getServerHashSnapshot() {
+  return "";
+}
+
 const MORE_LINKS: ReadonlyArray<{ label: string; links: ReadonlyArray<SheetLink> }> = [
   {
-    label: "Your research",
+    label: "Research tools",
     links: [
-      { href: "/tracker", label: "Live strategy check", icon: "signals", detail: "Paper-follow today's rules" },
-      { href: "/playbook", label: "Trading playbook", icon: "about", detail: "The rules and the why behind them" },
-      { href: "/#watchlist", label: "Watchlist", icon: "watchlist", detail: "Names you are tracking" },
       { href: "/#market", label: "Market overview", icon: "breadth", detail: "Breadth, index and session check" },
+      { href: "/#research", label: "Stock research", icon: "signals", detail: "Ideas, charts and technical checks" },
       { href: "/#scanner-directory", label: "Scanner directory", icon: "setups", detail: "All research scanners" },
+      { href: "/#stock-screener", label: "Stock Screener", icon: "search", detail: "Filter stocks and save scans" },
+      { href: "/#setups", label: "Core Setups", icon: "setups", detail: "Explore technical setups" },
+      { href: "/#scanner-range", label: "Trade Triggers", icon: "triggers", detail: "Open the scanner workspace" },
+    ],
+  },
+  {
+    label: "More research",
+    links: [
+      { href: "/#picks", label: "Older scanner picks", icon: "picks", detail: "Experimental stock lists" },
+      { href: "/#bottomed-out", label: "Bottomed Out", icon: "setups", detail: "Research oversold stocks" },
+      { href: "/#stage-2-bases", label: "Stage 2 Bases", icon: "setups", detail: "Review breakout bases" },
+      { href: "/#sector-stage-2", label: "Sector Stage 2", icon: "setups", detail: "Compare sector strength" },
+      { href: "/#daily-changes", label: "Daily Changes", icon: "setups", detail: "See what changed" },
+      { href: "/#setup-lab", label: "Setup Lab", icon: "setups", detail: "Explore historical patterns" },
+      { href: "/#rsi-edge", label: "RSI Edge Scanners", icon: "rsi", detail: "Daily and weekly scan results" },
+      { href: "/#signals", label: "RPCI & Oscillators", icon: "signals", detail: "Momentum context" },
+    ],
+  },
+  {
+    label: "Portfolio, learning & more",
+    links: [
+      { href: "/positions#strategy-check", label: "Live strategy check", icon: "signals", detail: "Review paper-trading progress" },
+      { href: "/#journal", label: "Paper trades & journal", icon: "journal", detail: "Practice and record trades" },
+      { href: "/backtest", label: "Backtest", icon: "signals", detail: "Review historical tests" },
+      { href: "/playbook", label: "Trading workflow", icon: "about", detail: "Step-by-step guide to the app" },
+      { href: "/#about", label: "About & risk", icon: "about", detail: "Methodology and disclosures" },
+      { href: "/assistant", label: "Assistant", icon: "search", detail: "Ask about stocks or the app" },
     ],
   },
   {
@@ -42,13 +87,12 @@ const MORE_LINKS: ReadonlyArray<{ label: string; links: ReadonlyArray<SheetLink>
 ];
 
 /**
- * The pages you use every week, one thumb-tap apart at the bottom of a phone screen. Shown only on those pages and only on narrow
- * screens (the stylesheet hides it from 640px up, where the sidebar and the top buttons do the job). "More" opens a short sheet
- * with the rest of the allowlisted member tools; admin links live in a separate group and are not rendered for members.
+ * The four main destinations stay one thumb-tap away; "More" keeps secondary tools accessible without crowding the tab bar.
+ * Admin links are filtered by role and are not rendered for members.
  */
 export function MobileTabBar() {
   const pathname = usePathname();
-  if (!TABS.some((tab) => tab.href === pathname)) return null;
+  if (!NAV_PATHS.has(pathname) && !pathname.startsWith("/scalp")) return null;
   // Remount on a route change so the sheet is always closed without an effect that resets state after render.
   return <VisibleMobileTabBar key={pathname} pathname={pathname} />;
 }
@@ -56,8 +100,8 @@ export function MobileTabBar() {
 function VisibleMobileTabBar({ pathname }: { pathname: string }) {
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
-  const tabs = isAdmin ? TABS : TABS.filter((tab) => !tab.adminOnly);
   const [moreOpen, setMoreOpen] = useState(false);
+  const hash = useSyncExternalStore(subscribeToHash, getHashSnapshot, getServerHashSnapshot);
   const closeRef = useRef<HTMLButtonElement | null>(null);
 
   useEffect(() => {
@@ -75,11 +119,20 @@ function VisibleMobileTabBar({ pathname }: { pathname: string }) {
     };
   }, [moreOpen]);
 
+  const isCurrent = (key: Tab["key"]) => {
+    const dashboardHash = hash.replace(/^#\/?/, "");
+    if (key === "today") return pathname === "/" && (!dashboardHash || dashboardHash.startsWith("metric-"));
+    if (key === "watchlist") return pathname === "/" && dashboardHash === "watchlist";
+    if (key === "portfolio") return pathname === "/positions" || pathname === "/tracker" || (pathname === "/" && dashboardHash === "journal");
+    return (pathname === "/" && !!dashboardHash && dashboardHash !== "watchlist" && dashboardHash !== "journal" && !dashboardHash.startsWith("metric-"))
+      || (pathname !== "/" && pathname !== "/positions" && pathname !== "/tracker");
+  };
+
   return (
     <>
       <nav aria-label="Main tabs" className="tabbar">
-        {tabs.map((tab) => {
-          const current = tab.href === pathname;
+        {TABS.map((tab) => {
+          const current = isCurrent(tab.key);
           return (
             <Link
               key={tab.href}
@@ -87,7 +140,7 @@ function VisibleMobileTabBar({ pathname }: { pathname: string }) {
               aria-current={current ? "page" : undefined}
               className="tabbar-item"
               onClick={(event) => {
-                if (tab.href === "/" && current) {
+                if (tab.key === "today" && current) {
                   event.preventDefault();
                   window.history.pushState(null, "", "/");
                   window.dispatchEvent(new PopStateEvent("popstate"));
@@ -130,7 +183,7 @@ function VisibleMobileTabBar({ pathname }: { pathname: string }) {
                     <Link
                       key={link.href}
                       href={link.href}
-                      aria-current={link.href === pathname ? "page" : undefined}
+                      aria-current={link.href === pathname || (link.href.startsWith("/#") && pathname === "/" && link.href.slice(1) === hash) ? "page" : undefined}
                       className="mobile-sheet-link"
                       onClick={() => setMoreOpen(false)}
                     >
@@ -144,7 +197,7 @@ function VisibleMobileTabBar({ pathname }: { pathname: string }) {
                 </section>
               );
             })}
-            <p className="mobile-sheet-foot">Research tools only. Nothing here places an order or changes broker settings.</p>
+            <p className="mobile-sheet-foot">Any order is placed by you in your broker; this app does not place orders.</p>
           </div>
         </div>
       )}

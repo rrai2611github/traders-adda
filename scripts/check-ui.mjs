@@ -22,6 +22,7 @@ const PAGES = [
   { path: "/tracker", name: "tracker", wait: 3500, expect: ["live strategy check"] },
   { path: "/backtest", name: "backtest", wait: 2500, expect: ["backtest"] },
   { path: "/radar", name: "radar", wait: 3000, expect: ["email track record"] },
+  { path: "/playbook", name: "workflow", wait: 2500, expect: ["how to trade with this app", "how the app fits together"] },
 ];
 
 mkdirSync(OUT, { recursive: true });
@@ -74,11 +75,12 @@ try {
       const bar = page.locator('nav[aria-label="Main tabs"]');
       const barShown = await bar.isVisible();
       const currentPath = new URL(page.url()).pathname;
-      const hasTab = ["/", "/positions", "/backtest", "/radar"].includes(currentPath);
+      const hasTab = ["/", "/positions", "/tracker", "/backtest", "/radar", "/performance", "/playbook", "/assistant", "/opencode", "/admin", "/scalp"].includes(currentPath);
       if (barShown !== (wname === "phone" && hasTab)) fail(where, wname === "phone" && hasTab ? "the bottom tab bar is missing" : "the bottom tab bar shows where it should be hidden");
       else if (barShown) {
-        const current = await bar.locator('a[aria-current="page"]').getAttribute("href");
-        if (current !== currentPath) fail(where, `the bottom tab bar marks "${current}" instead of "${currentPath}"`); else ok(where, "bottom tab bar shows the right tab");
+        const current = await bar.locator('a[aria-current="page"]').innerText();
+        const expected = currentPath === "/" ? "today" : currentPath === "/positions" || currentPath === "/tracker" ? "portfolio" : "research";
+        if (!current.toLowerCase().includes(expected)) fail(where, `the bottom tab bar marks "${current}" instead of "${expected}"`); else ok(where, "bottom tab bar shows the right destination");
       }
       if (problems.length) fail(where, [...new Set(problems)].slice(0, 4).join(" | "));
       await page.screenshot({ path: join(OUT, `${p.name}-${wname}.png`) });
@@ -113,17 +115,21 @@ try {
       if (!(await page.getByRole("button", { name: /Switch to (dark|light|auto) theme/ }).count())) fail(shellWhere, "the light/dark switch is missing on the combined positions page");
       else if (wname === "desktop") {
         const nav = page.locator('nav[aria-label="Primary navigation"]');
-        for (const label of ["Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers"]) {
-          if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from the always-visible menu`);
+        for (const label of ["Today", "Watchlist", "Portfolio", "Research"]) {
+          if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from primary navigation`);
         }
         const moreTools = nav.locator("details.sidenav-tools");
         if (!(await moreTools.count())) fail(shellWhere, "More tools disclosure is missing");
         else if (await moreTools.evaluate((element) => element.open)) fail(shellWhere, "More tools should remain collapsed by default");
+        await nav.locator('summary[aria-label="More tools"]').click();
+        for (const label of ["Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers", "Trading workflow"]) {
+          if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from More tools`);
+        }
         await page.getByRole("button", { name: "Scanner directory" }).first().click();
         await page.waitForURL(/\/#scanner-directory/, { timeout: 15_000 }).catch(() => {});
         await page.waitForTimeout(4000);
         const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
-        if (!text.includes("find a scanner")) fail(shellWhere, "the always-visible Scanner directory link did not open its page"); else ok(shellWhere, "important sidebar links are visible; Scanner directory opens");
+        if (!text.includes("find a scanner")) fail(shellWhere, "the More > Scanner directory link did not open its page"); else ok(shellWhere, "primary links and More tools are available; Scanner directory opens");
       } else if (await sideways()) fail(shellWhere, "the page scrolls sideways"); else ok(shellWhere, "switch present");
       if (problems.length) fail(shellWhere, [...new Set(problems)].slice(0, 4).join(" | "));
     }

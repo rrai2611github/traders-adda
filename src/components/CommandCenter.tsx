@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type ReactNode } from "react";
+import Link from "next/link";
 import type { FeedEvent, ScanRow, ScreenScan } from "@/hooks/useScreenScan";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { isFnO } from "@/lib/market/indexUniverses";
@@ -677,7 +678,7 @@ export function CommandCenter({
         </details>}
 
         {view === "directory" && <>
-          <section aria-label="Research tasks" className="grid gap-3 sm:grid-cols-3">
+          <section aria-label="Research tasks" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {([
               ["Watchlist", "Review the stocks you follow.", "watchlist"],
               ["Stock research", "Explore ideas, charts and technical checks.", "research"],
@@ -688,6 +689,10 @@ export function CommandCenter({
                 <span className="mt-1 block text-xs text-muted">{description}</span>
               </button>
             ))}
+            <Link href="/playbook" className="rounded-xl border border-border bg-surface p-4 text-left hover:border-emerald-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600">
+              <span className="block text-sm font-black text-foreground">Trading workflow</span>
+              <span className="mt-1 block text-xs text-muted">Follow a simple map through the app.</span>
+            </Link>
           </section>
           <details className="dashboard-details">
           <summary><span className="dashboard-detail-icon"><NavIcon name="triggers" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Find a scanner</span><span className="mt-1 block text-xs font-normal text-muted">Browse setup rules and open the right tool</span></span><NavIcon name="chevron-down" /></summary>

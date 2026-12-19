@@ -1,19 +1,16 @@
-export type WorkspaceKey = "today" | "portfolio" | "research" | "results" | "assistant";
+export type WorkspaceKey = "today" | "watchlist" | "portfolio" | "research";
 
 export const WORKSPACE_NAVIGATION = [
   { key: "today", label: "Today", href: "/", icon: "today" },
+  { key: "watchlist", label: "Watchlist", href: "/#watchlist", icon: "watchlist" },
   { key: "portfolio", label: "Portfolio", href: "/positions", icon: "journal" },
-  { key: "research", label: "Research", href: "/#scanner-directory", icon: "setups" },
-  { key: "results", label: "Results", href: "/performance", icon: "breadth" },
-  { key: "assistant", label: "Assistant", href: "/assistant", icon: "search" },
+  { key: "research", label: "Research", href: "/#scanner-directory", icon: "search" },
 ] as const;
 
 export function workspaceForLocation(pathname: string, hash = ""): WorkspaceKey {
-  if (pathname === "/positions" || pathname === "/tracker") return "portfolio";
-  if (pathname === "/performance" || pathname === "/backtest" || pathname === "/radar") return "results";
-  if (pathname === "/assistant") return "assistant";
-  if (pathname === "/playbook") return "research";
-  if (pathname.startsWith("/scalp")) return "research";
+  if (pathname === "/positions" || pathname === "/tracker" || (pathname === "/" && hash === "#journal")) return "portfolio";
+  if (pathname === "/" && hash === "#watchlist") return "watchlist";
+  if (pathname === "/backtest" || pathname === "/radar" || pathname === "/performance" || pathname === "/assistant" || pathname === "/playbook" || pathname === "/opencode" || pathname === "/admin" || pathname.startsWith("/scalp")) return "research";
   if (pathname === "/" && hash && !hash.startsWith("#metric-")) return "research";
   return "today";
 }

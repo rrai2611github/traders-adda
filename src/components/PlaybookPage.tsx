@@ -213,6 +213,43 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
               </ul>
             </div>
 
+            <Section title="How the app fits together" note="A navigation map, not a recommendation. You decide what to do; Traders Adda does not place orders.">
+              <figure aria-label="Trading workflow through the app">
+                <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)_auto_minmax(0,1.6fr)_auto_minmax(0,0.9fr)]">
+                  <article className="rounded-xl border border-border bg-surface p-4">
+                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">01 · Start</span>
+                    <h4 className="mt-1 font-bold text-foreground">Today</h4>
+                    <p className="mt-1 text-sm leading-5 text-muted">Get the latest market overview and see what may need your attention.</p>
+                    <Link href="/" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Today</Link>
+                  </article>
+                  <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
+                  <article className="rounded-xl border border-border bg-surface p-4">
+                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">02 · Explore</span>
+                    <h4 className="mt-1 font-bold text-foreground">Research</h4>
+                    <p className="mt-1 text-sm leading-5 text-muted">Browse research tools, compare candidates and open a stock for more detail.</p>
+                    <Link href="/#scanner-directory" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Research</Link>
+                  </article>
+                  <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
+                  <article className="rounded-xl border border-border bg-surface p-4">
+                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">03 · Choose</span>
+                    <h4 className="mt-1 font-bold text-foreground">Choose your next step</h4>
+                    <ul className="mt-2 space-y-2 text-sm leading-5">
+                      <li><Link href="/#watchlist" className="font-bold text-accent hover:underline">Watchlist</Link><span className="block text-xs text-muted">Keep a stock for later review.</span></li>
+                      <li><Link href="/#journal" className="font-bold text-accent hover:underline">Paper trades &amp; journal</Link><span className="block text-xs text-muted">Practise or keep notes.</span></li>
+                      <li><b className="text-foreground">Your broker, if you choose</b><span className="block text-xs text-muted">Any order is placed outside this app, by you.</span></li>
+                    </ul>
+                  </article>
+                  <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
+                  <article className="rounded-xl border border-border bg-surface p-4">
+                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">04 · Follow up</span>
+                    <h4 className="mt-1 font-bold text-foreground">Portfolio</h4>
+                    <p className="mt-1 text-sm leading-5 text-muted">Record positions you chose to enter and review your portfolio activity.</p>
+                    <Link href="/positions" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Portfolio</Link>
+                  </article>
+                </div>
+              </figure>
+            </Section>
+
             <Section title={displayScreenText(rules.name)} note="The app's tested rules, in their own words. These lines come straight from the live check.">
               <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">{rules.lines.map((line) => <li key={line}>{displayScreenText(line)}</li>)}</ol>
               <p className="mt-3 text-xs leading-5 text-slate-500"><b>{displayScreenName("Blue sky")}:</b> {GLOSSARY.blueSky.text} <b>{displayScreenName("Multi-year breakout")}:</b> {GLOSSARY.multiYear.text}</p>

@@ -96,10 +96,6 @@ export function PerformancePage() {
             description="See what is running, what it has earned on paper, and what needs fixing. This page never places orders."
             action={<button type="button" onClick={() => setRefresh((n) => n + 1)} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50">Refresh status</button>} />
         </WorkspaceFrame>
-        <nav aria-label="Results tools" className="flex flex-wrap gap-3 rounded-xl border border-border bg-surface p-3 text-sm font-bold">
-          <Link href="/backtest" className="rounded-lg px-3 py-2 text-emerald-700 hover:bg-emerald-50">Historical backtest</Link>
-          <Link href="/radar" className="rounded-lg px-3 py-2 text-emerald-700 hover:bg-emerald-50">Email track record</Link>
-        </nav>
         <details aria-label="Market price monitor" className="rounded-2xl border border-slate-200 bg-white p-4">
           <summary className="cursor-pointer text-sm font-bold text-slate-900">Market price monitor · feed diagnostics</summary>
           <div className="flex flex-wrap items-center justify-between gap-2">
