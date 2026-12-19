@@ -15,6 +15,7 @@ import { TrackerPage } from "./TrackerPage";
 import { EmailActivityPanel } from "./EmailActivityPanel";
 import { authClient } from "@/lib/auth-client";
 import { WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
+import { canonicalizeScreenText, displayScreenText } from "@/lib/screen/screenDisplayNames";
 
 const px = (v: number) => v.toLocaleString("en-IN", { maximumFractionDigits: 2 });
 const signedMoney = (v: number) => `${v >= 0 ? "+" : "−"}${money(Math.abs(v))}`;
@@ -171,7 +172,7 @@ function AddForm({ prefill, onDone, onError, isAdmin }: { prefill: Prefill | nul
         </fieldset>
         <fieldset className="space-y-3">
           <legend className="stat-label mb-2">3 · Notes (optional)</legend>
-          <label className={label}>Algo / screener<input className={field} value={source} maxLength={80} onChange={(e) => setSource(e.target.value)} placeholder="e.g. Blue sky, RSI Edge" /></label>
+          <label className={label}>Algo / screener<input className={field} value={displayScreenText(source)} maxLength={80} onChange={(e) => setSource(canonicalizeScreenText(e.target.value))} placeholder="e.g. TA Zenith, RSI Edge" /></label>
           <label className={label}>Note<input className={field} value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} placeholder="Why you bought" /></label>
           <p className="text-[11px] leading-5 text-muted">Leave the stop empty to use the rules&apos; {DEFAULT_STOP_PERCENT}% under your price{ruleDefault != null ? ` (₹${px(ruleDefault)})` : ""}.</p>
         </fieldset>
@@ -390,12 +391,12 @@ export function PositionsPage() {
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-1 text-[11px] text-slate-600">
                   <span className="font-bold text-slate-500">Algo / screener:</span>
-                  <span>{h.source ?? "Not recorded"}</span>
+                  <span>{displayScreenText(h.source ?? "Not recorded")}</span>
                   {editingSource === h.id ? null : <button type="button" onClick={() => { setEditingSource(h.id); setSourceDraft(h.source ?? ""); setSelling(null); setRemoving(null); }} className="ml-1 font-bold text-accent hover:underline">Edit</button>}
                 </div>
                 {editingSource === h.id && (
                   <form onSubmit={(event) => { event.preventDefault(); void saveSource(h.id); }} className="mt-2 flex flex-wrap items-end gap-2" aria-label={`Edit ${h.symbol} strategy or screener`}>
-                    <label className={`${label} min-w-[200px] flex-1`}>Algo / screener<input className={`${field} w-full`} value={sourceDraft} maxLength={80} onChange={(event) => setSourceDraft(event.target.value)} placeholder="e.g. Blue sky, RSI Edge" /></label>
+                    <label className={`${label} min-w-[200px] flex-1`}>Algo / screener<input className={`${field} w-full`} value={displayScreenText(sourceDraft)} maxLength={80} onChange={(event) => setSourceDraft(canonicalizeScreenText(event.target.value))} placeholder="e.g. TA Zenith, RSI Edge" /></label>
                     <button type="submit" disabled={sourceBusy} className="btn-gold h-9 rounded-lg px-3 text-[11px] font-extrabold">{sourceBusy ? "Saving…" : "Save source"}</button>
                     <button type="button" onClick={() => setEditingSource(null)} className="h-9 rounded-lg border border-slate-200 px-3 text-[11px] font-bold text-slate-600">Cancel</button>
                   </form>

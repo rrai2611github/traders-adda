@@ -21,6 +21,7 @@ applyTo: 'src/**/*.{ts,tsx},scripts/**/*.mjs'
 ## Product direction
 
 - **Stock Screener custom scans (19 Dec 2026):** `/#stock-screener` saves up to 20 account-level filter sets and refreshes their matches from the latest universe scan. Filters include optional price-above-50/200-DMA checks; missing trend values fail an enabled check. Custom matches are informational only and never alter tested Today's Picks or create trade alerts.
+- **Branded screen labels (19 Dec 2026):** user-facing labels map canonical `Blue sky` to `TA Zenith` and `Multi-year breakouts` to `TA Horizon` in `src/lib/screen/screenDisplayNames.ts`. Keep API names, filtering keys, backtest settings, and persisted trade sources canonical; only render branded names in the UI. Tests: `scripts/screen-display-names.test.mjs`.
 - **In-app research alerts (19 Dec 2026):** Watchlist alerts are private to the signed-in account and compare only complete, quality-checked, closed scans refreshed after the close. The Node background scheduler evaluates configured accounts even when no user has the app open; Admin tools expose its last session, results and retries. Scheduler health is persisted in `.cache/research-alert-scheduler.json`. Alerts can report watchlist 52-week closing highs and confirmed breakouts, Top 10 research-list changes, saved-screen entry/exit, and user-set closing-price threshold crossings. Deduplicate by account, session, rule and event; retain trigger history. These are informational only: no email, trading recommendation, order, or change to tested Today’s Picks or trading rules. Run `npm run db:account:migrate` to create the account alert tables; tests: `scripts/user-research-alerts.test.mjs` and `scripts/research-alert-scheduler-health.test.mjs`.
 - **Stock comparison (19 Dec 2026):** users can select up to four symbols from Stock Screener or Watchlist; the in-session selection carries between those views but is not persisted. Compare same-scan price, change, RS, moving averages, liquidity, market cap and setup/base facts, plus available company-health checks. Show missing scan/fundamental data explicitly, and do not create a composite score, recommendation, or change tested rules.
 
@@ -102,6 +103,7 @@ applyTo: 'src/**/*.{ts,tsx},scripts/**/*.mjs'
 
 ## RSI Edge source integrity
 
+- Show the Chartink name, provider links, and source-specific attribution only to administrators. Regular users retain scanner functionality but see neutral source wording; do not expose Chartink URLs or raw provider errors in their UI.
 - Chartink hides the clauses for the three RSI Edge scanners. Never claim to reproduce their hidden logic and never infer membership from locally guessed conditions.
 - Scanner membership must come from the public Chartink result response through `src/lib/screen/rsiEdgeChartink.ts` and `/api/market/rsi-edge`.
 - Local RSI, pivot, Buy, and Short calculations are supplemental columns only; they must never add or remove a stock from an RSI Edge result set.

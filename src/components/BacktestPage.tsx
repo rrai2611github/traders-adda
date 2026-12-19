@@ -9,6 +9,7 @@ import { Term } from "./Term";
 import { TradeCards } from "./TradeCards";
 import { authClient } from "@/lib/auth-client";
 import { MEMBER_BACKTEST_PRESETS } from "@/lib/backtest/memberPresets";
+import { displayScreenName, displayScreenText } from "@/lib/screen/screenDisplayNames";
 import { WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 
 type Job = { status: "running"; id: string; message: string } | { status: "failed"; id: string; error: string } | { status: "done"; id: string; result: BacktestResult };
@@ -346,7 +347,7 @@ export function BacktestPage() {
           body: JSON.stringify({ presetId: preset.id }),
         });
         const startPayload = await start.json() as Job & { error?: string };
-        if (!start.ok) throw new Error(startPayload.error ?? `Could not start ${preset.name}.`);
+        if (!start.ok) throw new Error(startPayload.error ?? `Could not start ${displayScreenText(preset.name)}.`);
         let currentJob = startPayload as Job;
         setPresetJob(preset.id, currentJob);
 
@@ -355,7 +356,7 @@ export function BacktestPage() {
           if (comparisonToken.current !== token) return;
           const pollResult = await fetch(`/api/member/backtest?id=${currentJob.id}`, { cache: "no-store" });
           const pollPayload = await pollResult.json() as Job & { error?: string };
-          if (!pollResult.ok) throw new Error(pollPayload.error ?? `Could not load ${preset.name}.`);
+          if (!pollResult.ok) throw new Error(pollPayload.error ?? `Could not load ${displayScreenText(preset.name)}.`);
           currentJob = pollPayload as Job;
           setPresetJob(preset.id, currentJob);
         }
@@ -394,8 +395,8 @@ export function BacktestPage() {
           {PRESETS.map((p, index) => (
             <button key={p.name} type="button" onClick={() => setForm({ ...RECOMMENDED, ...p.form })}
               className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 text-left transition hover:-translate-y-0.5 hover:shadow-md ${index === 0 ? "border-gold bg-gold/10 ring-1 ring-gold/40" : "border-border bg-surface hover:border-accent"}`}>
-              <span className="flex items-center gap-2 text-[12.5px] font-bold text-foreground">{p.name}{index === 0 && <span className="rounded-full bg-gold/20 px-1.5 py-0.5 text-[11px] font-bold text-accent">main plan</span>}</span>
-              <span className="text-[11.5px] leading-4 text-muted">{p.note}</span>
+              <span className="flex items-center gap-2 text-[12.5px] font-bold text-foreground">{displayScreenText(p.name)}{index === 0 && <span className="rounded-full bg-gold/20 px-1.5 py-0.5 text-[11px] font-bold text-accent">main plan</span>}</span>
+              <span className="text-[11.5px] leading-4 text-muted">{displayScreenText(p.note)}</span>
             </button>
           ))}
         </div>
@@ -409,7 +410,7 @@ export function BacktestPage() {
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           <Field label="Which stocks" hint="Screens test breakouts that passed that screen; Top 5 rule picks strong stocks daily.">
             <select className={inputCls} value={form.strategy} onChange={(e) => set("strategy", e.target.value as Form["strategy"])}>
-              {SCREENS.map((s) => <option key={s}>{s}</option>)}<option value="leaders">Top 5 rule (strong stocks)</option>
+              {SCREENS.map((s) => <option key={s} value={s}>{displayScreenName(s)}</option>)}<option value="leaders">Top 5 rule (strong stocks)</option>
             </select>
           </Field>
           {form.strategy === "leaders" && <>
@@ -450,7 +451,7 @@ export function BacktestPage() {
                 {SCREENS.filter((name) => name !== form.strategy).map((name) => (
                   <label key={name} className="flex items-center gap-1.5 text-[12px] font-semibold normal-case tracking-normal text-slate-700">
                     <input type="checkbox" checked={form.also.includes(name)} onChange={(e) => set("also", e.target.checked ? [...form.also, name] : form.also.filter((n) => n !== name))} />
-                    {name}
+                    {displayScreenName(name)}
                   </label>
                 ))}
               </div>
@@ -472,8 +473,8 @@ export function BacktestPage() {
             {MEMBER_BACKTEST_PRESETS.map((preset) => (
               <button key={preset.id} type="button" aria-pressed={memberPresetId === preset.id} onClick={() => setMemberPresetId(preset.id)}
                 className={`flex flex-col gap-1 rounded-xl border px-3.5 py-2.5 text-left transition hover:shadow-md ${memberPresetId === preset.id ? "border-gold bg-gold/10 ring-1 ring-gold/40" : "border-border bg-surface hover:border-accent"}`}>
-                <span className="text-[12.5px] font-bold text-foreground">{preset.name}</span>
-                <span className="text-[11.5px] leading-4 text-muted">{preset.description}</span>
+                <span className="text-[12.5px] font-bold text-foreground">{displayScreenText(preset.name)}</span>
+                <span className="text-[11.5px] leading-4 text-muted">{displayScreenText(preset.description)}</span>
               </button>
             ))}
           </div>

@@ -9,6 +9,7 @@ import type { ScreenName } from "@/lib/screen/criteria";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import { currentScanBuyingStatus } from "@/lib/screen/buyingStatus";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
+import { displayScreenName } from "@/lib/screen/screenDisplayNames";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
 import { EmptyState, LoadingState } from "./WorkspaceShell";
 
@@ -46,8 +47,8 @@ type BreakoutRow = {
 const SCREEN_OPTIONS: { label: string; value: BreakoutScreen }[] = [
   { label: "All screens", value: "" },
   { label: "VCP", value: "VCP" },
-  { label: "Blue sky", value: "Blue sky" },
-  { label: "Multi-year breakouts", value: "Multi-year breakouts" },
+  { label: displayScreenName("Blue sky"), value: "Blue sky" },
+  { label: displayScreenName("Multi-year breakouts"), value: "Multi-year breakouts" },
   { label: "IPO base", value: "IPO base" },
 ];
 
@@ -379,7 +380,7 @@ export function BreakoutsRecordSection({ scan }: { scan: ScreenScan | null }) {
                 {visibleMeasures.includes("mcap") && <Metric label="Market cap" value={row.marketCap == null ? "—" : `₹${Math.round(row.marketCap).toLocaleString("en-IN")}cr`} />}
               </div>
               <div className="mt-3 flex flex-wrap gap-1.5">
-                {row.tags.length ? row.tags.map((tag) => <span key={tag} className="rounded-md bg-[#e7f6ee] px-2 py-1 text-[11px] font-black text-[#16894f]">{tag}</span>) : <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-black text-slate-500">matches no screen</span>}
+                {row.tags.length ? row.tags.map((tag) => <span key={tag} className="rounded-md bg-[#e7f6ee] px-2 py-1 text-[11px] font-black text-[#16894f]">{displayScreenName(tag)}</span>) : <span className="rounded-md bg-slate-100 px-2 py-1 text-[11px] font-black text-slate-500">matches no screen</span>}
               </div>
               <button type="button" className="mt-3 w-full rounded-xl border border-border bg-slate-50 px-3 py-2 text-xs font-black text-foreground">{row.seed}</button>
             </article>
@@ -415,7 +416,7 @@ export function BreakoutsRecordSection({ scan }: { scan: ScreenScan | null }) {
                       ? <BuyingStatusBadge status={ratings.get(row.symbol)!} />
                       : <span className="text-xs text-muted">Rating unavailable</span>}
                   </td>
-                  <td className="px-3 py-3">{row.tags.length ? row.tags.join(" / ") : "matches no screen"}</td>
+                  <td className="px-3 py-3">{row.tags.length ? row.tags.map(displayScreenName).join(" / ") : "matches no screen"}</td>
                 </tr>
               ))}
             </tbody>

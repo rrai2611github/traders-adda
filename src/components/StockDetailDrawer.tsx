@@ -26,6 +26,8 @@ import { TimeframeAgreementBadge } from "./TimeframeAgreementBadge";
 import type { RsiEdgeSourcePayload } from "@/lib/screen/rsiEdgeSource";
 import { currentScanShortSellingStatus } from "@/lib/screen/shortSellingStatus";
 import { LIQUIDITY_FLOOR } from "@/lib/screen/metrics";
+import { displayScreenName } from "@/lib/screen/screenDisplayNames";
+import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
 import { basicStats, MIN_RATED_SESSIONS, unratedReason, type UnratedReason } from "@/lib/screen/unrated";
 import type { ReferenceRating } from "@/lib/screen/referenceRating";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
@@ -130,7 +132,7 @@ function UnratedNotice({ symbol, reason }: { symbol: string; reason: UnratedReas
                 : stats.lastClose < stats.listingOpen
                   ? "Trading below its listing open. "
                   : `${stats.fromHigh.toFixed(1)}% below its post-listing high. `}
-              Once rated, it becomes eligible for the IPO base and Blue sky setups. Reference only, not a buy signal.
+              Once rated, it becomes eligible for the IPO base and {displayScreenName("Blue sky")} setups. Reference only, not a buy signal.
             </p>
           </>
         ) : (
@@ -527,7 +529,7 @@ export function StockDetailDrawer({
                 </Card>
                 <div className="grid grid-cols-2 gap-4">
                   <Card title="Short checks" subtitle="Short ready only when every bearish check passes. Research only; borrow, margin and stop placement are not assessed.">{shortStatus && (<div className="space-y-3"><ShortSellingStatusBadge status={shortStatus} />{!fno && (<p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-amber-800">Not in F&amp;O: a cash short must be closed the same day, so this cannot be a swing short.</p>)}<CheckList checks={shortStatus.checks} /></div>)}</Card>
-                  <Card title="Scanner matches" subtitle={`${signals.length} signal${signals.length === 1 ? "" : "s"} • ${confluence.bull.length} of 5 families bullish`} action={<ConfluenceBadge confluence={confluence} compact />}>{signals.length ? (<ul className="space-y-1.5">{signals.map((item) => (<li key={`${item.family}-${item.label}`} className={`flex items-center justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-xs ${SIGNAL_TONES[item.tone]}`}><span className="min-w-0"><span className="block text-[10.5px] font-black uppercase tracking-[0.12em] opacity-60">{item.family}</span><span className="font-black">{item.label}</span></span>{item.detail && <span className="shrink-0 text-[11px] font-semibold capitalize opacity-80">{item.detail}</span>}</li>))}</ul>) : (<p className="rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">No scanner currently includes {symbol}.</p>)}{(!scanners || !rsiEdge) && (<p className="mt-2 text-[11px] text-slate-400">{!scanners ? "Trade Trigger results loading… " : ""}{!rsiEdge ? "RSI Edge results loading…" : ""}</p>)}</Card>
+                  <Card title="Scanner matches" subtitle={`${signals.length} signal${signals.length === 1 ? "" : "s"} • ${confluence.bull.length} of 5 families bullish`} action={<ConfluenceBadge confluence={confluence} compact />}>{signals.length ? (<ul className="space-y-1.5">{signals.map((item) => (<li key={`${item.family}-${item.label}`} className={`flex items-center justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-xs ${SIGNAL_TONES[item.tone]}`}><span className="min-w-0"><span className="block text-[10.5px] font-black uppercase tracking-[0.12em] opacity-60">{item.family}</span><span className="font-black">{item.label}</span></span>{item.detail && <span className="shrink-0 text-[11px] font-semibold capitalize opacity-80">{displayScannerSourceText(item.detail, isAdmin)}</span>}</li>))}</ul>) : (<p className="rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">No scanner currently includes {symbol}.</p>)}{(!scanners || !rsiEdge) && (<p className="mt-2 text-[11px] text-slate-400">{!scanners ? "Trade Trigger results loading… " : ""}{!rsiEdge ? "RSI Edge results loading…" : ""}</p>)}</Card>
                 </div>
                 {(row.baseWk != null || row.pivotPrice != null) && (<Card title="Base structure"><div className="grid grid-cols-5 gap-2"><Kpi label="Pivot" value={row.pivotPrice != null ? `INR ${formatPrice(row.pivotPrice)}` : "-"} /><Kpi label="From pivot" value={signed(row.ext)} tone={row.ext != null && row.ext > 10 ? "text-amber-700" : "text-slate-900"} /><Kpi label="Base length" value={row.baseWk != null ? `${row.baseWk} wk` : "-"} /><Kpi label="Base depth" value={row.baseDepth != null ? `${row.baseDepth.toFixed(1)}%` : "-"} /><Kpi label="Volume dry-up" value={row.dry != null ? `${row.dry.toFixed(2)}x` : "-"} /></div></Card>)}
               </>

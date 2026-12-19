@@ -26,6 +26,7 @@ import { movingAverageBreadth } from "@/lib/screen/breadth";
 import type { MorningBriefIdea } from "@/lib/screen/morningBrief";
 import { useGlobalCues } from "@/hooks/useGlobalCues";
 import type { RsiEdgeSourcePayload } from "@/lib/screen/rsiEdgeSource";
+import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
 import type { DirectoryTarget } from "@/lib/screen/scannerDirectory";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
 import { ConfluenceBadge } from "./ConfluenceBadge";
@@ -590,7 +591,7 @@ export function CommandCenter({
                             {confluence.signals.filter((signal) => signal.tone === direction).map((signal) => (
                               <span
                                 key={`${signal.family}-${signal.label}`}
-                                title={`${signal.family}${signal.detail ? ` · ${signal.detail}` : ""}`}
+                                title={`${signal.family}${signal.detail ? ` · ${displayScannerSourceText(signal.detail, isAdmin)}` : ""}`}
                                 className={`truncate rounded-md border px-1.5 py-0.5 text-[11px] font-bold ${direction === "bull" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-rose-200 bg-rose-50 text-rose-800"}`}
                               >
                                 {signal.label}
@@ -691,7 +692,7 @@ export function CommandCenter({
           <details className="dashboard-details">
           <summary><span className="dashboard-detail-icon"><NavIcon name="triggers" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Find a scanner</span><span className="mt-1 block text-xs font-normal text-muted">Browse setup rules and open the right tool</span></span><NavIcon name="chevron-down" /></summary>
           <div className="border-t border-border p-3 sm:p-4">
-            <ScannerDirectory scan={scan} scanners={scanners} rsiEdge={rsiEdge} onOpen={onNavigate} />
+            <ScannerDirectory scan={scan} scanners={scanners} rsiEdge={rsiEdge} onOpen={onNavigate} isAdmin={isAdmin} />
           </div>
           </details>
           <details className="dashboard-details">

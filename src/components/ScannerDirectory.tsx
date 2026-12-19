@@ -16,6 +16,8 @@ import {
   type DirectoryFamily,
   type DirectoryTarget,
 } from "@/lib/screen/scannerDirectory";
+import { displayScreenText } from "@/lib/screen/screenDisplayNames";
+import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
 
 /** Research tools that find stocks, followed by tools that time an entry. */
 const GROUPS: Array<{ title: string; note: string; families: DirectoryFamily[] }> = [
@@ -52,11 +54,13 @@ export function ScannerDirectory({
   scanners,
   rsiEdge,
   onOpen,
+  isAdmin,
 }: {
   scan: ScreenScan | null;
   scanners: ScannerPayload | null;
   rsiEdge: RsiEdgeSourcePayload | null;
   onOpen: (target: DirectoryTarget) => void;
+  isAdmin: boolean;
 }) {
   const counts = useMemo(() => directoryCounts(scan, scanners, rsiEdge), [rsiEdge, scan, scanners]);
   const previews = useMemo(
@@ -107,7 +111,7 @@ export function ScannerDirectory({
                         >
                           <span className={`absolute inset-y-0 left-0 w-1 ${direction.accent}`} aria-hidden />
                           <div className="flex items-start justify-between gap-2">
-                            <span className="text-sm font-black leading-5 text-slate-900">{entry.name}</span>
+                            <span className="text-sm font-black leading-5 text-slate-900">{displayScannerSourceText(displayScreenText(entry.name), isAdmin)}</span>
                             <span className="shrink-0 text-right">
                               <span className="block font-mono text-xl font-black leading-6 tabular-nums text-slate-900">{count?.count ?? "—"}</span>
                               <span className="block text-[10px] font-semibold text-slate-400">{count?.count == null ? "stocks" : count.count === 1 ? "stock" : "stocks"}</span>
@@ -117,10 +121,10 @@ export function ScannerDirectory({
                             <StyleTag horizon={entry.horizon} />
                             <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-black ${direction.chip}`}>{direction.label}</span>
                           </div>
-                          <p className="mt-2 flex-1 text-[11px] leading-4 text-slate-600">{entry.rule}</p>
+                          <p className="mt-2 flex-1 text-[11px] leading-4 text-slate-600">{displayScannerSourceText(displayScreenText(entry.rule), isAdmin)}</p>
                           <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
                             <span className="min-w-0">
-                              <span className="block truncate font-semibold text-slate-400">{count?.detail ?? (count?.count == null ? "Waiting for scan data…" : count.count === 0 ? "No matches today" : "Current scan results")}</span>
+                              <span className="block truncate font-semibold text-slate-400">{displayScannerSourceText(count?.detail ?? (count?.count == null ? "Waiting for scan data…" : count.count === 0 ? "No matches today" : "Current scan results"), isAdmin)}</span>
                               {preview?.asOf && <span className="mt-0.5 block text-[10px] text-slate-400">Data as of {preview.asOf}</span>}
                             </span>
                             <button

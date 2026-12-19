@@ -11,6 +11,7 @@ import { computePositionSize, DEFAULT_RISK_PERCENT } from "@/lib/screen/position
 import { SETUP_BREADTH_MIN } from "@/lib/screen/setupGate";
 import { TRADE_STATUS, TRADE_STATUS_ORDER } from "@/lib/screen/tradeStatus";
 import { authClient } from "@/lib/auth-client";
+import { displayScreenName, displayScreenText } from "@/lib/screen/screenDisplayNames";
 
 export interface PlaybookRules { name: string; lines: string[] }
 
@@ -31,8 +32,8 @@ const STEPS: Step[] = [
   },
   {
     title: "Find candidates",
-    where: [{ label: "Today → Top picks", href: "/" }, { label: "Core Setups", href: "/#setups" }, { label: "Stage 2 Bases", href: "/#stage-2-bases" }, { label: "Stock Screener", href: "/#stock-screener" }],
-    doThis: <>Start with <b>Top picks</b> on Today: it is the tested buy list (Blue sky and Multi-year breakouts). Use Core Setups to see the stocks behind it, Stage 2 Bases to see who broke out and who is close, and the Screener to filter on your own terms and save the scan to your account.</>,
+    where: [{ label: "Today → Traders Adda Picks", href: "/" }, { label: "Core Setups", href: "/#setups" }, { label: "Stage 2 Bases", href: "/#stage-2-bases" }, { label: "Stock Screener", href: "/#stock-screener" }],
+    doThis: <>Start with <b>Traders Adda Picks</b> on Today: it is the tested buy list ({displayScreenName("Blue sky")} and {displayScreenName("Multi-year breakouts")}). Use Core Setups to see the stocks behind it, Stage 2 Bases to see who broke out and who is close, and the Screener to filter on your own terms and save the scan to your account.</>,
     watch: <>A scanner match is only a candidate. It is never a recommendation on its own.</>,
   },
   {
@@ -206,15 +207,15 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
               <h3 className="font-bold">Read this first</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>This app analyses markets. It does not give investment advice, and you place every order yourself, in your own broker.</li>
-                <li><b>The strategy is a tested rule set, not a promise.</b> {GLOSSARY.backtest.text}</li>
+                <li><b>The rules are tested, not a promise.</b> {GLOSSARY.backtest.text}</li>
                 <li>Start on paper. Follow the rules with pretend money until you trust them, and size real trades small.</li>
                 <li>Losses are part of the plan: {GLOSSARY.winRate.text} {GLOSSARY.drawdown.text}</li>
               </ul>
             </div>
 
-            <Section title={rules.name} note="The strategy the app is built around, in its own words. These lines come straight from the rules the live strategy check follows.">
-              <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">{rules.lines.map((line) => <li key={line}>{line}</li>)}</ol>
-              <p className="mt-3 text-xs leading-5 text-slate-500"><b>Blue sky:</b> {GLOSSARY.blueSky.text} <b>Multi-year breakout:</b> {GLOSSARY.multiYear.text}</p>
+            <Section title={displayScreenText(rules.name)} note="The app's tested rules, in their own words. These lines come straight from the live check.">
+              <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">{rules.lines.map((line) => <li key={line}>{displayScreenText(line)}</li>)}</ol>
+              <p className="mt-3 text-xs leading-5 text-slate-500"><b>{displayScreenName("Blue sky")}:</b> {GLOSSARY.blueSky.text} <b>{displayScreenName("Multi-year breakout")}:</b> {GLOSSARY.multiYear.text}</p>
             </Section>
 
             <Section title="Your routine, step by step" note="Do this once a day, after the close or before the open. The scans use finished daily candles, so there is nothing to gain from watching them minute by minute.">
@@ -268,14 +269,14 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
                 {EVIDENCE.map(([name, text, level]) => (
                   <li key={name} className="flex gap-3 rounded-xl border border-slate-200 p-3 text-sm leading-6">
                     <span className={`mt-0.5 h-fit shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black uppercase ${level === "tested" ? "bg-emerald-100 text-emerald-800" : level === "thin" ? "bg-amber-100 text-amber-900" : "bg-slate-200 text-slate-700"}`}>{level === "tested" ? "Tested" : level === "thin" ? "Thin edge" : "Not proven"}</span>
-                    <span><b>{name}.</b> <span className="text-slate-600">{text}</span></span>
+                    <span><b>{displayScreenText(name)}.</b> <span className="text-slate-600">{displayScreenText(text)}</span></span>
                   </li>
                 ))}
               </ul>
             </Section>
 
             <Section title="Common mistakes">
-              <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">{MISTAKES.map((m) => <li key={m}>{m}</li>)}</ul>
+              <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">{MISTAKES.map((m) => <li key={m}>{displayScreenText(m)}</li>)}</ul>
             </Section>
 
             <div className="ui-note p-5 text-sm leading-6">

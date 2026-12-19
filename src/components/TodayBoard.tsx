@@ -21,6 +21,7 @@ import { setupStatus } from "@/lib/screen/setupGate";
 import { STAT_TITLES, statItems, type StatItem, type StatKey } from "@/lib/screen/statLists";
 import { buildTopPicks, PICK_RULES, type PickTag } from "@/lib/screen/topPicks";
 import { compareTop10Research, type Top10ResearchSnapshot } from "@/lib/screen/top10History";
+import { displayScreenName } from "@/lib/screen/screenDisplayNames";
 import { CompanyHealthTag } from "./FundamentalsPanel";
 import { LivePrice } from "./LivePrice";
 import { StockSymbolButton } from "./StockDetailContext";
@@ -297,14 +298,14 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
   const term = useMemo(() => pickTerm(), []);
   const gate = setupStatus(data?.breadth50 ?? null, nifty);
   return (
-    <section aria-label="Top picks" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
+    <section aria-label="Traders Adda Picks" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="text-[15px] font-black text-slate-900">Top picks</h3>
+          <h3 className="text-[15px] font-black text-slate-900">Traders Adda Picks</h3>
           <p className="text-[11px] text-slate-500">Strong stocks (RS {READY_RULES.minRs}+) in an uptrend. Just-broke-out stocks come first, then ones about to break out; greyed ones have run too far. Click one for its checklist and plan.</p>
         </div>
       </header>
-      {failed && <p role="alert" className="mb-3 text-xs text-rose-700">Top picks refresh failed. {data ? "Previously loaded results may be stale." : "The weekly ranking is unavailable."}</p>}
+      {failed && <p role="alert" className="mb-3 text-xs text-rose-700">Traders Adda Picks refresh failed. {data ? "Previously loaded results may be stale." : "The weekly ranking is unavailable."}</p>}
       {(data?.breadth50 != null || nifty) && (
         <p className={`mb-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-5 ${gate.allowed ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>
           <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${gate.allowed ? "bg-emerald-500" : "bg-rose-500"}`} aria-hidden />
@@ -394,7 +395,7 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
                     {p.sector && <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">{p.sector}</span>}
                     <CompanyHealthTag symbol={p.symbol} sector={p.sector} />
                     {p.buy != null && p.stop != null && (p.tag === "ready" || p.tag === "broke") && (
-                      <a href={`/positions?symbol=${encodeURIComponent(p.symbol)}&buy=${p.buy}&stop=${p.stop}&source=${encodeURIComponent("Blue sky / Multi-year breakouts")}`} className="ml-auto rounded bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-slate-700" title="Open My positions with this pick's symbol, buy price, stop and strategy filled in, once you have bought it">I bought it →</a>
+                      <a href={`/positions?symbol=${encodeURIComponent(p.symbol)}&buy=${p.buy}&stop=${p.stop}&source=${encodeURIComponent("Blue sky / Multi-year breakouts")}`} className="ml-auto rounded bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-slate-700" title="Open My positions with this pick's symbol, buy price, stop and source filled in, once you have bought it">I bought it →</a>
                     )}
                   </div>
                 </li>
@@ -404,7 +405,7 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
         </>
       )}
       <p className="mt-3 text-[11px] leading-4 text-slate-400">
-        The tested rule: buy a Blue sky or Multi-year breakout on the day it breaks out, only while at least 35% of stocks are above their 50-day average. Stop about {PICK_RULES.stopPercent}% below the buy price, with a smaller position so the money at risk stays the same; exit when the stock closes under its 50-day average. Hold at most 10 positions and add at most 3 a day. 10-year test: about 46% a year with a worst drop of about 21%, but only about 45% of trades win. The history only includes stocks listed today, so real results are likely lower. Stocks still under their level are the watchlist for tomorrow. Check results dates before buying. <b>First call</b> is the first Ready or Just broke out listing saved by the email track record, with its buy, stop and targets kept fixed while the stock stays on the list; the levels under &quot;If you buy today&quot; move every day. <b>Mid term</b> is how long these rules typically held a stock in the 10-year test (hover it for the numbers), not a time limit. Research output, not advice.
+        The tested rule: buy a {displayScreenName("Blue sky")} or {displayScreenName("Multi-year breakout")} on the day it breaks out, only while at least 35% of stocks are above their 50-day average. Stop about {PICK_RULES.stopPercent}% below the buy price, with a smaller position so the money at risk stays the same; exit when the stock closes under its 50-day average. Hold at most 10 positions and add at most 3 a day. 10-year test: about 46% a year with a worst drop of about 21%, but only about 45% of trades win. The history only includes stocks listed today, so real results are likely lower. Stocks still under their level are the watchlist for tomorrow. Check results dates before buying. <b>First call</b> is the first Ready or Just broke out listing saved by the email track record, with its buy, stop and targets kept fixed while the stock stays on the list; the levels under &quot;If you buy today&quot; move every day. <b>Mid term</b> is how long these rules typically held a stock in the 10-year test (hover it for the numbers), not a time limit. Research output, not advice.
       </p>
     </section>
   );
@@ -699,9 +700,9 @@ function TopRatedResearchSection({
     <section aria-labelledby="top-rated-research-title" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
         <div>
-          <h3 id="top-rated-research-title" className="text-sm font-black text-slate-900">Top 10 technical checklist ratings</h3>
+          <h3 id="top-rated-research-title" className="text-sm font-black text-slate-900">Top 10 Research</h3>
           <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">
-            Highest share of existing scanner checks passed; Relative Strength breaks ties. A research comparison, not profit odds or a buy recommendation. This older scanner checklist is separate from tested Today&apos;s Picks.
+            Ranked by share of existing scanner checks passed; Relative Strength breaks ties. For research and comparison only—not a buy signal.
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-semibold text-slate-600">

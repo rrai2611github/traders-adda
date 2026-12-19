@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import type { RsiEdgeSourcePayload, RsiEdgeSourceRow, RsiEdgeScanKey } from "@/lib/screen/rsiEdgeSource";
 import { RSI_EDGE_SCAN_KEYS, RSI_EDGE_SOURCES } from "@/lib/screen/rsiEdgeSource";
+import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
 import { currentScanBuyingStatus } from "@/lib/screen/buyingStatus";
 import { currentScanShortSellingStatus } from "@/lib/screen/shortSellingStatus";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
@@ -27,6 +28,7 @@ export function RsiEdgeScannerSection({
   sourceLoading,
   active,
   onTabChange,
+  isAdmin,
 }: {
   scan: ScreenScan | null;
   source: RsiEdgeSourcePayload | null;
@@ -34,6 +36,7 @@ export function RsiEdgeScannerSection({
   sourceLoading: boolean;
   active: RsiEdgeScanKey;
   onTabChange: (key: RsiEdgeScanKey) => void;
+  isAdmin: boolean;
 }) {
   const [query, setQuery] = useState("");
   const breadth = useMemo(() => movingAverageBreadth(scan?.marketRows ?? scan?.rows ?? [], "vs50").percent, [scan]);
@@ -54,12 +57,14 @@ export function RsiEdgeScannerSection({
     <WorkspaceFrame id="rsi-edge">
       <WorkspaceHero
         eyebrow="RSI Edge · exact public results"
-        title="Chartink RSI Edge Scanners"
-        description="Scanner membership comes directly from the three public Chartink result sets shared by @RSIEdge. Chartink keeps the clauses hidden, so local indicators are shown only as supporting analysis and never decide membership."
+        title={isAdmin ? "Chartink RSI Edge Scanners" : "RSI Edge Scanners"}
+        description={isAdmin
+          ? "Scanner membership comes directly from the three public Chartink result sets shared by @RSIEdge. Chartink keeps the clauses hidden, so local indicators are shown only as supporting analysis and never decide membership."
+          : "Public RSI Edge scanner results. The source keeps its clauses hidden, so local indicators are supporting analysis only and never decide membership."}
         icon="rsi"
-        action={<a href="https://x.com/RSIEdge/status/2104464920284954938" target="_blank" rel="noreferrer" className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700">
+        action={isAdmin ? <a href="https://x.com/RSIEdge/status/2104464920284954938" target="_blank" rel="noreferrer" className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-black text-slate-700 shadow-sm transition hover:border-emerald-300 hover:text-emerald-700">
           View source post ↗
-        </a>}
+        </a> : undefined}
       />
 
       <div className="grid grid-cols-3 border-b border-border bg-slate-50">
@@ -82,7 +87,7 @@ export function RsiEdgeScannerSection({
               <span className="min-w-0">
                 <span className="block font-black text-slate-900">{definition.label}</span>
                 <span className="block text-xs text-slate-500">
-                  {failed ? "Source unavailable" : count == null ? "Loading source…" : `${count} Chartink match${count === 1 ? "" : "es"}`}
+                  {failed ? "Source unavailable" : count == null ? "Loading source…" : `${count} ${isAdmin ? "Chartink" : "source"} match${count === 1 ? "" : "es"}`}
                 </span>
               </span>
             </button>
@@ -94,20 +99,20 @@ export function RsiEdgeScannerSection({
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h3 className="text-lg font-black text-slate-900">{RSI_EDGE_SOURCES[active].label}</h3>
-            <p className="mt-1 text-sm text-muted">{RSI_EDGE_SOURCES[active].description}</p>
+            <p className="mt-1 text-sm text-muted">{displayScannerSourceText(RSI_EDGE_SOURCES[active].description, isAdmin)}</p>
           </div>
-          <a
+          {isAdmin && <a
             href={`https://chartink.com/screener/${RSI_EDGE_SOURCES[active].slug}`}
             target="_blank"
             rel="noreferrer"
             className="text-xs font-black text-amber-700 underline"
           >
             Verify on Chartink ↗
-          </a>
+          </a>}
         </div>
         <div className="mt-3 flex flex-wrap gap-2 text-[11px] font-bold">
           <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700">Exact source membership</span>
-          <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-700">Chartink delayed market data</span>
+          <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-700">{isAdmin ? "Chartink delayed market data" : "Delayed source market data"}</span>
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-600">Hidden clauses — no guessed near matches</span>
         </div>
       </div>
@@ -128,18 +133,18 @@ export function RsiEdgeScannerSection({
 
       {sourceError && (
         <p className="border-b border-rose-200 bg-rose-50 px-5 py-3 text-sm font-semibold text-rose-700">
-          Refresh failed. Displayed results are stale as of {source ? new Date(source.updatedAt).toLocaleTimeString("en-IN") : "the last successful update"}. {sourceError}
+          Refresh failed. Displayed results are stale as of {source ? new Date(source.updatedAt).toLocaleTimeString("en-IN") : "the last successful update"}. {isAdmin ? sourceError : "The source could not be refreshed."}
         </p>
       )}
       {scannerError && (
         <p className="border-b border-amber-200 bg-amber-50 px-5 py-3 text-sm font-semibold text-amber-800">
-          This scanner could not be refreshed; the other RSI Edge tabs remain available. {scannerError}
+          This scanner could not be refreshed; the other RSI Edge tabs remain available. {isAdmin ? scannerError : "This source is temporarily unavailable."}
         </p>
       )}
       {!source && sourceLoading ? (
-        <LoadingState message="Loading the current Chartink scanner results…" />
+        <LoadingState message={isAdmin ? "Loading the current Chartink scanner results…" : "Loading current scanner results…"} />
       ) : !source ? (
-        <EmptyState tone="error" title="Chartink unavailable">Current Chartink scanner results are unavailable.</EmptyState>
+        <EmptyState tone="error" title={isAdmin ? "Chartink unavailable" : "Source unavailable"}>{isAdmin ? "Current Chartink scanner results are unavailable." : "Current scanner results are unavailable."}</EmptyState>
       ) : scannerError ? (
         <EmptyState>No unverified or partial membership is shown for this scanner.</EmptyState>
       ) : rows.length === 0 ? (
@@ -153,8 +158,8 @@ export function RsiEdgeScannerSection({
               <tr className="bg-[#f7f9fa] text-[11px] uppercase tracking-[0.08em] text-slate-400 shadow-[0_1px_0_#e2e8f0]">
                 <th className="sticky left-0 z-30 bg-[#f7f9fa] px-3 py-3 text-center">#</th>
                 <th className="sticky left-[56px] z-30 bg-[#f7f9fa] px-3 py-3 text-left">Instrument</th>
-                <th className="px-3 py-3 text-right">Chartink price / day</th>
-                <th className="px-3 py-3 text-right">Chartink volume</th>
+                <th className="px-3 py-3 text-right">{isAdmin ? "Chartink price / day" : "Source price / day"}</th>
+                <th className="px-3 py-3 text-right">{isAdmin ? "Chartink volume" : "Source volume"}</th>
                 <th className="px-3 py-3 text-right">Our RSI daily</th>
                 <th className="px-3 py-3 text-right">Our RSI weekly</th>
                 <th className="px-3 py-3 text-right">Our pivot position</th>

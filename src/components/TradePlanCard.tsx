@@ -11,6 +11,7 @@ import { useResultsDates } from "@/hooks/useResultsDates";
 import { daysUntil } from "@/lib/market/boardMeetings";
 import { checkOrder, verdictLine } from "@/lib/risk/riskGate";
 import { setupStatus } from "@/lib/screen/setupGate";
+import { displayScreenText } from "@/lib/screen/screenDisplayNames";
 
 interface PlanResponse {
   symbol: string;
@@ -219,7 +220,7 @@ export function TradePlanCard({ symbol, onPlanChange }: {
       </a>
 
       <p className="mt-2 text-[11px] leading-4 text-slate-400">
-        10-year backtest (2016–2026): buying Blue sky and Multi-year breakouts with a 12% stop and the exit under the 50-day average made about 46% a year with a worst drop of about 21%, but only about 45% of trades win. The history only includes stocks listed today, so real results are likely lower. Fixed targets did worse than holding with the exit. Research output, not advice.
+        {displayScreenText("10-year backtest (2016–2026): buying Blue sky and Multi-year breakouts with a 12% stop and the exit under the 50-day average made about 46% a year with a worst drop of about 21%, but only about 45% of trades win. The history only includes stocks listed today, so real results are likely lower. Fixed targets did worse than holding with the exit. Research output, not advice.")}
       </p>
     </section>
   );

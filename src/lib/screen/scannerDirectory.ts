@@ -56,7 +56,7 @@ const rsiEdge = (key: RsiEdgeScanKey, horizon: BuyHorizon, direction: DirectoryD
   name: RSI_EDGE_SOURCES[key].label,
   horizon,
   direction,
-  rule: "Membership copied verbatim from RSI Edge's public Chartink scan; its clause is hidden, so no rule is guessed.",
+  rule: "Membership comes from RSI Edge's published scan results; its clause is hidden, so no rule is guessed.",
   target: `rsi-edge-${key}`,
   source: { kind: "rsi-edge", key },
 });

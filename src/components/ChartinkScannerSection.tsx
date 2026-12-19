@@ -17,6 +17,7 @@ import { TRADE_STATUS } from "@/lib/screen/tradeStatus";
 import { TRADE_STATUS_STYLE } from "./TradeStatusBadge";
 import backtest from "@/lib/screen/scannerBacktest.json";
 import { formatPercent, toneClass } from "@/lib/format";
+import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
 import { staleLabel, useLiveQuotes } from "@/hooks/useLiveQuotes";
 import { useHeaderSort } from "@/hooks/useHeaderSort";
 import type { AlertTable } from "@/lib/alerts/scannerAlert";
@@ -247,10 +248,10 @@ export function ChartinkScannerSection({
   return (
     <WorkspaceFrame id="scanners">
       <WorkspaceHero
-        eyebrow={def.chartinkSlug ? "Trade trigger · published Chartink rules" : active === "arbm" ? "Trade trigger · GainzAlgo indicator port" : "Trade trigger · Scanner Pro-style scan"}
+        eyebrow={displayScannerSourceText(def.chartinkSlug ? "Trade trigger · published Chartink rules" : active === "arbm" ? "Trade trigger · GainzAlgo indicator port" : "Trade trigger · Scanner Pro-style scan", isAdmin)}
         icon="triggers"
-        title={def.title}
-        description={def.blurb}
+        title={displayScannerSourceText(def.title, isAdmin)}
+        description={displayScannerSourceText(def.blurb, isAdmin)}
         action={<div className="flex flex-col items-end gap-1.5">
           <div className="flex rounded-lg border border-border bg-[#f5f8fd] p-1" aria-label="Scanner candle mode">
             {([
@@ -297,14 +298,14 @@ export function ChartinkScannerSection({
             <StyleTag horizon="short" />
           </div>
           <ul className="mt-1 list-disc space-y-0.5 pl-4 text-foreground">
-            {def.rules.map((rule) => <li key={rule}>{rule}</li>)}
+            {def.rules.map((rule) => <li key={rule}>{displayScannerSourceText(rule, isAdmin)}</li>)}
           </ul>
-          {def.notes.map((note) => <p key={note} className="mt-1.5 font-semibold text-amber-700">{note}</p>)}
+          {def.notes.map((note) => <p key={note} className="mt-1.5 font-semibold text-amber-700">{displayScannerSourceText(note, isAdmin)}</p>)}
         </div>
         <details className="rounded-xl border border-border bg-white p-3 text-xs leading-5 lg:self-start">
-          <summary className="cursor-pointer font-black text-[#1f5fbf]">{def.chartinkSlug ? "Chartink clause" : "Formula"}</summary>
-          <code className="mt-2 block whitespace-pre-wrap break-words font-mono text-[11px] text-foreground">{def.clause}</code>
-          {def.chartinkSlug ? (
+          <summary className="cursor-pointer font-black text-[#1f5fbf]">{isAdmin && def.chartinkSlug ? "Chartink clause" : def.chartinkSlug ? "Scanner conditions" : "Formula"}</summary>
+          <code className="mt-2 block whitespace-pre-wrap break-words font-mono text-[11px] text-foreground">{displayScannerSourceText(def.clause, isAdmin)}</code>
+          {def.chartinkSlug && isAdmin ? (
             <a
               href={`https://chartink.com/screener/${def.chartinkSlug}`}
               target="_blank"
@@ -313,8 +314,10 @@ export function ChartinkScannerSection({
             >
               Open on Chartink ↗
             </a>
+          ) : def.chartinkSlug ? (
+            <p className="mt-2 text-muted">These conditions are re-implemented in this app and run on our daily market data.</p>
           ) : (
-            <p className="mt-2 text-muted">Written in Chartink-like notation for reading; it runs in this app, not on Chartink.</p>
+            <p className="mt-2 text-muted">This formula is evaluated in the app on our daily market data.</p>
           )}
         </details>
       </div>
@@ -454,7 +457,9 @@ export function ChartinkScannerSection({
       )}
       <p className="mt-3 text-xs leading-5 text-muted">
         {def.chartinkSlug
-          ? "Screener conditions re-implemented from Chartink's published clauses on our Yahoo daily data, so counts can differ slightly from Chartink."
+          ? isAdmin
+            ? "Screener conditions re-implemented from Chartink's published clauses on our Yahoo daily data, so counts can differ slightly from Chartink."
+            : "Screener conditions are re-implemented from published rules on our Yahoo daily data, so counts can differ slightly from the original source."
           : "Scan idea from Scanner Pro's public catalogue; the exact formula is ours and runs on our Yahoo daily data."}{" "}
         A screener hit is a starting point for chart study, not a buy call.
       </p>

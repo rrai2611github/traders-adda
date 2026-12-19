@@ -19,6 +19,7 @@ import {
   type ScannerMode,
 } from "@/lib/screen/chartinkScans";
 import type { RsiEdgeScanKey } from "@/lib/screen/rsiEdgeSource";
+import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
 import { MarketStatusBar } from "./MarketStatusBar";
 import { EDGE_TAG, scannerEdge, scannerEdgeSentence, sortByEdge } from "@/lib/screen/scannerEdge";
 import { FyersBanner } from "./FyersBanner";
@@ -33,6 +34,7 @@ import { useWatchlist } from "@/hooks/useWatchlist";
 import { useUniverse } from "@/hooks/useUniverse";
 import { universePredicate, universeSize } from "@/lib/market/indexUniverses";
 import { filterRsiEdge, filterScan, filterScanners, UNIVERSE_OPTIONS, type UniverseKey } from "@/lib/screen/universeFilter";
+import { displayScreenText } from "@/lib/screen/screenDisplayNames";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import { toneClass } from "@/lib/format";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
@@ -626,8 +628,8 @@ export function Dashboard() {
                       ["Market breadth", "Participation and regime", "market", "▥"],
                       ["Stock research", "Ideas, confluence and session changes", "research", "≋"],
                       ["Scanner directory", "Browse all visible tools", "directory", "⌖"],
-                      ["Today's Picks", "Market gate and the top Buy ready stocks", "picks", "✓"],
-                      ["Core Setups", "VCP, Blue sky and base breakouts", "screens", "〽"],
+                      ["Traders Adda Picks", "Market gate and the top Buy ready stocks", "picks", "✓"],
+                      ["Core Setups", displayScreenText("VCP, Blue sky and Multi-year base breakouts"), "screens", "〽"],
                       ["Monthly Setups", "Completed-month breakouts and compression", "monthly", "↗"],
                       ["Bottomed Out", "Fallen stocks with a higher low", "bottomed", "▼"],
                       ["Trade Triggers", "Selective entry and reversal scans", "scanners", "⌖"],
@@ -726,7 +728,7 @@ export function Dashboard() {
                 <optgroup key={group.label} label={group.label}>
                   {sortByEdge(group.keys).map((key) => {
                     const edge = scannerEdge(key);
-                    return <option key={key} value={key}>{SCANNERS[key].menuLabel}{universeScanners ? ` (${universeScanners.results[key].filter((row) => row.passesFloor).length})` : ""}{edge ? ` · ${EDGE_TAG[edge.level]}` : ""}</option>;
+                    return <option key={key} value={key}>{displayScannerSourceText(SCANNERS[key].menuLabel, isAdmin)}{universeScanners ? ` (${universeScanners.results[key].filter((row) => row.passesFloor).length})` : ""}{edge ? ` · ${EDGE_TAG[edge.level]}` : ""}</option>;
                   })}
                 </optgroup>
               ))}
@@ -760,6 +762,7 @@ export function Dashboard() {
           sourceLoading={rsiEdge.loading}
           active={rsiEdgeTab}
           onTabChange={setRsiEdgeTab}
+          isAdmin={isAdmin}
         />
       ) : signalsView ? (
         <WorkspaceFrame id="signals" className="scroll-mt-28">

@@ -20,6 +20,7 @@ import { StockSymbolButton } from "./StockDetailContext";
 import { EmptyState } from "./WorkspaceShell";
 import { StyleTag } from "./ScannerDirectory";
 import { SCANNER_DIRECTORY } from "@/lib/screen/scannerDirectory";
+import { displayScreenName, displayScreenText } from "@/lib/screen/screenDisplayNames";
 import type { BuyHorizon } from "@/lib/screen/horizonSignal";
 import {
   BREAKOUT_STATES,
@@ -1125,7 +1126,7 @@ export function LivePatternSection({
             >
               <span className="inline-flex items-center gap-2">
                 <span className="text-[#178d52]" aria-hidden>{selectedSetup.icon}</span>
-                <span>{selectedSetup.label}</span>
+                <span>{displayScreenName(selectedSetup.label)}</span>
               </span>
               <span className="text-xs text-slate-400" aria-hidden>▾</span>
             </button>
@@ -1160,7 +1161,7 @@ export function LivePatternSection({
                           {setup.icon}
                         </span>
                         <span>
-                          <span className="block">{setup.label}</span>
+                          <span className="block">{displayScreenName(setup.label)}</span>
                           <span className="mt-0.5 block text-[10.5px] font-bold uppercase tracking-wide text-slate-400">{setup.category}</span>
                         </span>
                       </span>
@@ -1207,7 +1208,7 @@ export function LivePatternSection({
               </div>
             )}
           </div>
-          <a href="/backtest" title="Ten-year backtest of buying this screen's breakouts on their own, 1% risk a trade: 8% stop, exit on a close under the 50-day average, only while 50%+ of stocks are above their 50-day average, costs included. Trading Blue sky and Multi-year together with 2% risk and a 35% breadth gate made about 46% a year. Today's stock list, so delisted stocks are missing." className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:border-emerald-500 hover:text-emerald-700">
+          <a href="/backtest" title={displayScreenText("Ten-year backtest of buying this screen's breakouts on their own, 1% risk a trade: 8% stop, exit on a close under the 50-day average, only while 50%+ of stocks are above their 50-day average, costs included. Trading Blue sky and Multi-year together with 2% risk and a 35% breadth gate made about 46% a year. Today's stock list, so delisted stocks are missing.")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:border-emerald-500 hover:text-emerald-700">
             10-yr test: {SETUP_EVIDENCE[setupFilter]}
           </a>
           <button
@@ -1374,7 +1375,7 @@ export function LivePatternSection({
             <div className="mt-3 space-y-2">
               {screenFeed.length === 0 ? (
                 <p className="text-sm text-muted">
-                  {scan ? `Nothing changed for ${selectedSetup.label} names on the last session.` : "Waiting for the market scan."}
+                  {scan ? `Nothing changed for ${displayScreenName(selectedSetup.label)} names on the last session.` : "Waiting for the market scan."}
                 </p>
               ) : (showFullFeed ? screenFeed : screenFeed.slice(0, 3)).map((event) => (
                 <p key={`${event.type}-${event.symbol}-${event.breakoutTimestamp ?? ""}`} className="rounded-xl border border-border bg-white p-3 text-sm leading-6">
@@ -1652,7 +1653,7 @@ export function LivePatternSection({
         <p className="max-w-3xl text-sm leading-6 text-muted">{activePattern.description}</p>
         <div className="flex flex-wrap gap-2 text-xs font-semibold text-slate-500">
           <span className="rounded-full bg-[#e7f5ee] px-2.5 py-1 text-[#136b40]">
-            {selectedSetup.label}: {selectedSetup.description}
+            {displayScreenName(selectedSetup.label)}: {selectedSetup.description}
           </span>
           <StyleTag horizon={SETUP_HORIZON[setupFilter]} />
           {SOURCE_SCREEN_CRITERIA[setupFilter].map((criterion) => (
@@ -1916,7 +1917,7 @@ export function LivePatternSection({
                   <div className="flex flex-wrap gap-1.5 px-4 pb-3">
                     {(stock.tags ?? []).map((tag) => (
                       <span key={tag} className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-bold text-slate-400">
-                        {tag}
+                        {displayScreenName(tag)}
                       </span>
                     ))}
                     {flags.map((flag) => (
@@ -2074,7 +2075,7 @@ export function LivePatternSection({
                               key={tag}
                               className="rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-bold leading-none text-slate-400"
                             >
-                              {tag}
+                              {displayScreenName(tag)}
                             </span>
                           ))}
                           {active !== "played-out" && <RiskFlagChips flags={stock.riskFlags} />}
