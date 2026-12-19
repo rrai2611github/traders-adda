@@ -1,6 +1,7 @@
 import { UserManager } from "@/components/admin/UserManager";
 import { AdminAuditLog } from "@/components/admin/AdminAuditLog";
 import { ServiceHealth } from "@/components/admin/ServiceHealth";
+import { ResearchAlertSchedulerHealth } from "@/components/admin/ResearchAlertSchedulerHealth";
 import { VisitorCount } from "@/components/admin/VisitorCount";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 import Link from "next/link";
@@ -30,6 +31,7 @@ export default function AdminPage() {
         </div>
         <VisitorCount />
         <ServiceHealth />
+        <ResearchAlertSchedulerHealth />
         <UserManager />
         <AdminAuditLog />
       </div>

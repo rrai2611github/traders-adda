@@ -3,6 +3,17 @@ import { getIndexContext } from "./indexContext";
 import { shouldUpdateIndexOutlookJournal } from "./indexOutlookJournal";
 import { getActiveSession } from "./marketHours";
 import { createScheduledResearchAlertRequest } from "./scheduledAlertRequest";
+import { updateResearchAlertSchedulerHealth } from "./researchAlertSchedulerHealth";
+
+async function recordResearchAlertSchedulerHealth(
+  update: Parameters<typeof updateResearchAlertSchedulerHealth>[0],
+): Promise<void> {
+  try {
+    await updateResearchAlertSchedulerHealth(update);
+  } catch (error) {
+    console.error("[research-alerts] scheduler health persistence failed:", error);
+  }
+}
 
 /** Keep the shared snapshot fresh without requiring an open browser. */
 export function startMarketAutoRefresh() {
@@ -32,29 +43,79 @@ export function startMarketAutoRefresh() {
           && evaluatedAlertSnapshotKey !== snapshotKey
           && (retryAlertSnapshotKey !== snapshotKey || Date.now() >= retryAlertsAt)
         ) {
+          const attemptAt = new Date().toISOString();
+          await recordResearchAlertSchedulerHealth({
+            status: "running",
+            sessionDateKey: activeSession.dateKey,
+            snapshotCompletedAt: new Date(snapshot.completedAt).toISOString(),
+            lastAttemptAt: attemptAt,
+            lastFinishedAt: null,
+            configuredAccounts: null,
+            evaluatedAccounts: null,
+            failedAccounts: null,
+            retryAt: null,
+            message: "Evaluating configured accounts from the completed scan.",
+          });
           try {
             const { GET } = await import("../../app/api/market/screen/route");
             const response = await GET(createScheduledResearchAlertRequest());
             if (!response.ok) throw new Error(`Scheduled market scan failed (${response.status}).`);
             const body = await response.json() as {
               scheduledResearchAlertEvaluation?: {
+                sessionDateKey: string;
+                configuredAccounts: number;
+                evaluatedAccounts: number;
+                failedAccounts: number;
                 retryable: boolean;
                 skippedReason: string | null;
-                failedAccounts: number;
               };
             };
             const result = body.scheduledResearchAlertEvaluation;
-            if (!result || typeof result.retryable !== "boolean") {
+            if (
+              !result
+              || typeof result.retryable !== "boolean"
+              || typeof result.sessionDateKey !== "string"
+              || !Number.isInteger(result.configuredAccounts)
+              || !Number.isInteger(result.evaluatedAccounts)
+              || !Number.isInteger(result.failedAccounts)
+              || (result.skippedReason !== null && typeof result.skippedReason !== "string")
+            ) {
               throw new Error("Scheduled market scan returned no research-alert evaluation status.");
             }
+            const finishedAt = new Date().toISOString();
             if (result.retryable) {
               retryAlertSnapshotKey = snapshotKey;
               retryAlertsAt = Date.now() + 5 * 60_000;
+              await recordResearchAlertSchedulerHealth({
+                status: "retrying",
+                sessionDateKey: result.sessionDateKey,
+                lastFinishedAt: finishedAt,
+                configuredAccounts: result.configuredAccounts,
+                evaluatedAccounts: result.evaluatedAccounts,
+                failedAccounts: result.failedAccounts,
+                retryAt: new Date(retryAlertsAt).toISOString(),
+                message: result.skippedReason ?? "One or more accounts need a retry.",
+              });
               console.error("[research-alerts] scheduled evaluation will retry:", result);
             } else {
               evaluatedAlertSnapshotKey = snapshotKey;
               retryAlertSnapshotKey = null;
               retryAlertsAt = 0;
+              const status = result.skippedReason ? "skipped" : "completed";
+              await recordResearchAlertSchedulerHealth({
+                status,
+                sessionDateKey: result.sessionDateKey,
+                lastFinishedAt: finishedAt,
+                configuredAccounts: result.configuredAccounts,
+                evaluatedAccounts: result.evaluatedAccounts,
+                failedAccounts: result.failedAccounts,
+                retryAt: null,
+                message: result.skippedReason ?? `Evaluated ${result.evaluatedAccounts} of ${result.configuredAccounts} configured accounts.`,
+                ...(status === "completed" ? {
+                  lastSuccessfulAt: finishedAt,
+                  lastSuccessfulSessionDateKey: result.sessionDateKey,
+                } : {}),
+              });
               if (result.skippedReason) {
                 console.warn("[research-alerts] scheduled evaluation skipped:", result.skippedReason);
               }
@@ -62,6 +123,13 @@ export function startMarketAutoRefresh() {
           } catch (error) {
             retryAlertSnapshotKey = snapshotKey;
             retryAlertsAt = Date.now() + 5 * 60_000;
+            await recordResearchAlertSchedulerHealth({
+              status: "retrying",
+              lastFinishedAt: new Date().toISOString(),
+              failedAccounts: null,
+              retryAt: new Date(retryAlertsAt).toISOString(),
+              message: "Evaluation failed; a retry is scheduled.",
+            });
             console.error("[research-alerts] scheduled evaluation failed:", error);
           }
         }
