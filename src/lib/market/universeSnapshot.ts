@@ -24,6 +24,7 @@ const RETRY_AFTER_FAILURE_MS = 30_000;
 const HISTORY_CONCURRENCY = 12;
 const QUOTE_CHUNK = 100;
 const CACHE_DIR = join(process.cwd(), ".cache", "daily-candles");
+const PRESEEDED_CACHE_DIR = join(process.cwd(), ".cache", "history10y");
 
 /**
  * One complete pass over the equity universe. Every scan payload is computed
@@ -133,7 +134,27 @@ async function readCachedHistory(providerId: string, symbol: string): Promise<Hi
       candles: raw.c.map(([t, open, high, low, close, volume]) => ({ t, open, high, low, close, volume })),
     };
   } catch {
-    return null;
+    try {
+      const preseeded = JSON.parse(await readFile(join(PRESEEDED_CACHE_DIR, `${encodeURIComponent(symbol)}.json`), "utf8")) as {
+        fetchedAt: number;
+        c: Array<[number, number, number, number, number, number]>;
+      };
+      const entry = {
+        fetchedAt: preseeded.fetchedAt,
+        candles: preseeded.c.slice(-HISTORY_SESSIONS).map(([t, open, high, low, close, volume]) => ({
+          t,
+          open,
+          high,
+          low,
+          close,
+          volume,
+        })),
+      };
+      void writeCachedHistory(providerId, symbol, entry);
+      return entry;
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -181,6 +202,7 @@ async function sweep(state: ProviderState): Promise<void> {
   const provider = getProvider();
   const symbols = EQUITIES.map((e) => e.symbol);
   const startedAt = Date.now();
+  const historyStartedAt = Date.now();
   const histories = new Map<string, Candle[]>();
   const fallbacks = new Set<string>();
   const quotes = new Map<string, Quote>();
@@ -206,6 +228,7 @@ async function sweep(state: ProviderState): Promise<void> {
     }
     state.progress.done += 1;
   });
+  console.info(`[market] history sweep: ${symbols.length} symbols in ${Math.round((Date.now() - historyStartedAt) / 1000)}s`);
   dataQuality.historyFallback = [...fallbacks].sort();
   const expectedPrevious = previousSessionConsensus(
     [...histories].filter(([symbol]) => !fallbacks.has(symbol)).map(([, candles]) => candles),
@@ -213,6 +236,7 @@ async function sweep(state: ProviderState): Promise<void> {
 
   const chunks: string[][] = [];
   for (let i = 0; i < symbols.length; i += QUOTE_CHUNK) chunks.push(symbols.slice(i, i + QUOTE_CHUNK));
+  const quoteStartedAt = Date.now();
   state.progress = { phase: "quotes", done: 0, total: symbols.length, startedAt };
   await pool(chunks, 2, async (chunk) => {
     try {
@@ -222,6 +246,7 @@ async function sweep(state: ProviderState): Promise<void> {
     }
     state.progress.done += chunk.length;
   });
+  console.info(`[market] quote sweep: ${symbols.length} symbols in ${Math.round((Date.now() - quoteStartedAt) / 1000)}s`);
 
   const merged = new Map<string, Candle[]>();
   const turnoverCr = new Map<string, number>();

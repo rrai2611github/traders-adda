@@ -17,8 +17,10 @@ const recent = process.argv.includes("--recent");
 const limitAt = process.argv.indexOf("--limit");
 const limit = limitAt > 0 ? Number(process.argv[limitAt + 1]) : Infinity;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const LIVE_CACHE = join(ROOT, ".cache", "daily-candles", "yahoo");
 
 mkdirSync(OUT, { recursive: true });
+mkdirSync(LIVE_CACHE, { recursive: true });
 const symbols = JSON.parse(readFileSync(join(ROOT, "src/lib/market/data/nse-equities.json"), "utf8")).equities.map((e) => e.symbol);
 const jobs = [{ symbol: "NIFTY50", ticker: "^NSEI" }, ...symbols.map((symbol) => ({ symbol, ticker: `${symbol}.NS` }))].slice(0, limit);
 const file = (symbol) => join(OUT, `${encodeURIComponent(symbol)}.json`);
@@ -75,7 +77,14 @@ async function worker() {
           if (Array.isArray(saved) && saved.length && c.length) c = saved.filter((row) => row[0] < c[0][0]).concat(c);
         } catch { /* no saved file yet: the month alone is not a history, so skip it */ tally.skipped++; continue; }
       }
-      writeFileSync(file(job.symbol), JSON.stringify({ fetchedAt: Date.now(), c }));
+      const fetchedAt = Date.now();
+      writeFileSync(file(job.symbol), JSON.stringify({ fetchedAt, c }));
+      // The live sweep can use these preloaded bars immediately instead of
+      // repeating one Yahoo request per symbol on cold startup.
+      writeFileSync(
+        join(LIVE_CACHE, `${encodeURIComponent(job.symbol)}.json`),
+        JSON.stringify({ fetchedAt, c: c.slice(-750) }),
+      );
       tally.ok++;
     } else if (res.status === "missing") tally.missing++;
     else { tally.other++; problems.push(`${job.symbol}: ${res.status}`); }
