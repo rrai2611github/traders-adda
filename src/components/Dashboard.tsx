@@ -73,24 +73,24 @@ import { toggleComparisonSymbol as toggleComparedSymbol } from "@/lib/screen/sto
 
 const PAGE_TITLES: Record<ActiveNavKey, string> = {
   today: "Today",
-  monthly: "Monthly Setups",
-  bottomed: "Bottomed Out",
-  bases: "Stage 2 Bases",
-  screener: "Stock Screener",
+  monthly: "Monthly setups",
+  bottomed: "Bottomed-out stocks",
+  bases: "Stage 2 bases",
+  screener: "Stock screener",
   sectorStage2: "Sector Stage 2",
-  dailyChanges: "Daily Changes",
-  setupLab: "Setup Lab",
+  dailyChanges: "Daily setup changes",
+  setupLab: "Setup lab",
   metrics: "Stock list",
-  research: "Stock research",
-  directory: "Research",
+  research: "Stock ideas & charts",
+  directory: "Scanner directory",
   picks: "Older scanner picks",
-  screens: "Core Setups",
-  signals: "RPCI & Oscillators",
-  scanners: "Trade Triggers",
-  "rsi-edge": "RSI Edge Scanners",
-  market: "Market",
+  screens: "Core setups",
+  signals: "Momentum & oscillators",
+  scanners: "Trade triggers",
+  "rsi-edge": "RSI edge scanners",
+  market: "Market overview",
   watchlist: "Watchlist",
-  journal: "Trade Journal",
+  journal: "Paper trades & journal",
   learn: "How to use Traders Adda",
 };
 
@@ -540,26 +540,26 @@ export function Dashboard() {
               <NavIcon name="chevron-down" size={14} className="sidenav-text sidenav-disclosure" />
             </summary>
             <div className="mt-2 space-y-3">
-              <ToolSection label="Research tools" collapsed={sidebarCollapsed}>
+              <ToolSection label="Market & scanners" collapsed={sidebarCollapsed}>
                 <SideItem icon="breadth" label="Market overview" current={activeNav === "market"} collapsed={sidebarCollapsed} onClick={() => selectMarketMenu(activeMarketMenu)} />
-                <SideItem icon="signals" label="Stock research" current={activeNav === "research"} collapsed={sidebarCollapsed} onClick={() => selectNav("research")} />
+                <SideItem icon="signals" label="Stock ideas & charts" current={activeNav === "research"} collapsed={sidebarCollapsed} onClick={() => selectNav("research")} />
                 <SideItem icon="search" label="Scanner directory" current={activeNav === "directory"} collapsed={sidebarCollapsed} onClick={() => selectNav("directory")} />
-                <SideItem icon="setups" label="Core Setups" current={activeNav === "screens"} collapsed={sidebarCollapsed} onClick={() => selectNav("screens")} />
-                <SideItem icon="setups" label="Monthly Setups" current={activeNav === "monthly"} collapsed={sidebarCollapsed} onClick={() => selectNav("monthly")} />
-                <SideItem icon="triggers" label="Trade Triggers" current={scannersView} collapsed={sidebarCollapsed} onClick={() => selectScanner(activeScanner)} />
-                <SideItem icon="setups" label="Stock Screener" current={activeNav === "screener"} collapsed={sidebarCollapsed} onClick={() => selectNav("screener")} />
-                <SideItem icon="setups" label="Stage 2 Bases" current={activeNav === "bases"} collapsed={sidebarCollapsed} onClick={() => selectNav("bases")} />
+                <SideItem icon="search" label="Stock screener" current={activeNav === "screener"} collapsed={sidebarCollapsed} onClick={() => selectNav("screener")} />
+                <SideItem icon="setups" label="Core setups" current={activeNav === "screens"} collapsed={sidebarCollapsed} onClick={() => selectNav("screens")} />
+                <SideItem icon="setups" label="Monthly setups" current={activeNav === "monthly"} collapsed={sidebarCollapsed} onClick={() => selectNav("monthly")} />
+                <SideItem icon="triggers" label="Trade triggers" current={scannersView} collapsed={sidebarCollapsed} onClick={() => selectScanner(activeScanner)} />
+                <SideItem icon="setups" label="Stage 2 bases" current={activeNav === "bases"} collapsed={sidebarCollapsed} onClick={() => selectNav("bases")} />
               </ToolSection>
-              <ToolSection label="More research" collapsed={sidebarCollapsed}>
+              <ToolSection label="Scanner studies" collapsed={sidebarCollapsed}>
                 <SideItem icon="picks" label="Older scanner picks" current={activeNav === "picks"} collapsed={sidebarCollapsed} onClick={() => selectNav("picks")} />
-                <SideItem icon="setups" label="Bottomed Out" current={activeNav === "bottomed"} collapsed={sidebarCollapsed} onClick={() => selectNav("bottomed")} />
+                <SideItem icon="setups" label="Bottomed-out stocks" current={activeNav === "bottomed"} collapsed={sidebarCollapsed} onClick={() => selectNav("bottomed")} />
                 <SideItem icon="setups" label="Sector Stage 2" current={activeNav === "sectorStage2"} collapsed={sidebarCollapsed} onClick={() => selectNav("sectorStage2")} />
-                <SideItem icon="setups" label="Daily Changes" current={activeNav === "dailyChanges"} collapsed={sidebarCollapsed} onClick={() => selectNav("dailyChanges")} />
-                <SideItem icon="setups" label="Setup Lab" current={activeNav === "setupLab"} collapsed={sidebarCollapsed} onClick={() => selectNav("setupLab")} />
-                <SideItem icon="rsi" label="RSI Edge Scanners" current={activeNav === "rsi-edge"} collapsed={sidebarCollapsed} onClick={() => selectNav("rsi-edge")} />
-                <SideItem icon="signals" label="RPCI & Oscillators" current={signalsView} collapsed={sidebarCollapsed} onClick={() => selectNav("signals")} />
+                <SideItem icon="setups" label="Daily setup changes" current={activeNav === "dailyChanges"} collapsed={sidebarCollapsed} onClick={() => selectNav("dailyChanges")} />
+                <SideItem icon="setups" label="Setup lab" current={activeNav === "setupLab"} collapsed={sidebarCollapsed} onClick={() => selectNav("setupLab")} />
+                <SideItem icon="rsi" label="RSI edge scanners" current={activeNav === "rsi-edge"} collapsed={sidebarCollapsed} onClick={() => selectNav("rsi-edge")} />
+                <SideItem icon="signals" label="Momentum & oscillators" current={signalsView} collapsed={sidebarCollapsed} onClick={() => selectNav("signals")} />
               </ToolSection>
-              <ToolSection label="Portfolio & learning" collapsed={sidebarCollapsed}>
+              <ToolSection label="Practice & guide" collapsed={sidebarCollapsed}>
                 <SideItem icon="signals" label="Live strategy check" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/positions#strategy-check")} />
                 <SideItem icon="journal" label="Paper trades & journal" current={journalView} collapsed={sidebarCollapsed} onClick={() => selectNav("journal")} />
                 <SideItem icon="signals" label="Backtest" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/backtest")} />
@@ -567,10 +567,10 @@ export function Dashboard() {
                 <SideItem icon="search" label="Assistant" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/assistant")} />
               </ToolSection>
               {isAdmin && <ToolSection label="Admin tools" collapsed={sidebarCollapsed}>
-                <SideItem icon="breadth" label="Results" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/performance")} />
+                <SideItem icon="breadth" label="Results & performance" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/performance")} />
                 <SideItem icon="picks" label="Email track record" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/radar")} />
-                <SideItem icon="triggers" label="Index Scalp Desk" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/scalp")} />
-                <SideItem icon="link" label="OpenCode" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/opencode")} />
+                <SideItem icon="triggers" label="Index scalp desk" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/scalp")} />
+                <SideItem icon="link" label="OpenCode workspace" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/opencode")} />
                 <SideItem icon="about" label="Members & access" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/admin")} />
               </ToolSection>}
             </div>
@@ -781,8 +781,8 @@ export function Dashboard() {
         <WorkspaceFrame id="signals" className="scroll-mt-28">
           <WorkspaceHero
             eyebrow="Timing and confirmation" icon="signals"
-            title="RPCI & Oscillators"
-            description="Use contraction structure to find developing setups and oscillator agreement to time stronger continuation or pullback entries."
+            title="Momentum & oscillators"
+            description="RPCI contraction structure and oscillator agreement give supporting context for continuation or pullback entries; confirm with price and risk rules before acting."
           />
           <div className="space-y-5 bg-slate-50/60 p-5">
             <RpciApproxSection
@@ -867,7 +867,7 @@ export function Dashboard() {
         <WorkspaceFrame id="screens" className="scroll-mt-28">
           <WorkspaceHero
             eyebrow="Primary trading workspace" icon="setups"
-            title="Core Setups"
+            title="Core setups"
             description="Find high-quality bases first, then use ratings, breadth, and a defined trade plan before considering an entry."
           />
           <div className="bg-slate-50/60 p-5">

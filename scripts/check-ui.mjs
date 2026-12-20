@@ -122,7 +122,7 @@ try {
         if (!(await moreTools.count())) fail(shellWhere, "More tools disclosure is missing");
         else if (await moreTools.evaluate((element) => element.open)) fail(shellWhere, "More tools should remain collapsed by default");
         await nav.locator('summary[aria-label="More tools"]').click();
-        for (const label of ["Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers", "How to use Traders Adda"]) {
+        for (const label of ["Market overview", "Stock ideas & charts", "Scanner directory", "Core setups", "Monthly setups", "Trade triggers", "How to use Traders Adda"]) {
           if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from More tools`);
         }
         await page.getByRole("button", { name: "Scanner directory" }).first().click();

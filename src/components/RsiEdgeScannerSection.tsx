@@ -57,7 +57,7 @@ export function RsiEdgeScannerSection({
     <WorkspaceFrame id="rsi-edge">
       <WorkspaceHero
         eyebrow="RSI Edge · exact public results"
-        title={isAdmin ? "Chartink RSI Edge Scanners" : "RSI Edge Scanners"}
+        title={isAdmin ? "Chartink RSI edge scanners" : "RSI edge scanners"}
         description={isAdmin
           ? "Scanner membership comes directly from the three public Chartink result sets shared by @RSIEdge. Chartink keeps the clauses hidden, so local indicators are shown only as supporting analysis and never decide membership."
           : "Public RSI Edge scanner results. The source keeps its clauses hidden, so local indicators are supporting analysis only and never decide membership."}

@@ -681,7 +681,7 @@ export function CommandCenter({
           <section aria-label="Research tasks" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {([
               ["Watchlist", "Review the stocks you follow.", "watchlist"],
-              ["Stock research", "Explore ideas, charts and technical checks.", "research"],
+              ["Stock ideas & charts", "Explore ideas, chart checks and technical context.", "research"],
               ["Market overview", "Review breadth, sectors and breakouts.", "breadth"],
             ] as const).map(([label, description, target]) => (
               <button key={target} type="button" onClick={() => onNavigate(target)} className="rounded-xl border border-border bg-surface p-4 text-left hover:border-emerald-500">

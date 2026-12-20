@@ -107,7 +107,7 @@ export function Stage2Bases({ keep }: { keep: ((symbol: string) => boolean) | nu
 
   return (
     <WorkspaceFrame id="stage-2-bases" className="scroll-mt-28">
-      <WorkspaceHero eyebrow="Breakout research" icon="setups" title="Stage 2 Bases"
+      <WorkspaceHero eyebrow="Breakout research" icon="setups" title="Stage 2 bases"
         description="Uptrending stocks consolidating under a recent high. See which just closed above their base and which are closest to doing it. A watch list, not a buy call." />
       <WorkspaceTabs items={[
         { key: "breakouts", icon: "▲", label: `Broke out today (${breakouts.length})`, detail: `Closed above the base high after a base of ${R.minBreakoutSessions}+ sessions` },

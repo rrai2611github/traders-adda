@@ -59,7 +59,7 @@ export function MonthlySetups({ scan, scanError, keep }: {
   const value = (number: number | null) => number == null ? "—" : number.toFixed(1);
   return (
     <WorkspaceFrame id="monthly" className="scroll-mt-28">
-      <WorkspaceHero eyebrow="Higher-timeframe research" icon="setups" title="Monthly Setups"
+      <WorkspaceHero eyebrow="Higher-timeframe research" icon="setups" title="Monthly setups"
         description="Completed-month breakouts and compression. Monthly structure is discovery, not daily entry readiness or a customer buy call." />
       <WorkspaceTabs items={[
         { key: "breakout", icon: "↗", label: "12-month breakouts", detail: "Completed close above prior 12 monthly highs" },

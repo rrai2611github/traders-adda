@@ -34,23 +34,23 @@ try {
     await goto("/");
     if (width === 1280) {
       const nav = page.getByRole("navigation", { name: "Primary navigation" });
-      for (const label of ["Today", "Positions & strategy", "Backtest (10 years)", "Email track record", "Watchlist", "Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers", "How to use Traders Adda"]) {
+      for (const label of ["Today", "Watchlist", "Portfolio", "Research"]) {
         assert.ok(await nav.locator(`button[aria-label="${label}"]`).count(), `${label} appears in the workspace menu`);
       }
       const tools = nav.locator("details.sidenav-tools");
       await closed(tools);
-      for (const label of ["Market overview", "Stock research", "Scanner directory", "Core Setups", "Monthly Setups", "Trade Triggers"]) {
+      for (const label of ["Market overview", "Stock ideas & charts", "Scanner directory", "Core setups", "Monthly setups", "Trade triggers"]) {
         assert.equal(await tools.locator(`button[aria-label="${label}"]`).count(), 0, `${label} is not hidden under More tools`);
       }
       await opened(tools);
-      for (const label of ["Older scanner picks", "Bottomed Out", "RSI Edge Scanners", "RPCI & Oscillators", "Paper trades & journal", "Index Scalp Desk"]) {
+      for (const label of ["Older scanner picks", "Bottomed-out stocks", "RSI edge scanners", "Momentum & oscillators", "Paper trades & journal", "Index scalp desk"]) {
         assert.ok(await tools.locator(`button[aria-label="${label}"]`).count(), `${label} appears in More tools`);
       }
       await nav.locator('button[aria-label="Scanner directory"]').click();
       await page.waitForURL(/#scanner-directory$/);
     } else {
       const tabs = page.getByRole("navigation", { name: "Main tabs" });
-      assert.deepEqual(await tabs.locator("a").allTextContents(), ["Today", "Portfolio", "Backtest", "Emails"]);
+      assert.deepEqual(await tabs.locator("a").allTextContents(), ["Today", "Watchlist", "Portfolio", "Research"]);
       assert.equal(await tabs.locator('a[aria-current="page"]').getAttribute("href"), "/");
       await tabs.getByRole("link", { name: "Portfolio", exact: true }).click();
       await page.waitForURL(/\/positions$/);
