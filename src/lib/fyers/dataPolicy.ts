@@ -28,9 +28,9 @@ export function currentUsage(saved: FyersDataUsage | null, now: number): FyersDa
 }
 
 export function assertDataAvailable(usage: FyersDataUsage, now: number) {
-  if (usage.blockedUntil > now) throw new FyersDataPausedError(usage.reason ?? "Fyers data requests paused.", usage.blockedUntil);
+  if (usage.blockedUntil > now) throw new FyersDataPausedError(usage.reason ?? "Broker data requests paused.", usage.blockedUntil);
   if (usage.requests >= FYERS_LOCAL_DAILY_BUDGET) {
-    throw new FyersDataPausedError(`Local Fyers data budget (${FYERS_LOCAL_DAILY_BUDGET}/day) reached. Requests paused until the next IST day.`, nextDay(now));
+    throw new FyersDataPausedError(`Local broker data budget (${FYERS_LOCAL_DAILY_BUDGET}/day) reached. Requests paused until the next IST day.`, nextDay(now));
   }
 }
 

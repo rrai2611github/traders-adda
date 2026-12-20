@@ -25,12 +25,12 @@ export interface FyersConfig {
 export function fyersConfig(): FyersConfig | null {
   const appId = process.env.FYERS_APP_ID?.trim();
   const secretId = process.env.FYERS_SECRET_ID?.trim();
-  const redirectUri = process.env.FYERS_REDIRECT_URI?.trim() || "http://127.0.0.1:3107/api/fyers/callback";
+  const redirectUri = process.env.FYERS_REDIRECT_URI?.trim() || "http://127.0.0.1:3107/api/broker/callback";
   return appId && secretId ? { appId, secretId, redirectUri } : null;
 }
 
 export class FyersAuthError extends Error {
-  constructor(message = "Fyers login required. Click Connect Fyers to log in for today.") {
+  constructor(message = "Broker login required. Click Connect broker to log in for today.") {
     super(message);
     this.name = "FyersAuthError";
   }
@@ -80,7 +80,7 @@ export const newFyersState = () => randomBytes(12).toString("hex");
 
 export function fyersLoginUrl(state: string): string {
   const config = fyersConfig();
-  if (!config) throw new FyersAuthError("Fyers is not configured. Add FYERS_APP_ID and FYERS_SECRET_ID to .env.local.");
+  if (!config) throw new FyersAuthError("Broker feed is not configured. Ask the deployment owner to complete broker setup.");
   const url = new URL(`${API}/api/v3/generate-authcode`);
   url.searchParams.set("client_id", config.appId);
   url.searchParams.set("redirect_uri", config.redirectUri);
@@ -91,7 +91,7 @@ export function fyersLoginUrl(state: string): string {
 
 export async function exchangeFyersAuthCode(code: string): Promise<void> {
   const config = fyersConfig();
-  if (!config) throw new FyersAuthError("Fyers is not configured.");
+  if (!config) throw new FyersAuthError("Broker feed is not configured.");
   const appIdHash = createHash("sha256").update(`${config.appId}:${config.secretId}`).digest("hex");
   const response = await fetch(`${API}/api/v3/validate-authcode`, {
     method: "POST",
@@ -101,7 +101,7 @@ export async function exchangeFyersAuthCode(code: string): Promise<void> {
   });
   const body = (await response.json().catch(() => ({}))) as { s?: string; access_token?: string; message?: string };
   if (!response.ok || body.s !== "ok" || !body.access_token) {
-    throw new FyersAuthError(`Fyers login failed: ${body.message || `HTTP ${response.status}`}`);
+    throw new FyersAuthError(`Broker login failed: ${body.message || `HTTP ${response.status}`}`);
   }
   mkdirSync(join(process.cwd(), ".cache"), { recursive: true });
   writeFileSync(TOKEN_FILE, JSON.stringify({ accessToken: body.access_token, issuedAt: Date.now() } satisfies StoredToken));
@@ -131,7 +131,7 @@ export function fyersDataUsage(now = Date.now()): FyersDataUsage {
         !Number.isFinite(saved.blockedUntil) || !(saved.reason === null || typeof saved.reason === "string") ||
         !saved.endpoints || typeof saved.endpoints !== "object" ||
         !Object.values(saved.endpoints).every((n) => Number.isInteger(n) && n >= 0)) {
-        throw new Error("Saved Fyers data usage is invalid; inspect .cache/fyers-data-usage.json.");
+        throw new Error("Saved broker data usage is invalid; inspect the local usage file.");
       }
       dataState.usage = saved;
     } catch (error) {
@@ -174,7 +174,7 @@ function throttled<T>(task: () => Promise<T>): Promise<T> {
 
 async function dataGet(path: string, params: Record<string, string | number>, ttl = 15_000): Promise<Record<string, unknown>> {
   const config = fyersConfig();
-  if (!config) throw new FyersAuthError("Fyers is not configured. Add FYERS_APP_ID and FYERS_SECRET_ID to .env.local.");
+  if (!config) throw new FyersAuthError("Broker feed is not configured. Ask the deployment owner to complete broker setup.");
   const token = readToken();
   if (!token) throw new FyersAuthError();
   const url = new URL(`${API}${path}`);
@@ -184,7 +184,7 @@ async function dataGet(path: string, params: Record<string, string | number>, tt
     // Re-check after queueing: a preceding request may have exhausted the quota.
     const usage = fyersDataUsage();
     assertDataAvailable(usage, Date.now());
-    if (readToken()?.issuedAt !== token.issuedAt) throw new FyersAuthError("Fyers session changed while data requests were queued. Retry after connecting.");
+    if (readToken()?.issuedAt !== token.issuedAt) throw new FyersAuthError("Broker session changed while data requests were queued. Retry after connecting.");
     saveUsage({ ...usage, requests: usage.requests + 1, endpoints: { ...usage.endpoints, [path]: (usage.endpoints[path] ?? 0) + 1 } });
     let response: Response;
     try {
@@ -203,10 +203,10 @@ async function dataGet(path: string, params: Record<string, string | number>, tt
     const code = typeof body.code === "number" ? body.code : undefined;
     if (response.status === 401 || (code != null && AUTH_ERROR_CODES.has(code))) {
       clearFyersToken();
-      throw new FyersAuthError("Fyers session expired. Click Connect Fyers to log in again.");
+      throw new FyersAuthError("Broker session expired. Click Connect broker to log in again.");
     }
     if (!response.ok || body.s !== "ok") {
-      const message = String(body.message || `Fyers HTTP ${response.status}`);
+      const message = String(body.message || `Broker HTTP ${response.status}`);
       const backoff = dataBackoff(Date.now(), response.status, message);
       if (backoff) {
         saveUsage({ ...fyersDataUsage(), ...backoff });
@@ -251,7 +251,7 @@ export interface FyersOrderBookRow {
 /** Reads today's broker order book so an explicitly submitted order can be tracked without guessing from the submit response. */
 export async function fyersOrderBook(): Promise<FyersOrderBookRow[]> {
   const config = fyersConfig();
-  if (!config) throw new FyersAuthError("Fyers is not configured. Add FYERS_APP_ID and FYERS_SECRET_ID to .env.local.");
+  if (!config) throw new FyersAuthError("Broker feed is not configured. Ask the deployment owner to complete broker setup.");
   const token = readToken();
   if (!token) throw new FyersAuthError();
   return throttled(async () => {
@@ -264,12 +264,12 @@ export async function fyersOrderBook(): Promise<FyersOrderBookRow[]> {
     const code = typeof body.code === "number" ? body.code : undefined;
     if (response.status === 401 || (code != null && AUTH_ERROR_CODES.has(code))) {
       clearFyersToken();
-      throw new FyersAuthError("Fyers session expired. Click Connect Fyers to log in again.");
+      throw new FyersAuthError("Broker session expired. Click Connect broker to log in again.");
     }
     if (!response.ok || body.s !== "ok") {
-      throw new FyersApiError(String(body.message || `Fyers HTTP ${response.status}`), response.status, code);
+      throw new FyersApiError(String(body.message || `Broker HTTP ${response.status}`), response.status, code);
     }
-    if (!Array.isArray(body.orderBook)) throw new FyersApiError("Fyers returned an invalid order book.", response.status, code);
+    if (!Array.isArray(body.orderBook)) throw new FyersApiError("Broker returned an invalid order book.", response.status, code);
     return body.orderBook as FyersOrderBookRow[];
   });
 }
@@ -280,7 +280,7 @@ export async function fyersOrderBook(): Promise<FyersOrderBookRow[]> {
  */
 export async function fyersPlaceOrder(payload: Record<string, unknown>): Promise<{ id: string; message: string }> {
   const config = fyersConfig();
-  if (!config) throw new FyersAuthError("Fyers is not configured. Add FYERS_APP_ID and FYERS_SECRET_ID to .env.local.");
+  if (!config) throw new FyersAuthError("Broker feed is not configured. Ask the deployment owner to complete broker setup.");
   const token = readToken();
   if (!token) throw new FyersAuthError();
   return throttled(async () => {
@@ -295,9 +295,9 @@ export async function fyersPlaceOrder(payload: Record<string, unknown>): Promise
     const code = typeof body.code === "number" ? body.code : undefined;
     if (response.status === 401 || (code != null && AUTH_ERROR_CODES.has(code))) {
       clearFyersToken();
-      throw new FyersAuthError("Fyers session expired. Click Connect Fyers to log in again.");
+      throw new FyersAuthError("Broker session expired. Click Connect broker to log in again.");
     }
-    if (!response.ok || body.s !== "ok") throw new FyersApiError(String(body.message || `Fyers HTTP ${response.status}`), response.status, code);
+    if (!response.ok || body.s !== "ok") throw new FyersApiError(String(body.message || `Broker HTTP ${response.status}`), response.status, code);
     return { id: String(body.id ?? ""), message: String(body.message ?? "") };
   });
 }

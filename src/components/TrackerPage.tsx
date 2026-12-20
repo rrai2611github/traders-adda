@@ -255,7 +255,7 @@ export function TrackerPage() {
             <p className="mt-1 text-sm leading-6 text-slate-500">Prices and profit update automatically. Daily strategy decisions stay separate. A price below a stop is a reason to review, not proof that a sale happened.</p>
             <details className="my-3 text-sm text-slate-500">
               <summary className="cursor-pointer font-semibold">Price updates and daily risk explained</summary>
-            <p className="mt-1 text-xs leading-5 text-slate-500">Quotes are checked every 5 seconds while this tab is visible; Fyers quotes may be cached for 15 seconds. Current profit/loss is an estimate before costs.</p>
+            <p className="mt-1 text-xs leading-5 text-slate-500">Quotes are checked every 5 seconds while this tab is visible; broker quotes may be cached for 15 seconds. Current profit/loss is an estimate before costs.</p>
             <p className="mt-1 text-xs text-slate-500">Last quote check: {quoteTime(liveQuotes.asOf)}. A recent fetch is not proof of a real-time exchange tick.</p>
             <p className="my-2 text-[11.5px] text-slate-500">At the {dayLabel(result.data.lastDay)} close, if every holding fell to its sell level at once (the higher of its stop and its 50-day line) the account would lose <b className={openRiskPercent > RISK_LIMITS.maxOpenRiskPercent ? "text-rose-700" : "text-slate-800"}>{openRiskPercent.toFixed(1)}%</b> (limit {RISK_LIMITS.maxOpenRiskPercent}%). This is the daily replay risk, not intraday risk.</p>
             </details>

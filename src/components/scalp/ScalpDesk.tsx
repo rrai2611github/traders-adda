@@ -84,7 +84,7 @@ export function ScalpDesk({ notice }: { notice: { kind: "connected" | "error" | 
   }, [load]);
 
   const disconnect = async () => {
-    await fetch("/api/fyers/status", { method: "DELETE" });
+    await fetch("/api/broker/status", { method: "DELETE" });
     setDesk(null);
     setStatus((s) => (s ? { ...s, connected: false } : s));
   };
@@ -96,7 +96,7 @@ export function ScalpDesk({ notice }: { notice: { kind: "connected" | "error" | 
         <header className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-3">
           <div>
             <h1 className="text-xl font-black tracking-tight text-white">Index Scalp Desk</h1>
-            <p className="text-xs text-slate-400">1-minute ATM Call · Spot · ATM Put, with VWAP, EMA 9/21 and opening range. Data: Fyers.</p>
+            <p className="text-xs text-slate-400">1-minute ATM Call · Spot · ATM Put, with VWAP, EMA 9/21 and opening range. Data: connected broker feed.</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex overflow-hidden rounded-lg border border-slate-700">
@@ -129,7 +129,7 @@ export function ScalpDesk({ notice }: { notice: { kind: "connected" | "error" | 
         {error ? <div className="rounded-lg border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-200">{error}</div> : null}
 
         {status && !status.connected ? <ConnectPanel configured={status.configured} /> : null}
-        {!status ? <div className="py-20 text-center text-sm text-slate-500">Checking Fyers connection…</div> : null}
+        {!status ? <div className="py-20 text-center text-sm text-slate-500">Checking broker connection…</div> : null}
         {status?.connected && !desk && !error ? <div className="py-20 text-center text-sm text-slate-500">Loading {index === "NIFTY" ? "Nifty" : "Bank Nifty"} 1-minute data…</div> : null}
         {desk ? <DeskView desk={desk} /> : null}
 
@@ -154,7 +154,7 @@ function ConnectionBadge({ status, loading, desk, onDisconnect }: {
     <div className="flex items-center gap-2 text-xs">
       <span className={`inline-flex items-center gap-1 rounded-full px-2 py-1 font-bold ${stale ? "bg-amber-900/60 text-amber-200" : "bg-green-900/50 text-green-300"}`}>
         <span className={`h-1.5 w-1.5 rounded-full ${loading ? "animate-pulse" : ""} ${stale ? "bg-amber-400" : "bg-green-400"}`} />
-        {desk?.lastBarAt ? `${stale ? "Delayed" : "Live"} · bar ${timeIst(desk.lastBarAt)}` : "Fyers connected"}
+        {desk?.lastBarAt ? `${stale ? "Delayed" : "Live"} · bar ${timeIst(desk.lastBarAt)}` : "Broker connected"}
       </span>
       <button type="button" onClick={onDisconnect} className="rounded-md border border-slate-700 px-2 py-1 text-slate-400 hover:bg-slate-800">
         Disconnect
@@ -165,10 +165,10 @@ function ConnectionBadge({ status, loading, desk, onDisconnect }: {
 
 function Notice({ notice }: { notice: { kind: "connected" | "error" | "not-configured"; message?: string } }) {
   if (notice.kind === "connected") {
-    return <div className="rounded-lg border border-green-900 bg-green-950/50 px-3 py-2 text-xs text-green-200">Fyers connected for today.</div>;
+    return <div className="rounded-lg border border-green-900 bg-green-950/50 px-3 py-2 text-xs text-green-200">Broker feed connected for today.</div>;
   }
   if (notice.kind === "error") {
-    return <div className="rounded-lg border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-200">{notice.message || "Fyers login failed."}</div>;
+    return <div className="rounded-lg border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-200">{notice.message || "Broker login failed."}</div>;
   }
   return null;
 }
@@ -176,28 +176,20 @@ function Notice({ notice }: { notice: { kind: "connected" | "error" | "not-confi
 function ConnectPanel({ configured }: { configured: boolean }) {
   return (
     <section className="mx-auto mt-6 w-full max-w-2xl rounded-xl border border-slate-800 bg-[#0b1220] p-6">
-      <h2 className="text-lg font-black text-white">{configured ? "Connect Fyers for today" : "Set up Fyers market data"}</h2>
+      <h2 className="text-lg font-black text-white">{configured ? "Connect your broker for today" : "Broker market data setup"}</h2>
       {configured ? (
         <>
           <p className="mt-2 text-sm text-slate-400">
-            Fyers access tokens last one trading day, so log in once each morning. The app only reads market data; it cannot place orders.
+            Broker access lasts one trading day, so connect once each morning. The app only reads market data; it cannot place orders from this screen.
           </p>
-          <a href="/api/fyers/login" className="mt-4 inline-block rounded-lg bg-sky-500 px-4 py-2 text-sm font-bold text-white hover:bg-sky-400">
-            Connect Fyers
+          <a href="/api/broker/login" className="mt-4 inline-block rounded-lg bg-sky-500 px-4 py-2 text-sm font-bold text-white hover:bg-sky-400">
+            Connect broker
           </a>
         </>
       ) : (
-        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm text-slate-300">
-          <li>Open a free Fyers account and sign in to <span className="font-mono text-sky-300">myapi.fyers.in</span> → Dashboard → Create App.</li>
-          <li>Set the Redirect URL to <span className="font-mono text-sky-300">http://127.0.0.1:3107/api/fyers/callback</span>. Data permissions are enough.</li>
-          <li>
-            Add these lines to <span className="font-mono">.env.local</span> yourself (never share the secret):
-            <pre className="mt-2 overflow-x-auto rounded-md bg-slate-950 p-3 text-xs text-slate-300">{`FYERS_APP_ID=XXXXXXXX-100
-FYERS_SECRET_ID=your-secret
-FYERS_REDIRECT_URI=http://127.0.0.1:3107/api/fyers/callback`}</pre>
-          </li>
-          <li>Restart the app, reopen this page and click <b>Connect Fyers</b>.</li>
-        </ol>
+        <p className="mt-3 text-sm text-slate-400">
+          Broker market data is not configured in this deployment. Ask the deployment owner to complete the broker connection setup. Never enter broker credentials on this screen.
+        </p>
       )}
     </section>
   );

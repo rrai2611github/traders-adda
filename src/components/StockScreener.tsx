@@ -92,7 +92,7 @@ export function StockScreener({ scan, error, loadingMessage, keep, comparisonSym
 
   return (
     <WorkspaceFrame id="stock-screener" className="scroll-mt-28">
-      <WorkspaceHero eyebrow="All stocks" icon="setups" title="Stock screener"
+      <WorkspaceHero eyebrow="All stocks" icon="setups" title="Custom screener"
         description="Every stock in the scan in one table. Filter by relative strength, trend, liquidity, setup and more; save account-level scans or export results. Delivery % is not shown because no data feed here carries it." />
       <div className="space-y-4 p-4 sm:p-5">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">Scan refresh failed.{scan ? " Retained results may be stale." : " No results substituted."}</p>}

@@ -3,6 +3,7 @@
 import type { IndexContext } from "@/lib/market/indexContext";
 import { EmptyState } from "./WorkspaceShell";
 import { formatPrice } from "@/lib/format";
+import { marketSourceLabel } from "@/lib/market/quoteQuality";
 
 export function IndexOutlookJournalPanel({ journal, symbol }: { journal: IndexContext["journal"]; symbol: string }) {
   const records = journal?.status === "available" ? journal.records.filter((record) => record.symbol === symbol) : [];
@@ -27,7 +28,7 @@ export function IndexOutlookJournalPanel({ journal, symbol }: { journal: IndexCo
                   {record.tradingDate} · Daily {record.analysis.dailyTrend} / weekly {record.analysis.weeklyTrend}
                   {" · "}{record.evaluation ? record.evaluation.path === "ambiguous-intraday-sequence-unknown" ? "Both sides crossed · order unknown" : "Evaluated" : "Pending completed-session data"}
                 </summary>
-                <p className="mt-2 text-xs text-muted">Saved {new Date(record.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST · source {record.source} · based on {new Date(record.signalSession).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })} close.</p>
+                <p className="mt-2 text-xs text-muted">Saved {new Date(record.createdAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST · source {marketSourceLabel(record.source)} · based on {new Date(record.signalSession).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })} close.</p>
                 <p className="mt-2 text-sm">{record.analysis.summary}</p>
                 <p className="mt-2 text-sm"><b>Bullish:</b> {record.analysis.scenarios.bullish}</p>
                 <p className="mt-1 text-sm"><b>Bearish:</b> {record.analysis.scenarios.bearish}</p>

@@ -12,7 +12,7 @@ const baseRow = {
 const table = (extra = {}) => ({
   brand: "Traders Adda", day: "14 Oct 2026", scanned: 2300, breadth: 55, healthy: true, summary: "", rows: [], watch: [], empty: [], footer: ["Not advice."], ...extra,
 });
-const source = (extra = {}) => ({ label: "Fyers live quotes · Yahoo history", at: at("2026-10-14T11:15:05"), live: true, refreshed: true, covered: 2, total: 2, ...extra });
+const source = (extra = {}) => ({ label: "Live broker feed · delayed daily history", at: at("2026-10-14T11:15:05"), live: true, refreshed: true, covered: 2, total: 2, ...extra });
 
 test("hourly email: the latest price, where it sits against the trigger, and when and where prices were fetched", () => {
   const rows = [
@@ -48,7 +48,7 @@ const brief = () => ({
 
 test("pre-open email: before the open the price is labelled as the last price and carries the entry note", () => {
   const rows = [{ ...baseRow, close: 102, changePercent: 1.2, entryState: entryState(102, 101, 103) }];
-  const ps = source({ live: false, label: "Fyers live quotes · Yahoo history", at: at("2026-10-14T09:00:10") });
+  const ps = source({ live: false, label: "Live broker feed · delayed daily history", at: at("2026-10-14T09:00:10") });
   const { html, text } = buildPreOpenEmail(brief(), table({ rows, priceSource: ps }), "", at("2026-10-14T09:00:30"));
   assert.match(html, />LAST PRICE</);
   assert.match(html, /Trigger reached/);

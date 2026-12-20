@@ -1,6 +1,6 @@
 {
  "generatedAt": "2026-11-23T05:58:37.437Z",
- "source": "Yahoo Finance batch quote (marketCap, converted to crore rupees)",
+ "source": "Market data batch quote (marketCap, converted to crore rupees)",
  "count": 2543,
  "caps": {
   "20MICRONS": 646,

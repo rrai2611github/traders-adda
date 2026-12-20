@@ -197,7 +197,7 @@ function YearTable({ result }: { result: BacktestResult }) {
   );
 }
 
-function Results({ result }: { result: BacktestResult }) {
+function Results({ result, isAdmin }: { result: BacktestResult; isAdmin: boolean }) {
   const s = result.stats;
   const verdict = (s.avgR ?? 0) <= 0 ? "No edge: this rule lost money per trade after costs." : (result.halves && Math.min(result.halves.first.avgR ?? 0, result.halves.second.avgR ?? 0) <= 0) ? "Positive overall but one half of the period lost money, so treat the edge as unproven." : "Positive in both halves of the period.";
   return (
@@ -232,7 +232,7 @@ function Results({ result }: { result: BacktestResult }) {
         )}
       </div>
       <YearTable result={result} />
-      <RealityCheck result={result} />
+      {isAdmin && <RealityCheck result={result} />}
       <details className="surface-card p-4">
         <summary className="cursor-pointer text-[13px] font-extrabold text-slate-900">Latest trades ({Math.min(60, result.trades.length)} of {result.tradeCount})</summary>
         <div className="mt-3">
@@ -529,7 +529,7 @@ export function BacktestPage() {
         </div>
       </section>
 
-      {job?.status === "done" && <Results result={job.result} />}
+      {job?.status === "done" && <Results result={job.result} isAdmin={isAdmin} />}
     </div>
     </AppShell>
   );

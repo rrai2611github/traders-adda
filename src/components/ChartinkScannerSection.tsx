@@ -458,9 +458,9 @@ export function ChartinkScannerSection({
       <p className="mt-3 text-xs leading-5 text-muted">
         {def.chartinkSlug
           ? isAdmin
-            ? "Screener conditions re-implemented from Chartink's published clauses on our Yahoo daily data, so counts can differ slightly from Chartink."
-            : "Screener conditions are re-implemented from published rules on our Yahoo daily data, so counts can differ slightly from the original source."
-          : "Scan idea from Scanner Pro's public catalogue; the exact formula is ours and runs on our Yahoo daily data."}{" "}
+            ? "Screener conditions re-implemented from Chartink's published clauses on our daily market data, so counts can differ slightly from Chartink."
+            : "Screener conditions are re-implemented from published rules on our daily market data, so counts can differ slightly from the original source."
+          : "Scan idea from Scanner Pro's public catalogue; the exact formula is ours and runs on our daily market data."}{" "}
         A screener hit is a starting point for chart study, not a buy call.
       </p>
       </div>
@@ -713,7 +713,7 @@ function HourlyEmailPanel() {
           ) : (
             <p className="mt-1 text-muted">{info.intraday.reason ?? "No new crossings in the checked candidates. Missing coverage is not a no-signal result."}</p>
           )}
-          <p className="mt-2 text-muted">Current Buy ready/watch candidates only. Yahoo 60-minute candles; latency unverified. VWAP is an hourly-bar estimate, not a five-minute signal. Daily status, Picks and plans are unchanged.</p>
+          <p className="mt-2 text-muted">Current Buy ready/watch candidates only. Delayed 60-minute candles; latency unverified. VWAP is an hourly-bar estimate, not a five-minute signal. Daily status, Picks and plans are unchanged.</p>
         </section>
       )}
       {info?.preview && <p className="mt-1 font-semibold text-foreground">Current email contains {Math.min(10, info.preview.rows.length)} picks.</p>}

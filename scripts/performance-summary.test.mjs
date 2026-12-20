@@ -21,7 +21,7 @@ test("automation separates engine heartbeats, enabled entries and failed evaluat
   assert.equal(indexAutomation(index, true, now, true)[0].state, "watch");
   assert.equal(indexAutomation(index, true, now, true)[0].status, "Paper entries blocked");
   index.auto.log = [];
-  assert.equal(indexAutomation(index, true, now, false)[0].status, "Fyers login required");
+  assert.equal(indexAutomation(index, true, now, false)[0].status, "Broker login required");
   assert.equal(indexAutomation(index, false, now, true)[0].status, "Market closed");
   assert.equal(indexAutomation(index, true, now, true)[0].lastSuccessAt, null);
 });

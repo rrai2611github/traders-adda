@@ -52,13 +52,13 @@ export function ScalpBacktest() {
         <header className="rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-3">
           <h1 className="text-xl font-black tracking-tight text-white">Index strategy backtest</h1>
           <p className="text-xs text-slate-400">
-            Scalps, intraday holds and 1–3 day swings on Nifty and Bank Nifty, replayed on Fyers history and judged after every cost.
+            Scalps, intraday holds and 1–3 day swings on Nifty and Bank Nifty, replayed on broker history and judged after every cost.
           </p>
         </header>
 
         {needsLogin ? (
           <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
-            Fyers login needed for today. <a href="/api/fyers/login" className="font-bold underline">Connect Fyers</a>, then reload this page.
+            Broker login needed for today. <a href="/api/broker/login" className="font-bold underline">Connect broker</a>, then reload this page.
           </div>
         ) : null}
         {error ? <div className="rounded-lg border border-red-900 bg-red-950/60 px-3 py-2 text-xs text-red-200">{error}</div> : null}

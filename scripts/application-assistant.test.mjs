@@ -48,7 +48,7 @@ test("radar preserves app ordering, omits extended names and caps six; empty is 
 });
 
 test("operational results keep unavailable values and failures, exclude manual positions", () => {
-  const report={market:"Closed",checks:[{title:"Fyers",state:"error",detail:"Quota reached",lastAt:null}],errors:[{source:"Tracker",message:"failed"}],cards:[
+  const report={market:"Closed",checks:[{title:"Broker feed",state:"error",detail:"Quota reached",lastAt:null}],errors:[{source:"Tracker",message:"failed"}],cards:[
     {title:"Straddle",evidence:"Option-candle replay",closed:3,open:2,unit:"days",capital:null,closedPnl:100,totalPnl:null,winRate:50,asOf:"2026-10-30",note:"Unresolved days"},
     {title:"Private position",evidence:"Manually recorded"},
   ]};

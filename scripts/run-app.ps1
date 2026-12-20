@@ -31,9 +31,9 @@ function Show-Status {
     $app = Get-AppProcess
     if (!$app) { Write-Host "Traders Adda is NOT running on port $Port." -ForegroundColor Yellow; return }
     try {
-        $fyers = Invoke-RestMethod "http://localhost:$Port/api/fyers/status" -TimeoutSec 15
-        $login = if ($fyers.connected) { 'connected' } else { 'NOT connected - log in at http://localhost:' + $Port + '/api/fyers/login' }
-        Write-Host "Traders Adda is running: http://localhost:$Port (PID $($app.Id)). Fyers: $login" -ForegroundColor Green
+        $broker = Invoke-RestMethod "http://localhost:$Port/api/broker/status" -TimeoutSec 15
+        $login = if ($broker.connected) { 'connected' } else { 'NOT connected - log in at http://localhost:' + $Port + '/api/broker/login' }
+        Write-Host "Traders Adda is running: http://localhost:$Port (PID $($app.Id)). Broker feed: $login" -ForegroundColor Green
     } catch {
         Write-Host "Port $Port is in use (PID $($app.Id)) but the app is not answering yet." -ForegroundColor Yellow
     }

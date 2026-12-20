@@ -78,7 +78,7 @@ export function performanceReport(now = Date.now(), includeRecordedPositions = t
       id: "straddle", title: "Straddle recorder", lastAt: straddle.lastRunAt,
       state: straddle.lastError ? "error" : openMissing || unresolved ? "watch" : market.isLive ? "ok" : "idle",
       detail: straddle.lastError ?? (unresolved ? "Older days remain open; recorded results are incomplete. Inspect the paper desk."
-        : openMissing ? "No recent recording run. Connect Fyers and check the paper desk."
+        : openMissing ? "No recent recording run. Connect your broker and check the paper desk."
         : "Five-minute market-hours recorder. Expiry-day history must be captured before contracts disappear."),
     });
   }
@@ -113,15 +113,15 @@ export function performanceReport(now = Date.now(), includeRecordedPositions = t
     }
   }
   const feed = fyersFeedStats();
-  const usage = read("Fyers data usage", () => fyersDataUsage(now));
+  const usage = read("Broker data usage", () => fyersDataUsage(now));
   const quota = usage && (usage.blockedUntil > now || usage.requests >= FYERS_LOCAL_DAILY_BUDGET);
   const usageDetail = usage ? ` Local data requests today: ${usage.requests}/${FYERS_LOCAL_DAILY_BUDGET} (${Object.entries(usage.endpoints).map(([key, value]) => `${key}: ${value}`).join(", ") || "none"}). Counts exclude other applications and earlier untracked requests.` : "";
   checks.push({
-    id: "feed", title: "Market data / Fyers", lastAt: feed.lastFyersAt,
+    id: "feed", title: "Market data / broker feed", lastAt: feed.lastFyersAt,
     state: quota || feed.lastError ? "error" : !fyers.connected ? market.isLive ? "watch" : "idle" : "ok",
     detail: (quota ? `${usage.reason ?? "Local data budget reached."} Data requests paused.` : feed.lastError ??
-      `${getDataSource().label}. ${fyers.connected ? "Daily Fyers token present" : "No daily Fyers login"}; ${feed.fyersQuotes} Fyers / ${feed.yahooFallbackQuotes} fallback quotes since startup. Fetch time is not proof of a fresh exchange tick.`) + usageDetail +
-      " Broad universe Fyers quotes reuse up to 15 minutes; watched quotes poll/reuse 15 seconds. Date-only quotes cannot trigger new paper entries.",
+      `${getDataSource().label}. ${fyers.connected ? "Daily broker access present" : "No daily broker access"}; ${feed.fyersQuotes} live broker / ${feed.yahooFallbackQuotes} fallback quotes since startup. Fetch time is not proof of a fresh exchange tick.`) + usageDetail +
+      " Broad universe broker quotes reuse up to 15 minutes; watched quotes poll/reuse 15 seconds. Date-only quotes cannot trigger new paper entries.",
   });
   const hourly = read("Hourly email", hourlyEmailStatus);
   if (hourly) checks.push(emailCheck("hourly", "Hourly email", hourly, hourly.nextEligibleSlot));
@@ -133,7 +133,7 @@ export function performanceReport(now = Date.now(), includeRecordedPositions = t
     id: "orders", title: "Broker order mode", lastAt: null, state: mode === "live" && !killed ? "watch" : "ok",
     detail: killed ? "Kill switch present: broker sends blocked." : mode === "dry-run"
       ? "Dry-run: manual approvals do not send real orders."
-      : "LIVE sending enabled: manually approved orders may reach Fyers. No automatic sending.",
+      : "LIVE sending enabled: manually approved orders may reach your broker. No automatic sending.",
   });
   return { generatedAt: now, market: market.label, cards, checks, automation, errors };
 }

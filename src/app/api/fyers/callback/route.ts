@@ -14,18 +14,19 @@ export async function GET(request: NextRequest) {
   const expected = request.cookies.get(FYERS_STATE_COOKIE)?.value;
   const back = (query: string) => {
     const response = NextResponse.redirect(new URL(`/scalp?${query}`, `http://${request.headers.get("host") ?? "127.0.0.1:3107"}`));
+    response.cookies.delete({ name: FYERS_STATE_COOKIE, path: "/api" });
     response.cookies.delete({ name: FYERS_STATE_COOKIE, path: "/api/fyers" });
     return response;
   };
-  if (!code) return back(`fyers=error&message=${encodeURIComponent("Fyers did not return an auth code.")}`);
+  if (!code) return back(`broker=error&message=${encodeURIComponent("Broker feed did not return an auth code.")}`);
   if (!state || !expected || state !== expected) {
-    return back(`fyers=error&message=${encodeURIComponent("Login check failed. Click Connect Fyers again.")}`);
+    return back(`broker=error&message=${encodeURIComponent("Login check failed. Click Connect broker again.")}`);
   }
   try {
     await exchangeFyersAuthCode(code);
-    return back("fyers=connected");
+    return back("broker=connected");
   } catch (error) {
-    const message = error instanceof FyersAuthError ? error.message : "Fyers login failed.";
-    return back(`fyers=error&message=${encodeURIComponent(message)}`);
+    const message = error instanceof FyersAuthError ? error.message : "Broker login failed.";
+    return back(`broker=error&message=${encodeURIComponent(message)}`);
   }
 }

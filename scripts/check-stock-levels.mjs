@@ -17,7 +17,7 @@ try {
     const close = 100 + 10 * Math.sin(index * 0.6) + 2 * Math.sin(index * 0.13);
     return { t: Date.UTC(2026, 0, index + 1), open: close, close, high: close + 2, low: close - 2, volume: 10000 };
   });
-  await page.route("**/api/fyers/candles?**", (route) => route.fulfill({ json: { candles } }));
+  await page.route("**/api/broker/candles?**", (route) => route.fulfill({ json: { candles } }));
   await page.route("**/api/market/history?**", (route) => route.fulfill({ json: { candles: { TCS: candles } } }));
   const expected = autoLevels(candles);
   const fullHistory = candles;
@@ -27,7 +27,7 @@ try {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(`${base}/?stock=TCS`);
     const section = page.getByRole("region", { name: "Support and resistance", exact: true });
-    await section.getByText(/Fyers · daily candle/).waitFor();
+    await section.getByText(/Live broker feed · daily candle/).waitFor();
     const text = await section.innerText();
     for (const level of expected) {
       assert.ok(text.includes(`₹${formatPrice(level.price)}`), `Missing level ${level.price}`);

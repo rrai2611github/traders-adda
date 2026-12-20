@@ -34,8 +34,8 @@ function write(state: ReminderState) {
 }
 
 export function fyersLoginUrl(): string {
-  const redirect = fyersConfig()?.redirectUri ?? "http://127.0.0.1:3107/api/fyers/callback";
-  return `${new URL(redirect).origin}/api/fyers/login`;
+  const redirect = fyersConfig()?.redirectUri ?? "http://127.0.0.1:3107/api/broker/callback";
+  return `${new URL(redirect).origin}/api/broker/login`;
 }
 
 async function check(now = Date.now()) {
@@ -48,14 +48,14 @@ async function check(now = Date.now()) {
   if (connected) {
     // Tell you once that the login worked, but only if you were reminded first.
     if (state.sent > 0 && !state.confirmed && ownerAlertAddress()) {
-      await notifyOwner("Fyers is connected for today", ["✅ Fyers is connected for today. Live quotes are on."]);
+      await notifyOwner("Broker feed connected for today", ["✅ Broker feed connected for today. Live quotes are on."]);
       write({ ...state, confirmed: true });
     }
     return;
   }
   if (!reminderDue(minutes, state.sent)) return;
   const url = fyersLoginUrl();
-  await notifyOwner("Fyers login needed for today's live quotes", [`🔑 Fyers login needed for today's live quotes.\nOn your trading PC open: ${url}\nLogin takes about 20 seconds; tokens expire every day.${state.sent ? ` (reminder ${state.sent + 1} of ${REMINDER_MINUTES.length})` : ""}`]);
+  await notifyOwner("Broker login needed for today's live quotes", [`🔑 Broker login needed for today's live quotes.\nOn your trading PC open: ${url}\nLogin takes about 20 seconds; access expires every day.${state.sent ? ` (reminder ${state.sent + 1} of ${REMINDER_MINUTES.length})` : ""}`]);
   let opened = state.opened;
   if (!opened && process.env.FYERS_AUTO_OPEN_LOGIN === "1" && process.platform === "win32") {
     exec(`start "" "${url}"`, (error) => { if (error) console.error("[fyers] could not open the login page:", error.message); });

@@ -53,8 +53,8 @@ try {
   const page = context.pages()[0] ?? (await context.newPage());
   let problems = [];
   page.on("pageerror", (e) => problems.push(`script error: ${e.message.slice(0, 140)}`));
-  // Fyers answers 401 when it is not logged in; the charts then use Yahoo, so that is normal, not a fault.
-  const expected401 = (url) => url.includes("/api/fyers/");
+  // The broker feed answers 401 when it is not logged in; charts then use the delayed feed, so that is normal, not a fault.
+  const expected401 = (url) => url.includes("/api/broker/");
   page.on("console", (m) => { if (m.type() === "error" && !/favicon/i.test(m.text()) && !/status of 401/.test(m.text())) problems.push(`console error: ${m.text().slice(0, 140)}`); });
   page.on("requestfailed", (r) => { if (r.failure()?.errorText?.includes("ERR_ABORTED")) return; /* cancelled because the page moved on */ if (r.url().startsWith(BASE)) problems.push(`request failed: ${r.url().replace(BASE, "")}`); });
   page.on("response", (r) => { if (r.status() >= 400 && r.url().startsWith(BASE) && !r.url().includes("/_next/") && !/favicon/.test(r.url()) && !(r.status() === 401 && expected401(r.url()))) problems.push(`HTTP ${r.status()}: ${r.url().replace(BASE, "")}`); });
@@ -122,14 +122,14 @@ try {
         if (!(await moreTools.count())) fail(shellWhere, "More tools disclosure is missing");
         else if (await moreTools.evaluate((element) => element.open)) fail(shellWhere, "More tools should remain collapsed by default");
         await nav.locator('summary[aria-label="More tools"]').click();
-        for (const label of ["Market overview", "Stock ideas & charts", "Scanner directory", "Core setups", "Monthly setups", "Trade triggers", "How to use Traders Adda"]) {
+        for (const label of ["Market pulse", "Idea board", "All scanners", "Setup library", "Monthly bases", "Trigger scans", "User guide"]) {
           if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from More tools`);
         }
-        await page.getByRole("button", { name: "Scanner directory" }).first().click();
+        await page.getByRole("button", { name: "All scanners" }).first().click();
         await page.waitForURL(/\/#scanner-directory/, { timeout: 15_000 }).catch(() => {});
         await page.waitForTimeout(4000);
         const text = (await page.evaluate(() => document.body.innerText)).toLowerCase();
-        if (!text.includes("find a scanner")) fail(shellWhere, "the More > Scanner directory link did not open its page"); else ok(shellWhere, "primary links and More tools are available; Scanner directory opens");
+        if (!text.includes("find a scanner")) fail(shellWhere, "the More > All scanners link did not open its page"); else ok(shellWhere, "primary links and More tools are available; All scanners opens");
       } else if (await sideways()) fail(shellWhere, "the page scrolls sideways"); else ok(shellWhere, "switch present");
       if (problems.length) fail(shellWhere, [...new Set(problems)].slice(0, 4).join(" | "));
     }

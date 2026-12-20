@@ -145,7 +145,7 @@ export function StockComparisonPanel({
             </table>
           </div>
           <p className="px-4 py-2 text-[10px] leading-4 text-slate-500">
-            Missing scan values are shown as — or “Not in current scan.” Company data reflects the latest available reports (Yahoo Finance sales/profit; NSE ownership filings) and does not change tested picks or risk checks.
+            Missing scan values are shown as — or “Not in current scan.” Company data reflects the latest available reports (market data sales/profit; NSE ownership filings) and does not change tested picks or risk checks.
           </p>
         </>
       )}

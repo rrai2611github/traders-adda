@@ -80,7 +80,7 @@ export function SetupLab() {
 
   return (
     <WorkspaceFrame id="setup-lab" className="scroll-mt-28">
-      <WorkspaceHero eyebrow="Research" icon="setups" title="Setup lab"
+      <WorkspaceHero eyebrow="Research" icon="setups" title="Pattern lab"
         description="Build a setup from trend, strength, base and market conditions, then see what actually happened next to every past stock-day that met it, recomputed from the price history each time you change a filter." />
       <div className="space-y-4 p-4 sm:p-5">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{error}{data ? " Showing the previous result." : ""}</p>}

@@ -52,6 +52,6 @@ test("strategy health: each verdict in words and colour; running and failed are 
   const running = healthTile({ status: "running", message: "Updating saved price history" });
   assert.deepEqual([running.big, running.href, running.sub], ["Checking…", "/positions#strategy-check", "Updating saved price history"]);
   assert.equal(healthTile({ status: "failed" }).big, "Unavailable");
-  assert.equal(healthTile({ status: "failed", message: "Yahoo refresh failed." }).sub, "Yahoo refresh failed.");
+  assert.equal(healthTile({ status: "failed", message: "Delayed feed refresh failed." }).sub, "Delayed feed refresh failed.");
   assert.equal(healthTile(null).big, "Checking…");
 });

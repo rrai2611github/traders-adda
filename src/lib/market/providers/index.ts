@@ -15,7 +15,7 @@ export type {
  * Resolves the active data source from `MARKET_PROVIDER`.
  *
  * Kite is selected only when both credentials are present. Otherwise the
- * active source is explicitly Yahoo Finance, so the surfaced attribution
+ * active source is the delayed market feed, so the surfaced attribution
  * matches the provider serving the data.
  */
 function createProvider(): MarketDataProvider {

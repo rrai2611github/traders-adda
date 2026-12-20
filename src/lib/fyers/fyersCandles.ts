@@ -59,7 +59,7 @@ async function withSeries<T>(symbol: string, fetchFor: (fyersSymbol: string) => 
       throw error;
     }
   }
-  throw lastError ?? new Error(`No Fyers history for ${symbol}`);
+  throw lastError ?? new Error(`No broker history for ${symbol}`);
 }
 
 async function loadDaily(symbol: string, sessions: number): Promise<FyersCandles> {

@@ -2,6 +2,7 @@ import type { IndexContext } from "../market/indexContext";
 import type { IndexAnalysis } from "../market/indexAnalysis";
 import type { IndexOutlookRecord } from "../market/indexOutlookJournal";
 import { getMarketStatus, istDateKey } from "../market/marketHours.ts";
+import { marketSourceLabel } from "../market/quoteQuality.ts";
 import { AMBER, GREEN, RED, dataTable, esc, stockCell, tag } from "./compactEmail.ts";
 import { BRAND } from "./brand.ts";
 import type { HourlyIndexRead } from "../market/indexHourly.ts";
@@ -124,7 +125,7 @@ export function buildIndexEmailSection(input: IndexEmailInput, now: number): { h
   }
   const notes = [
     context.leadership, context.volatility,
-    `Generated ${clock(context.generatedAt)} IST; constituent snapshot ${context.breadthAsOf ? `${clock(context.breadthAsOf)} IST` : "unavailable"}; source ${context.source}.`,
+    `Generated ${clock(context.generatedAt)} IST; constituent snapshot ${context.breadthAsOf ? `${clock(context.breadthAsOf)} IST` : "unavailable"}; source ${marketSourceLabel(context.source)}.`,
     "Completed daily/weekly context; conditional references, not forecasts.",
     "Historical breadth uses current membership, not point-in-time constituents. Levels are price structure, not option OI.",
     ...(input.error ? [input.error] : []),

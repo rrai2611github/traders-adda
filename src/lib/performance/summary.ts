@@ -192,11 +192,11 @@ export function indexAutomation(s: IndexPaperSnapshot, live: boolean, now: numbe
       href: "/scalp/index-paper", mode: enabled ? "Automatic paper entries enabled" : "Automatic paper entries off",
       state: !enabled ? "idle" : failed || health.state === "error" ? "error" : !live ? "idle" : blocked || !connected || health.state === "watch" ? "watch" : "ok",
       status: !enabled ? "Automation off" : failed ? "Evaluation failed - retry pending" : !live ? "Market closed"
-        : !connected ? "Fyers login required" : blocked ? "Paper entries blocked" : health.state === "error" ? "Engine error" : health.state === "watch" ? "Monitoring blocked"
+        : !connected ? "Broker login required" : blocked ? "Paper entries blocked" : health.state === "error" ? "Engine error" : health.state === "watch" ? "Monitoring blocked"
           : last?.result === "placed" ? "Paper order created" : last ? "Waiting for next setup" : "Waiting for first evaluation",
       cadence: "Completed hourly bars, 10:16-14:30 IST; failed evaluations retry after at least 60 seconds",
       lastAttemptAt: last?.at ?? null, lastSuccessAt: success?.at ?? null,
-      detail: last?.message ?? (!connected ? "Connect Fyers for futures data." : "No recorded evaluation. An engine heartbeat alone does not mean this strategy has run."),
+      detail: last?.message ?? (!connected ? "Connect your broker for futures data." : "No recorded evaluation. An engine heartbeat alone does not mean this strategy has run."),
     };
   });
 }
@@ -209,7 +209,7 @@ export function straddleAutomation(s: PaperStraddleReport, live: boolean, now: n
   return {
     id: "straddle", title: "Nifty / Bank Nifty short straddles", href: "/scalp/paper", mode: "Option-candle paper recorder",
     state: s.lastError ? "error" : unresolved || (live && (!connected || stale || !current)) ? "watch" : live ? "ok" : "idle",
-    status: s.lastError ? "Recording failed" : !connected && live ? "Fyers login required" : unresolved ? "Incomplete older records"
+    status: s.lastError ? "Recording failed" : !connected && live ? "Broker login required" : unresolved ? "Incomplete older records"
       : !live ? "Market closed" : stale || !current ? "Waiting for current recording" : "Recording paper sessions",
     cadence: "Every 5 minutes during trading; 10-minute recovery after close until 23:00 IST",
     lastAttemptAt: s.lastRunAt, lastSuccessAt: !s.lastError && current ? s.lastRunAt : null,

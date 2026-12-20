@@ -1,15 +1,15 @@
 "use client";
 
 import { useMemo } from "react";
-import Link from "next/link";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import { useSavedScans } from "@/hooks/useSavedScans";
 import { matchesScreener } from "@/lib/screen/stockScreener";
 
-export function SavedScanMatchesCard({ scan, scanError, onOpenStock }: {
+export function SavedScanMatchesCard({ scan, scanError, onOpenStock, onManageScans }: {
   scan: ScreenScan | null;
   scanError: boolean;
   onOpenStock: (symbol: string) => void;
+  onManageScans: () => void;
 }) {
   const { saved, savedLoading, savedError } = useSavedScans();
   const rows = scan?.rows;
@@ -32,9 +32,9 @@ export function SavedScanMatchesCard({ scan, scanError, onOpenStock }: {
             {scan && ` · ${scan.source.label} · ${new Date(scan.updatedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST`}
           </p>
         </div>
-        <Link href="/#stock-screener" className="shrink-0 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50">
+        <button type="button" onClick={onManageScans} className="shrink-0 rounded-lg border border-emerald-200 bg-white px-3 py-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
           Manage scans
-        </Link>
+        </button>
       </div>
       {savedError && <p role="alert" className="mt-2 text-xs font-semibold text-rose-700">{savedError}</p>}
       {scanError && scan && <p role="status" className="mt-2 text-xs font-semibold text-amber-800">Scan refresh failed; these matches use the last available snapshot.</p>}

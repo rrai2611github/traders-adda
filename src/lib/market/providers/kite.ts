@@ -162,7 +162,7 @@ async function throttle(bucket: string, gapMs: number): Promise<void> {
 
 class KiteProvider implements MarketDataProvider {
   readonly id = "kite";
-  readonly label = "Kite API";
+  readonly label = "Connected broker feed";
   readonly isRealtime = true;
 
   private polling = new Map<string, ReturnType<typeof setInterval>>();

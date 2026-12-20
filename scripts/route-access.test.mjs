@@ -12,6 +12,10 @@ test("members can reach saved scans and the fixed member backtest, but not admin
     kind: "forbidden",
     error: "This feature is only available to administrators.",
   });
+  assert.deepEqual(routeAccess("/api/broker/status", true, "user"), {
+    kind: "forbidden",
+    error: "This feature is only available to administrators.",
+  });
   assert.deepEqual(routeAccess("/performance", false, "user"), { kind: "redirect" });
   assert.deepEqual(routeAccess("/opencode", false, "user"), { kind: "redirect" });
 });

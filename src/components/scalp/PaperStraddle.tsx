@@ -54,15 +54,15 @@ export function PaperStraddle() {
             <span className="rounded-full bg-amber-900/60 px-2 py-0.5 text-[10px] font-bold text-amber-200">PAPER · NO REAL ORDERS</span>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            The 09:20 short straddle from the backtest, tracked with <b className="text-slate-200">real Fyers option prices</b>: sell the ATM call and put of the
-            nearest expiry at 09:20, stop each leg 25% above its sale price, buy back the rest at 15:15. One lot each, after Fyers charges and slippage.
+            The 09:20 short straddle from the backtest, tracked with <b className="text-slate-200">real broker option prices</b>: sell the ATM call and put of the
+            nearest expiry at 09:20, stop each leg 25% above its sale price, buy back the rest at 15:15. One lot each, after broker charges and slippage.
             It also records what the backtest model would have sold for, to measure how far the model is from reality.
           </p>
         </header>
 
         {report && !report.fyers.connected ? (
           <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
-            Fyers is not connected today, so nothing new can be recorded. <a href="/api/fyers/login" className="font-bold underline">Connect Fyers</a>.
+            Broker feed is not connected today, so nothing new can be recorded. <a href="/api/broker/login" className="font-bold underline">Connect broker</a>.
             Connect before 15:15 on expiry days: once a contract expires its prices are gone. Other days in the current expiry cycle are filled in automatically later.
           </div>
         ) : null}
@@ -88,7 +88,7 @@ export function PaperStraddle() {
             <DayTable days={report.days} today={report.asOfDay} />
             <p className="text-[11px] text-slate-500">
               Last updated {report.lastRunAt ? new Date(report.lastRunAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" }) : "never"}.
-              While Fyers is connected, the app follows today&apos;s trade from 09:21 every 5 minutes (every minute while this page is open) and closes it after 15:15.
+              While the broker feed is connected, the app follows today&apos;s trade from 09:21 every 5 minutes (every minute while this page is open) and closes it after 15:15.
               Fills use the 1-minute candle open (stops: the stop price, or the open if it gapped past), plus ₹0.5 (Nifty) / ₹1 (Bank Nifty) slippage per side in the costs.
               Real fills at the bid/ask can be worse. Margin for a naked straddle is roughly ₹2–3 lakh per lot.
             </p>
@@ -158,7 +158,7 @@ function DayTable({ days, today }: { days: PaperDay[]; today: string }) {
   if (!days.length) {
     return (
       <div className="rounded-xl border border-slate-800 bg-[#0b1220] px-4 py-6 text-center text-sm text-slate-400">
-        No paper days yet. Days are recorded once Fyers is connected.
+        No paper days yet. Days are recorded once the broker feed is connected.
       </div>
     );
   }

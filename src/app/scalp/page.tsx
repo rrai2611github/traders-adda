@@ -7,13 +7,13 @@ export const metadata: Metadata = {
 };
 
 interface ScalpPageProps {
-  searchParams: Promise<{ fyers?: string; message?: string }>;
+  searchParams: Promise<{ broker?: string; message?: string }>;
 }
 
 export default async function Page({ searchParams }: ScalpPageProps) {
-  const { fyers, message } = await searchParams;
-  const notice = fyers === "connected" || fyers === "error" || fyers === "not-configured"
-    ? { kind: fyers as "connected" | "error" | "not-configured", message: message?.slice(0, 200) }
+  const { broker, message } = await searchParams;
+  const notice = broker === "connected" || broker === "error" || broker === "not-configured"
+    ? { kind: broker as "connected" | "error" | "not-configured", message: message?.slice(0, 200) }
     : null;
   return <ScalpDesk notice={notice} />;
 }

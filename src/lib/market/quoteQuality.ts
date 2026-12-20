@@ -13,9 +13,18 @@ export function quoteEntryIssue(quote: QuoteTiming, now: number, maxAge: number)
   return null;
 }
 
+/** User-facing name for a stored provider id. Never expose the internal feed name. */
+export function marketSourceLabel(id: string | null | undefined): string {
+  if (id === "fyers") return "Live broker feed";
+  if (id === "yahoo") return "Delayed market feed";
+  if (id === "kite") return "Connected broker feed";
+  if (id === "mock") return "Simulated feed";
+  return "Market data feed";
+}
+
 export function quoteSourceLabel(quote: QuoteTiming): string {
-  const source = quote.source === "fyers" ? "Fyers" : quote.source === "yahoo" ? "Yahoo / fallback" :
-    quote.source === "kite" ? "Kite" : quote.source === "mock" ? "Simulated" : "Source not recorded";
+  const source = quote.source === "fyers" ? "Live broker feed" : quote.source === "yahoo" ? "Delayed fallback feed" :
+    quote.source === "kite" ? "Connected broker feed" : quote.source === "mock" ? "Simulated" : "Source not recorded";
   return `${source} · ${(quote.source === "fyers" && quote.tradeTimestamp == null) || quote.tradeTimestamp === null || quote.timestampBasis === "fetch" || quote.timestampBasis === "session"
     ? "trade-time freshness unverified" : "provider timestamp; latency not guaranteed"}`;
 }

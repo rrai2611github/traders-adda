@@ -11,6 +11,7 @@ import { callProgress, shortDay } from "@/lib/radar/pickCalls";
 import { holdPosition, pickTerm } from "@/lib/screen/pickTerm";
 import type { FeedEvent, ScanRow } from "@/hooks/useScreenScan";
 import { formatPercent, formatPrice } from "@/lib/format";
+import { marketSourceLabel } from "@/lib/market/quoteQuality";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { OVERBOUGHT_PERCENT, OVERSOLD_PERCENT } from "@/lib/screen/breadthHistory";
 import { rankTopRatedResearch, type SectorSummary } from "@/lib/screen/commandCenter";
@@ -611,7 +612,7 @@ function Top10HistoryDisclosure({ snapshots }: { snapshots: ReadonlyArray<Top10R
               <summary className="flex cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 text-[11px] font-bold text-slate-700">
                 <span>{snapshot.sessionDateKey} · {snapshot.entries.length} stocks</span>
                 <span className="font-normal text-slate-500">
-                  {snapshot.sourceId} · {new Date(snapshot.scannedAt).toLocaleTimeString("en-IN", {
+                  {marketSourceLabel(snapshot.sourceId)} · {new Date(snapshot.scannedAt).toLocaleTimeString("en-IN", {
                     timeZone: "Asia/Kolkata",
                     hour: "2-digit",
                     minute: "2-digit",

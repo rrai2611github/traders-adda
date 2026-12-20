@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   const selected = "symbols" in body && Array.isArray(body.symbols) ? body.symbols : [];
   const intent = resolveResearchIntent(body.message, explicit.length ? undefined : context, explicit.length > 0 || selected.length > 0) ??
     (explicit.length && body.message.trim().toUpperCase() === explicit.join(" ") ? "analysis" : null);
-  if (!intent) return Response.json({ error: "I can explain radar stocks, market breadth, strategies, app features, paper results, Fyers/email/engine status and individual stocks. Try 'Which stocks should I keep on my radar?' No unrestricted AI, predictions, news, fundamentals, private holdings or trade actions." }, { status: 422, headers });
+  if (!intent) return Response.json({ error: "I can explain radar stocks, market breadth, strategies, app features, paper results, broker feed/email/engine status and individual stocks. Try 'Which stocks should I keep on my radar?' No unrestricted AI, predictions, news, fundamentals, private holdings or trade actions." }, { status: 422, headers });
   const applicationScope = APPLICATION_INTENTS.includes(intent);
   if (!applicationScope && /\bintraday\b|\bscalp\b|\b\d+\s*(min|minute|hour|hr)\b/i.test(body.message)) {
     return Response.json({ error: `This stock answer uses daily-price trend data, not intraday candles. I cannot verify an intraday bullish/bearish call here. Use the${isAdmin ? " stock chart or Scalp Desk" : " stock chart"} for that timeframe, or ask for the daily trend.` }, { status: 422, headers });

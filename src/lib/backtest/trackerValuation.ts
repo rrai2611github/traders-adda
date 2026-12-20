@@ -17,7 +17,7 @@ export function trackerValuation(position: { quantity: number; spent: number }, 
   return {
     price: quote.ltp, value, pnl: value - position.spent,
     gain: position.spent > 0 ? (value / position.spent - 1) * 100 : null,
-    label: `${label} · ${quote.source === "fyers" ? "Fyers" : quote.source === "yahoo" ? "Yahoo" : quote.source === "kite" ? "Kite" : quoteSourceLabel(quote)}`,
+    label: `${label} · ${quote.source === "fyers" ? "Live broker feed" : quote.source === "yahoo" ? "Delayed fallback feed" : quote.source === "kite" ? "Connected broker feed" : quoteSourceLabel(quote)}`,
     tradeAt: quote.tradeTimestamp ?? (quote.timestampBasis === "trade" ? quote.timestamp : null),
     fetchedAt,
   };

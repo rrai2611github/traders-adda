@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
   }
   const sessions = Math.min(1000, Math.max(20, Number(params.get("sessions")) || 750));
   if (!fyersConnected().connected) {
-    return NextResponse.json({ error: "Fyers not connected" }, { status: 401, headers: noStore });
+    return NextResponse.json({ error: "Broker feed not connected" }, { status: 401, headers: noStore });
   }
   try {
     const data = resolution === "D" ? await getFyersDailyCandles(symbol, sessions) : await getFyersIntradayCandles(symbol, resolution);

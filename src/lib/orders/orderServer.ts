@@ -57,7 +57,7 @@ export function ordersView(now = Date.now()) {
   const sent = readSent();
   const mode = ordersMode();
   const fyers = fyersConnected();
-  const liveBlocks = mode === "live" && !fyers.connected ? ["Connect Fyers for today first (the login is daily)."] : [];
+  const liveBlocks = mode === "live" && !fyers.connected ? ["Connect your broker for today first (the login is daily)."] : [];
   return {
     mode,
     planDay: plan?.lastDay ?? null,
@@ -78,7 +78,7 @@ function validNumber(value: unknown): number | undefined {
 }
 
 function withBrokerStatus(result: OrderResult, order: FyersOrderBookRow | undefined): OrderResult {
-  if (!order) return { ...result, brokerState: "unknown", brokerMessage: "Not found in today's Fyers order book. Check the broker before taking any action." };
+  if (!order) return { ...result, brokerState: "unknown", brokerMessage: "Not found in today's broker order book. Check with your broker before taking any action." };
   const brokerState = brokerOrderState(order.status, order.filledQty, order.remainingQuantity);
   return {
     ...result,

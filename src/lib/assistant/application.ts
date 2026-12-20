@@ -50,7 +50,7 @@ export function applicationAnswer(intent: ResearchIntent, now: number, report?: 
     sections: [{ title: "Supported questions", lines: [
       "Which stocks should I keep on my radar? — existing Top Picks/watch candidates and evidence.",
       "How is the market? — breadth, gate and scan coverage. Analyse SBIN / compare SBIN and ICICIBANK — stock facts.",
-      "Which strategy do we use? How are the paper results? Why is Fyers/email/paper trading not working? — existing rules, result records and reported status.",
+      "Which strategy do we use? How are the paper results? Why is the broker feed/email/paper trading not working? — existing rules, result records and reported status.",
       "Scanners discover setups; ratings are check scores, not win probabilities. Use Core Setups, Monthly Setups and older scanners as separately labelled research.",
     ] }, { title: "Limitations", lines: ["This is a local intent-based chatbot, not an unrestricted language model. Unknown questions are explicitly rejected.", "No news, fundamentals, private holdings, credentials, order actions, settings changes or external AI calls. Selected stocks and the last app topic support follow-ups only in page memory."] }],
   };

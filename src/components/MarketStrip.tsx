@@ -76,7 +76,7 @@ export function MarketStrip() {
       try {
         const [b, f] = await Promise.all([
           fetch("/api/market/breadth", { cache: "no-store", signal: controller.signal }),
-          isAdmin ? fetch("/api/fyers/status", { cache: "no-store", signal: controller.signal }).catch(() => null) : Promise.resolve(null),
+          isAdmin ? fetch("/api/broker/status", { cache: "no-store", signal: controller.signal }).catch(() => null) : Promise.resolve(null),
         ]);
         if (!alive) return;
         if (b.ok) { setBreadth((await b.json()) as BreadthPayload); setFailed(false); }
@@ -103,10 +103,10 @@ export function MarketStrip() {
   const extreme = breadthExtreme(latest.above[50]);
   const quoteAge = fyers?.connected ? ageLabel(fyers.feed?.freshestQuoteAgeMs ?? null) : null;
   const feed = fyers?.connected
-    ? `Live prices from Fyers${quoteAge ? `, newest ${quoteAge}` : ""}.`
+    ? `Live broker prices${quoteAge ? `, newest ${quoteAge}` : ""}.`
     : isAdmin
-      ? `Prices from ${breadth.source.id === "yahoo" ? "Yahoo" : breadth.source.label}, up to a minute behind. Log in to Fyers for live prices.`
-      : `Prices from ${breadth.source.id === "yahoo" ? "Yahoo" : breadth.source.label}, up to a minute behind.`;
+      ? "Delayed market prices, up to a minute behind. Connect your broker for live prices."
+      : "Delayed market prices, up to a minute behind.";
 
   return (
     <section aria-label="Is it a good day to buy" className={`rounded-xl border border-l-4 shadow-sm ${verdict.box} ${verdict.edge}`}>

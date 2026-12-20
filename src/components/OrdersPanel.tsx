@@ -99,7 +99,7 @@ export function OrdersPanel() {
           <h2 className="text-[16px] font-extrabold text-slate-900">Order approvals{view.planDay ? <span className="ml-2 text-[11.5px] font-semibold text-slate-500">· plan from {view.planDay}</span> : null}</h2>
           <p className="mt-1 text-[12px] text-slate-600">These are proposed real buys, separate from your paper strategy and position journal. No order is sent until you review and confirm.</p>
         </div>
-        <span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${live ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-700"}`} title={live ? "A confirmed approval can place real orders with Fyers." : "Approval only checks and logs these orders. Nothing is sent to the broker."}>{live ? "Real orders enabled" : "Dry run · no broker order"}</span>
+        <span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${live ? "bg-rose-100 text-rose-800" : "bg-slate-100 text-slate-700"}`} title={live ? "A confirmed approval can place real orders with your broker." : "Approval only checks and logs these orders. Nothing is sent to the broker."}>{live ? "Real orders enabled" : "Dry run · no broker order"}</span>
       </div>
 
       <details className="rounded-xl bg-slate-50 px-3 py-2 text-[12px] text-slate-700">
@@ -107,8 +107,8 @@ export function OrdersPanel() {
         <ol className="mt-2 list-decimal space-y-1 pl-5 leading-5">
           <li>Review each proposed buy, quantity, limit price and stop below.</li>
           <li>Select <b>Review and approve</b>, then confirm on the next prompt. That second confirmation is required for every submission.</li>
-          <li>In dry-run mode, it only records a simulation. Real orders require live order mode and an active Fyers login; the confirm action then sends the listed buys to Fyers.</li>
-          <li>After a real buy fills, verify the quantity and average price with Fyers, set its stop in your broker, then enter the actual fill under <b>Your real positions</b>. The app does not sync broker holdings or submit sell orders.</li>
+          <li>In dry-run mode, it only records a simulation. Real orders require live order mode and an active broker connection; the confirm action then sends the listed buys to your broker.</li>
+          <li>After a real buy fills, verify the quantity and average price with your broker, set its stop in your broker account, then enter the actual fill under <b>Your real positions</b>. The app does not sync broker holdings or submit sell orders.</li>
         </ol>
       </details>
 
@@ -140,9 +140,9 @@ export function OrdersPanel() {
 
       {n > 0 && view.blocks.length > 0 && !view.alreadySent && <p role="alert" className="rounded-lg bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-900">Cannot send yet: {view.blocks.join(" ")}</p>}
       {view.alreadySent && <p className="rounded-lg bg-slate-50 px-3 py-2 text-[12px] font-semibold text-slate-700">These orders were already sent. Check your broker&apos;s order list.</p>}
-      {live && shown?.some((result) => result.orderId) && <p className="text-[11px] text-slate-500">Broker status is checked from today&apos;s Fyers order book every 30 seconds. Verify fills in Fyers before recording them in your positions.</p>}
+      {live && shown?.some((result) => result.orderId) && <p className="text-[11px] text-slate-500">Broker status is checked from today&apos;s broker order book every 30 seconds. Verify fills with your broker before recording them in your positions.</p>}
       {error && <p role="alert" className="rounded-lg bg-rose-50 px-3 py-2 text-[12px] font-semibold text-rose-800">{error}</p>}
-      {view.orderStatusError && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-900">{view.orderStatusError} Do not submit the same orders again until you verify them with Fyers.</p>}
+      {view.orderStatusError && <p role="status" className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-[12px] font-semibold text-amber-900">{view.orderStatusError} Do not submit the same orders again until you verify them with your broker.</p>}
 
       {n > 0 && view.blocks.length === 0 && !view.alreadySent && (
         <div className="flex flex-wrap items-center gap-2">
@@ -150,7 +150,7 @@ export function OrdersPanel() {
             <button type="button" onClick={() => setConfirming(true)} className="rounded-lg bg-emerald-600 px-3.5 py-1.5 text-[12.5px] font-bold text-white hover:bg-emerald-700">Review and approve {n} order{n === 1 ? "" : "s"}</button>
           ) : (
             <>
-              <span className="text-[12px] font-semibold text-slate-800">{live ? `Place ${n} real order${n === 1 ? "" : "s"} with Fyers now?` : `Run a dry run of ${n} order${n === 1 ? "" : "s"}? Nothing will be sent.`}</span>
+              <span className="text-[12px] font-semibold text-slate-800">{live ? `Place ${n} real order${n === 1 ? "" : "s"} with your broker now?` : `Run a dry run of ${n} order${n === 1 ? "" : "s"}? Nothing will be sent.`}</span>
               <button type="button" disabled={busy} onClick={() => void approve()} className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-bold text-white disabled:opacity-60 ${live ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700"}`}>{busy ? "Working…" : live ? "Yes, place them" : "Yes, run it"}</button>
               <button type="button" disabled={busy} onClick={() => setConfirming(false)} className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-[12.5px] font-bold text-slate-700 hover:bg-slate-100">Cancel</button>
             </>
@@ -162,7 +162,7 @@ export function OrdersPanel() {
         <ul className="space-y-0.5 text-[12px]" aria-label="What happened to each order">
           {shown.map((r) => (
             <li key={r.symbol} className={resultTone(r)}>
-              <b>{r.symbol}</b>: {r.brokerState ? brokerStateLabel[r.brokerState] : r.status === "placed" ? "Submitted to Fyers" : r.status === "dry-run" ? "Dry run; nothing sent" : r.status}. {r.detail}
+              <b>{r.symbol}</b>: {r.brokerState ? brokerStateLabel[r.brokerState] : r.status === "placed" ? "Submitted to broker" : r.status === "dry-run" ? "Dry run; nothing sent" : r.status}. {r.detail}
               {r.filledQty != null ? ` Filled ${r.filledQty}${r.remainingQuantity != null ? ` · ${r.remainingQuantity} remaining` : ""}${r.tradedPrice ? ` at ₹${px(r.tradedPrice)}` : ""}.` : ""}
               {r.brokerMessage ? ` ${r.brokerMessage}` : ""}{r.orderId ? ` (order ${r.orderId})` : ""}
             </li>

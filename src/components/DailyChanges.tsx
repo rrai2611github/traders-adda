@@ -71,7 +71,7 @@ export function DailyChanges({ keep }: { keep: ((symbol: string) => boolean) | n
 
   return (
     <WorkspaceFrame id="daily-changes" className="scroll-mt-28">
-      <WorkspaceHero eyebrow="What changed" icon="setups" title="Daily setup changes"
+      <WorkspaceHero eyebrow="Setup changes" icon="setups" title="What changed"
         description="Stocks that crossed a line on the latest session: entered or left Stage 2, broke out of a base, crossed their 50 or 200-day average. Each is a plain fact checked against both sessions, not a score." />
       <div className="space-y-4 p-4 sm:p-5">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{error}{data ? " Retained results may be stale." : " No results substituted."}</p>}

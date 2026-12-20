@@ -19,7 +19,7 @@ export function useFyersChartCandles(symbol: string, sessions = 750, enabled = t
     let disposed = false;
     const load = async () => {
       try {
-        const res = await fetch(`/api/fyers/candles?symbol=${encodeURIComponent(symbol)}&sessions=${sessions}`, { cache: "no-store" });
+        const res = await fetch(`/api/broker/candles?symbol=${encodeURIComponent(symbol)}&sessions=${sessions}`, { cache: "no-store" });
         if (!res.ok) throw new Error(String(res.status));
         const json = (await res.json()) as { candles?: Candle[] };
         if (!disposed) setState(json.candles?.length ? { symbol, candles: json.candles } : null);
@@ -58,9 +58,9 @@ export function useFyersIntradayCandles(symbol: string, resolution: IntradayTime
     let timer: number | undefined;
     const load = async () => {
       try {
-        const res = await fetch(`/api/fyers/candles?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}`, { cache: "no-store" });
+        const res = await fetch(`/api/broker/candles?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}`, { cache: "no-store" });
         const json = (await res.json()) as { candles?: Candle[]; error?: string };
-        if (!res.ok) throw new Error(res.status === 401 ? "Fyers login expired. Reconnect on the Index Scalp Desk." : json.error || `HTTP ${res.status}`);
+        if (!res.ok) throw new Error(res.status === 401 ? "Broker login expired. Reconnect on the Index scalp desk." : json.error || `HTTP ${res.status}`);
         if (!disposed) setState({ key, candles: json.candles ?? [], error: null });
       } catch (error) {
         // Keep the last good candles on a failed refresh.

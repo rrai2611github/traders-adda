@@ -117,14 +117,14 @@ export function IndexPaperDesk() {
             <span className="rounded-full bg-amber-900/60 px-2 py-0.5 text-[10px] font-bold text-amber-200">PAPER · NO REAL ORDERS</span>
           </div>
           <p className="mt-1 text-xs text-slate-400">
-            Nifty and Bank Nifty <b className="text-slate-200">near-month futures</b>, long or short, in lots, filled on live Fyers prices. The server engine manages stops, targets and the 15:15 square-off
+            Nifty and Bank Nifty <b className="text-slate-200">near-month futures</b>, long or short, in lots, filled on live broker prices. The server engine manages stops, targets and the 15:15 square-off
             even with this page closed. Costs use the Scalp Desk futures model (brokerage, STT, exchange, GST, slippage). The checklist below is your daily-trend and hourly-entry framework; it is unproven, so this desk is how you test it.
           </p>
         </header>
 
         {snap && !snap.engine.fyers && (
           <div className="rounded-lg border border-amber-900 bg-amber-950/40 px-3 py-2 text-xs text-amber-200">
-            Fyers is not connected today, so futures prices and fills are unavailable. <a href="/api/fyers/login" className="font-bold underline">Connect Fyers</a>.
+            Broker feed is not connected today, so futures prices and fills are unavailable. <a href="/api/broker/login" className="font-bold underline">Connect broker</a>.
           </div>
         )}
         {snap?.engine.pausedReason && snap.engine.fyers && <div className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300">Engine paused: {snap.engine.pausedReason}.</div>}
@@ -147,7 +147,7 @@ export function IndexPaperDesk() {
 
         {snap && (
           <section className="rounded-xl border border-slate-800 bg-[#0b1220] p-4">
-            <p className="mb-3 text-xs text-amber-300">Fyers quotes poll/reuse 15 seconds. A fetch timestamp or session date is not an exchange tick: new entries require a recent explicit trade time. Existing stops still use sampled quotes; fills are estimates.</p>
+            <p className="mb-3 text-xs text-amber-300">Broker quotes poll/reuse 15 seconds. A fetch timestamp or session date is not an exchange tick: new entries require a recent explicit trade time. Existing stops still use sampled quotes; fills are estimates.</p>
             {(["NIFTY", "BANKNIFTY"] as IndexKey[]).map((index) => {
               const quote = snap.quotes[index];
               return quote ? <p key={index} className="mb-2 text-xs text-slate-400">{NAMES[index]}: {quoteSourceLabel(quote)} · Provider/session {clock(quote.timestamp)} IST{quote.fetchedAt ? ` · Fetched ${clock(quote.fetchedAt)} IST` : ""}</p> : null;

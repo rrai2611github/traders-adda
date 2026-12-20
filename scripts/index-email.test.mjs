@@ -44,7 +44,7 @@ test("hourly compares fresh emailed snapshots with frozen morning levels, not mo
     assert.match(body, /Above R · weak breadth/);
     assert.match(body, /Caution: Nifty above resistance on weak breadth/);
     assert.match(body, /\+10pp since last/);
-    assert.doesNotMatch(body, /not exchange-verified|via yahoo/i);
+    assert.doesNotMatch(body, /not exchange-verified|via yahoo|yahoo|fyers/i);
     assert.match(body, /not hourly candles/);
   }
   assert.match(section.html, /BANKNIFTY &lt;check&gt;/);

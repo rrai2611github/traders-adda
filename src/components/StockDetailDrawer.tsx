@@ -488,13 +488,13 @@ export function StockDetailDrawer({
           {tab === 'chart' && <>
             <div>
               <ProChart candles={chartCandles} levels={levels} symbol={symbol} intraday={fyersCandles != null} />
-              <p className="mt-1 text-right text-[11px] text-slate-500">{fyersCandles ? "Chart data: Fyers (NSE). Daily/weekly/monthly plus 1m-1h intraday. Ratings and levels use the scanner's data." : isAdmin ? "Chart data: Yahoo Finance (delayed). Log in to Fyers on the Index Scalp Desk for Fyers charts." : "Chart data: Yahoo Finance (delayed)."}</p>
+              <p className="mt-1 text-right text-[11px] text-slate-500">{fyersCandles ? "Chart data: live broker feed (NSE). Daily/weekly/monthly plus 1m-1h intraday. Ratings and levels use the scanner's data." : isAdmin ? "Chart data: delayed market feed. Connect your broker on the Index scalp desk for intraday charts." : "Chart data: delayed market feed."}</p>
             </div>
-            <StockSupportResistance candles={chartCandles} source={fyersCandles ? "Fyers" : "Yahoo Finance (delayed)"} />
+            <StockSupportResistance candles={chartCandles} source={fyersCandles ? "Live broker feed" : "Delayed market feed"} />
             <Card title="Chart context" subtitle="Use chart levels as reference only; confirm with fresh execution data.">
               <div className="flex flex-wrap gap-2 text-xs text-slate-600">
                 <span className="rounded-full bg-slate-100 px-2.5 py-1">Pivot / plan levels shown on chart when available</span>
-                <span className="rounded-full bg-slate-100 px-2.5 py-1">Data source: {fyersCandles ? 'Fyers' : 'Yahoo Finance delayed'}</span>
+                <span className="rounded-full bg-slate-100 px-2.5 py-1">Data source: {fyersCandles ? "Live broker feed" : "Delayed market feed"}</span>
               </div>
             </Card>
           </>}

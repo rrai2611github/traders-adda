@@ -76,5 +76,5 @@ for (let i = 0; i < retry.length; i += 10) {
 }
 if (failedBatches > 3) throw new Error(`${failedBatches} batches failed; not overwriting the existing file.`);
 const sorted = Object.fromEntries(Object.entries(caps).sort(([a], [b]) => a.localeCompare(b)));
-writeFileSync(OUT, `${JSON.stringify({ generatedAt: new Date().toISOString(), source: "Yahoo Finance batch quote (marketCap, converted to crore rupees)", count: Object.keys(sorted).length, caps: sorted }, null, 1)}\n`);
+writeFileSync(OUT, `${JSON.stringify({ generatedAt: new Date().toISOString(), source: "Market data batch quote (marketCap, converted to crore rupees)", count: Object.keys(sorted).length, caps: sorted }, null, 1)}\n`);
 console.log(`Wrote ${Object.keys(sorted).length} market caps to ${OUT}. Without one: ${missing.length}${missing.length ? ` (${missing.slice(0, 15).join(", ")}${missing.length > 15 ? ", ..." : ""})` : ""}.`);

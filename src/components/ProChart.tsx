@@ -783,11 +783,11 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
         {intra.loading ? (
           <>
             <div className="h-2 w-48 animate-pulse rounded-full bg-slate-200" />
-            <span className="text-xs font-semibold text-slate-400">Loading {INTRADAY_TIMEFRAMES[intradayTf].label} candles from Fyers…</span>
+            <span className="text-xs font-semibold text-slate-400">Loading {INTRADAY_TIMEFRAMES[intradayTf].label} candles from the broker feed…</span>
           </>
         ) : (
           <span className="max-w-md text-center text-xs font-semibold text-slate-500">
-            {intra.error ?? `No ${INTRADAY_TIMEFRAMES[intradayTf].label} candles from Fyers for ${symbol}.`}
+            {intra.error ?? `No ${INTRADAY_TIMEFRAMES[intradayTf].label} candles from the broker feed for ${symbol}.`}
           </span>
         )}
         <button type="button" onClick={() => setTimeframe("D")} className="rounded-lg border border-slate-300 px-3 py-1 text-xs font-bold text-slate-700 hover:bg-white">
@@ -843,12 +843,12 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           {intraday && (
-            <div className={segment} role="group" aria-label="Intraday timeframe (Fyers)">
+            <div className={segment} role="group" aria-label="Intraday timeframe (broker feed)">
               {INTRADAY_KEYS.map((key) => (
                 <button
                   key={key}
                   type="button"
-                  title={`${INTRADAY_TIMEFRAMES[key].label} candles from Fyers`}
+                  title={`${INTRADAY_TIMEFRAMES[key].label} candles from the broker feed`}
                   onClick={() => setTimeframe(key)}
                   className={segmentButton(tf === key)}
                   aria-pressed={tf === key}

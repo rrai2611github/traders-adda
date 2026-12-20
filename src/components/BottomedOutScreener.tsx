@@ -63,7 +63,7 @@ export function BottomedOutScreener({ keep }: { keep: ((symbol: string) => boole
   const changes = useListChanges(`bottomed-${tab}-${data?.provisional ? "live" : "done"}`, data ? rows.map((row) => row.symbol) : null);
   return (
     <WorkspaceFrame id="bottomed-out" className="scroll-mt-28">
-      <WorkspaceHero eyebrow="Reversal research" icon="setups" title="Bottomed-out stocks"
+      <WorkspaceHero eyebrow="Reversal research" icon="setups" title="Reversal watch"
         description="Stocks that fell hard, stopped making new lows, printed a higher low and reclaimed the 20 EMA. A watch list for reversals, not a buy call." />
       <WorkspaceTabs items={[
         { key: "deep", icon: "▼", label: `Deep base (${count("deep")})`, detail: `${R.deepDrawdownPercent}%+ below the 52-week high — the only tier that held up in the backtest` },

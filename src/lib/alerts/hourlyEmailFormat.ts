@@ -126,7 +126,7 @@ function intradayEventText(event: IntradayDevelopment) {
 
 function intradayNote(summary: IntradayDevelopmentSummary): string {
   const coverage = `${summary.checked} checked${summary.stale ? ` · ${summary.stale} stale` : ""}${summary.unavailable ? ` · ${summary.unavailable} unavailable` : ""}`;
-  return `${coverage}. Based on completed Yahoo 60-minute candles; provider latency is unverified. VWAP is estimated from hourly bars, not five-minute data. Context only: daily status, Picks and trade plans are unchanged.`;
+  return `${coverage}. Based on completed delayed 60-minute candles; provider latency is unverified. VWAP is estimated from hourly bars, not five-minute data. Context only: daily status, Picks and trade plans are unchanged.`;
 }
 
 function intradayEmptyText(summary: IntradayDevelopmentSummary): string {

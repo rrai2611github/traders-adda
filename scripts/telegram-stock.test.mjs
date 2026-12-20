@@ -41,14 +41,14 @@ const row = {
 const scan = {
   updatedAt: Date.parse("2026-12-12T10:00:00Z"),
   sessionDateKey: "2026-12-12",
-  source: { id: "yahoo", label: "Yahoo Finance (delayed)", isRealtime: false },
+  source: { id: "yahoo", label: "Delayed market feed", isRealtime: false },
   rows: [row],
 };
 
 test("stock Telegram share uses scan data and includes the research-level caveat", () => {
   const message = buildStockAnalysisTelegramMessage(scan, "aaa");
   assert.match(message, /A&amp;B &lt;Industries&gt;/);
-  assert.match(message, /Yahoo Finance \(delayed\)/);
+  assert.match(message, /Delayed market feed/);
   assert.match(message, /Mid-term reference levels \(not a recommendation\)/);
   assert.match(message, /Reference levels, not a recommendation/);
   assert.match(message, /₹100\.00/);

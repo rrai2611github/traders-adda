@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
   const offset = Math.max(-3, Math.min(3, Math.trunc(Number(params.get("offset") ?? 0)) || 0));
   const status = fyersConnected();
   if (!status.configured || !status.connected) {
-    return NextResponse.json({ ...status, error: status.configured ? "Fyers login required for today." : "Fyers is not configured." }, { status: 401, headers: noStore });
+    return NextResponse.json({ ...status, error: status.configured ? "Broker login required for today." : "Broker feed is not configured." }, { status: 401, headers: noStore });
   }
   try {
     const desk = await getScalpDesk(index as ScalpIndex, offset);

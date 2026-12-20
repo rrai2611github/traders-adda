@@ -114,7 +114,7 @@ export function PerformancePage() {
               </div>;
             })}
           </div>
-          <p className="mt-3 text-xs leading-5 text-slate-500">Automatic updates use the existing quote channel, not a guaranteed exchange-tick feed. Fyers watched quotes are sampled/cached for 15 seconds; fallback data may be delayed. Daily replay results below do not change with these prices.</p>
+          <p className="mt-3 text-xs leading-5 text-slate-500">Automatic updates use the existing quote channel, not a guaranteed exchange-tick feed. Broker watched quotes are sampled/cached for 15 seconds; fallback data may be delayed. Daily replay results below do not change with these prices.</p>
         </details>
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{error} {report ? "Last loaded report remains below; it may be stale." : "Try refreshing."}</p>}
         {!report && !error && <LoadingState message="Reading existing portfolios and job status..." />}

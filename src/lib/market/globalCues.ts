@@ -71,7 +71,7 @@ async function fetchChart(ticker: string, range: string): Promise<YahooChart> {
     cache: "no-store",
     headers: { "User-Agent": "Mozilla/5.0 (compatible; StockAnalysis/1.0)", Accept: "application/json" },
   });
-  if (!response.ok) throw new Error(`Yahoo request failed for ${ticker}: ${response.status}`);
+  if (!response.ok) throw new Error(`Market data request failed for ${ticker}: ${response.status}`);
   const payload = (await response.json()) as { chart?: { result?: YahooChart[] } };
   const result = payload.chart?.result?.[0];
   if (!result) throw new Error(`No chart result for ${ticker}`);

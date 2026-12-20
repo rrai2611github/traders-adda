@@ -27,7 +27,7 @@ export function FyersBanner() {
     let alive = true;
     const load = async () => {
       try {
-        const response = await fetch("/api/fyers/status", { cache: "no-store" });
+        const response = await fetch("/api/broker/status", { cache: "no-store" });
         if (response.ok && alive) setStatus((await response.json()) as FyersStatus);
       } catch {
         // The banner is advisory; a failed check just leaves it hidden.
@@ -41,8 +41,8 @@ export function FyersBanner() {
   if (status.connected) return null;
   return (
     <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-      <span><b>Fyers is not connected today.</b> Prices are coming from Yahoo (about a minute behind) and paper trades use that feed. Log in once for live quotes.</span>
-      <a href="/api/fyers/login" className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-black text-white hover:bg-amber-700">Connect Fyers</a>
+      <span><b>Broker feed is not connected today.</b> Prices are coming from a delayed market feed (about a minute behind) and paper trades use that feed. Connect your broker once for live quotes.</span>
+      <a href="/api/broker/login" className="rounded-lg bg-amber-600 px-3 py-1.5 text-xs font-black text-white hover:bg-amber-700">Connect broker</a>
     </div>
   );
 }

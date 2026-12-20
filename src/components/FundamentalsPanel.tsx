@@ -54,7 +54,7 @@ export function FundamentalsPanel({ symbol, sector }: { symbol: string; sector?:
               </li>
             ))}
           </ul>
-          <p className="text-[11.5px] text-slate-400">Sales and profit: Yahoo Finance. Owners and pledges: NSE filings. Figures are for the company as a whole, not per share.</p>
+          <p className="text-[11.5px] text-slate-400">Sales and profit: market data provider. Owners and pledges: NSE filings. Figures are for the company as a whole, not per share.</p>
         </div>
       )}
     </section>

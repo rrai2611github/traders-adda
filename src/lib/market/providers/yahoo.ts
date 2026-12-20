@@ -28,7 +28,7 @@ class YahooHttpError extends Error {
     ticker: string,
     readonly status: number,
   ) {
-    super(`Yahoo Finance request failed for ${ticker}: ${status}`);
+    super(`Delayed market feed request failed for ${ticker}: ${status}`);
   }
 }
 
@@ -129,7 +129,7 @@ function buildQuoteFromDailyChart(symbol: string, chart: YahooChartResult): Quot
 }
 class YahooProvider implements MarketDataProvider {
   readonly id = "yahoo";
-  readonly label = "Yahoo Finance";
+  readonly label = "Delayed market feed";
   readonly isRealtime = true;
 
   private timers = new Map<string, ReturnType<typeof setInterval>>();

@@ -39,14 +39,14 @@ try {
       }
       const tools = nav.locator("details.sidenav-tools");
       await closed(tools);
-      for (const label of ["Market overview", "Stock ideas & charts", "Scanner directory", "Core setups", "Monthly setups", "Trade triggers"]) {
+      for (const label of ["Market pulse", "Idea board", "All scanners", "Setup library", "Monthly bases", "Trigger scans"]) {
         assert.equal(await tools.locator(`button[aria-label="${label}"]`).count(), 0, `${label} is not hidden under More tools`);
       }
       await opened(tools);
-      for (const label of ["Older scanner picks", "Bottomed-out stocks", "RSI edge scanners", "Momentum & oscillators", "Paper trades & journal", "Index scalp desk"]) {
+      for (const label of ["Archived picks", "Reversal watch", "RSI scans", "Momentum checks", "Paper journal", "Scalp desk"]) {
         assert.ok(await tools.locator(`button[aria-label="${label}"]`).count(), `${label} appears in More tools`);
       }
-      await nav.locator('button[aria-label="Scanner directory"]').click();
+      await nav.locator('button[aria-label="All scanners"]').click();
       await page.waitForURL(/#scanner-directory$/);
     } else {
       const tabs = page.getByRole("navigation", { name: "Main tabs" });

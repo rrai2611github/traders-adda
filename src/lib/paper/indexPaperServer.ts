@@ -138,7 +138,7 @@ const rowQuote = (row: Row | undefined, now: number): (IndexQuote & { volume: nu
 
 /** Near-month futures quote. The front contract is the month with the larger volume, re-checked every 30 minutes. */
 async function futuresQuote(index: IndexKey, now = Date.now()): Promise<IndexQuote & { volume: number }> {
-  if (!fyersConnected().connected) throw new Error("Fyers is not connected today; futures prices need the Fyers login.");
+  if (!fyersConnected().connected) throw new Error("Broker feed is not connected today; futures prices need today's broker connection.");
   const known = store.contracts.get(index);
   if (known && now - known.at < CONTRACT_TTL_MS) {
     const rows = (await fyersQuotes([known.contract])) as Row[];
@@ -205,7 +205,7 @@ async function tickOnce(now: number) {
   const active = file.orders.filter(isActive);
   if (!active.length) { store.engine.pausedReason = null; await autoEntries(now); await maybeSummary(now, load()); return; }
   if (!status.isLive) { store.engine.pausedReason = "Market closed"; await maybeSummary(now, file); return; }
-  if (!fyersConnected().connected) { store.engine.pausedReason = "Fyers not connected: futures prices need today's login"; return; }
+  if (!fyersConnected().connected) { store.engine.pausedReason = "Broker feed not connected: futures prices need today's broker connection"; return; }
 
   const needed = [...new Set(active.map((order) => order.index))];
   const quotes = new Map<IndexKey, IndexQuote & { volume: number }>();

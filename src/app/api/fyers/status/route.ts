@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 export async function GET(request: Request) {
   const denied = await requireAdminResponse(request);
   if (denied) return denied;
-  return NextResponse.json({ ...fyersConnected(), feed: fyersFeedStats(), provider: process.env.MARKET_PROVIDER ?? "yahoo" }, { headers: { "Cache-Control": "no-store" } });
+  return NextResponse.json({ ...fyersConnected(), feed: fyersFeedStats(), provider: "market-data" }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /** Disconnect: forget today's token. */

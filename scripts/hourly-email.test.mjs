@@ -229,7 +229,7 @@ test("hourly email shows informational intraday developments without changing st
   assert.equal(email.hasChanges, false);
   assert.match(email.text, /INTRADAY DEVELOPMENTS — 1 NEW · 3 CHECKED · INFORMATIONAL/);
   assert.match(email.text, /AAA<script> · Closed above prior-day high ₹110 · hourly close ₹111 · 11:15 am IST/);
-  assert.match(email.text, /completed Yahoo 60-minute candles; provider latency is unverified/);
+  assert.match(email.text, /completed delayed 60-minute candles; provider latency is unverified/);
   assert.match(email.html, /Intraday developments/);
   assert.match(email.html, /AAA&lt;script&gt;/);
   assert.doesNotMatch(email.html, /<script>/);

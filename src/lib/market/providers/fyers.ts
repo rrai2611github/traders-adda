@@ -89,7 +89,7 @@ export class FyersProvider implements MarketDataProvider {
   get id() { return fyersConnected().connected ? "fyers" : "yahoo"; }
   /** Daily history is Yahoo's, so its on-disk cache is reused instead of re-downloaded. */
   readonly historyCacheId = "yahoo";
-  get label() { return fyersConnected().connected ? "Fyers live quotes · Yahoo history" : "Yahoo Finance (Fyers not connected today)"; }
+  get label() { return fyersConnected().connected ? "Live broker feed · delayed daily history" : "Delayed market feed · broker login needed today"; }
   /** Same claim as before for the Yahoo fallback, so paper fills do not stop just because Fyers is not logged in. */
   get isRealtime() { return fyersConnected().connected || yahooProvider.isRealtime; }
 

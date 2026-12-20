@@ -6,6 +6,7 @@ import { useDailyCandles } from "@/hooks/useDailyCandles";
 import { useIndexQuotes } from "@/hooks/useIndexQuotes";
 import { formatPercent, formatPrice, formatSigned, toneClass } from "@/lib/format";
 import { mergeQuoteIntoCandles } from "@/lib/market/candleMerge";
+import { marketSourceLabel } from "@/lib/market/quoteQuality";
 import type { AnalysisTone } from "@/lib/market/indexAnalysis";
 import { useIndexContext } from "@/hooks/useIndexContext";
 import { IndexParticipationPanel } from "./IndexParticipationPanel";
@@ -242,7 +243,7 @@ export function IndexAnalysisPage({ symbol }: { symbol: string }) {
             <p className="mt-2 text-xs text-muted">
               {analysis.provisional ? "Incomplete daily candle" : "Completed daily candle"}: {dateLabel(analysis.asOf)}.
               Weekly trend uses completed weeks only; RSI and ATR use Wilder smoothing.
-              Source: {contextState.context?.source}. Refreshes every minute; data latency is unverified.
+              Source: {marketSourceLabel(contextState.context?.source)}. Refreshes every minute; data latency is unverified.
             </p>
             {symbol !== "INDIAVIX" && (
               <div className="mt-4 grid gap-3 lg:grid-cols-3">
