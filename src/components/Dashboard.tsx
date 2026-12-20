@@ -901,12 +901,6 @@ export function Dashboard() {
       </div>
 
       <footer className="border-t border-border pt-4 text-xs leading-relaxed text-muted">
-        <p>
-          <span className="text-foreground">Important.</span> This is a market
-          analytics and charting tool, not investment advice, and not a
-          SEBI-registered adviser or research analyst service. Markets carry
-          risk — consult a registered adviser before investing.
-        </p>
         {dataSource && (
           <p className="mt-1.5">
             Data source: {dataSource.label}

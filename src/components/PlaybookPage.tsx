@@ -208,6 +208,7 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
               <h3 className="font-bold">Read this first</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>This app analyses markets. It does not give investment advice, and you place every order yourself, in your own broker.</li>
+                <li>Traders Adda is not registered with SEBI as an Investment Adviser or Research Analyst. Scanners and backtests are educational tools, not recommendations or guarantees.</li>
                 <li><b>The rules are tested, not a promise.</b> {GLOSSARY.backtest.text}</li>
                 <li>Start on paper. Follow the rules with pretend money until you trust them, and size real trades small.</li>
                 <li>Losses are part of the plan: {GLOSSARY.winRate.text} {GLOSSARY.drawdown.text}</li>
