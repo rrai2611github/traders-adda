@@ -6,6 +6,7 @@ import { horizonBuySignal, type BuyHorizon, type HorizonSignal } from "./horizon
 import { currentScanShortSellingStatus, type ShortSellingStatus } from "./shortSellingStatus.ts";
 import { LIQUIDITY_FLOOR } from "./liquidityFloor.ts";
 
+
 /** Averages over a handful of names are noise, so small sectors are left out. */
 export const MIN_SECTOR_MEMBERS = 3;
 export const IDEA_MIN_TURNOVER_CR = 5;
@@ -151,6 +152,7 @@ export function rankBuyIdeas(
 ): BuyIdea[] {
   return rows
     .filter((row) => row.turnoverCr != null && row.turnoverCr >= IDEA_MIN_TURNOVER_CR)
+    .filter((row) => !row.dataIssue)
     .map((row) => ({ row, signal: horizonBuySignal(row, horizon, breadthPercent) }))
     .filter((idea) => idea.signal.plan != null && (idea.signal.status.key === "buy-ready" || idea.signal.status.key === "watch"))
     .sort((a, b) =>
@@ -168,15 +170,21 @@ export function nearestBuyIdeas(
   return rows
     .filter((row) => row.turnoverCr != null && row.turnoverCr >= IDEA_MIN_TURNOVER_CR)
     .map((row) => ({ row, signal: horizonBuySignal(row, horizon, breadthPercent) }))
-    .filter((idea) => (idea.signal.plan != null || idea.signal.noTrade != null)
+    .filter((idea) => !rowDataIssueForNearest(idea.row)
+      && (idea.signal.plan != null || idea.signal.noTrade != null)
       && (idea.signal.status.key === "extended" || (idea.signal.status.key === "avoid" && idea.signal.status.rating >= 60)))
     .sort((a, b) => b.signal.status.rating - a.signal.status.rating || (b.row.rs ?? 0) - (a.row.rs ?? 0));
+}
+
+function rowDataIssueForNearest(row: ScanRow): boolean {
+  return !!row.dataIssue;
 }
 
 /** Liquid Short ready candidates, weakest RS first. */
 export function rankShortIdeas(rows: ReadonlyArray<ScanRow>, breadthPercent: number | null): ShortIdea[] {
   return rows
     .filter((row) => row.turnoverCr != null && row.turnoverCr >= IDEA_MIN_TURNOVER_CR)
+    .filter((row) => !row.dataIssue)
     .map((row) => ({ row, status: currentScanShortSellingStatus(row, breadthPercent) }))
     .filter((idea) => idea.status.key === "short-ready")
     .sort((a, b) => (a.row.rs ?? 100) - (b.row.rs ?? 100));

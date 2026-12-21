@@ -31,6 +31,7 @@ export interface CurrentScanBuyingInput {
   vs200: number | null;
   exitReason?: string | null;
   riskFlags?: RiskFlag[];
+  dataIssue?: string | null;
   oscillatorScore: {
     score: number;
     levels: { riskPercent: number; buyZoneHigh: number } | null;
@@ -116,7 +117,7 @@ export function scannerBuyingStatus(readiness: BuyReadiness): BuyingStatus {
 }
 
 export function currentScanBuyingStatus(row: CurrentScanBuyingInput, breadthPercent: number | null): BuyingStatus {
-  return withRiskFlags(classifyBuyingStatus([
+  const status = withRiskFlags(classifyBuyingStatus([
     { key: "breadth", label: "Market breadth", pass: breadthPercent != null && breadthPercent >= 50 },
     { key: "liquid", label: "Liquidity", pass: row.turnoverCr != null && row.turnoverCr >= 5 },
     { key: "rs", label: "Relative strength", pass: row.rs != null && row.rs >= 70 },
@@ -126,4 +127,6 @@ export function currentScanBuyingStatus(row: CurrentScanBuyingInput, breadthPerc
     { key: "extension", label: "Inside buy zone", pass: row.oscillatorScore?.levels != null && row.price <= row.oscillatorScore.levels.buyZoneHigh },
     { key: "pattern", label: "Active setup", pass: row.exitReason == null },
   ]), row.riskFlags);
+  if (!row.dataIssue) return status;
+  return { ...status, key: "avoid", label: "Avoid", detail: `Data not fresh: ${row.dataIssue}` };
 }

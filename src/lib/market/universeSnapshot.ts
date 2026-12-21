@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { getProvider } from "./providers";
 import { EQUITIES } from "./universe";
-import { getActiveSession } from "./marketHours";
+import { getActiveSession, isTradingDay, istDateKey } from "./marketHours";
 import { medianTurnoverCr, mergeQuoteIntoCandles } from "./candleMerge";
 import { marketProviderErrorMessage } from "./apiErrors";
 import {
@@ -25,6 +25,26 @@ const HISTORY_CONCURRENCY = 12;
 const QUOTE_CHUNK = 100;
 const CACHE_DIR = join(process.cwd(), ".cache", "daily-candles");
 const PRESEEDED_CACHE_DIR = join(process.cwd(), ".cache", "history10y");
+// Prewarm before market open so the first real user does not pay the cold-load cost.
+// Starts at 08:50 IST on trading days; the snapshot is shared across all users.
+const PREWARM_START_MIN = 8 * 60 + 50; // 08:50 IST
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+function istMinutesOfDay(now: number): number {
+  const shifted = new Date(now + IST_OFFSET_MS);
+  return shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
+}
+
+/** Session key the shared snapshot should belong to. Prewarms today's key before open on trading days. */
+function snapshotSessionDateKey(now: number): string {
+  const session = getActiveSession(now);
+  if (session.isLive) return session.dateKey;
+  if (isTradingDay(now)) {
+    const min = istMinutesOfDay(now);
+    if (min >= PREWARM_START_MIN && min < 15 * 60 + 30) return istDateKey(now);
+  }
+  return session.dateKey;
+}
 
 /**
  * One complete pass over the equity universe. Every scan payload is computed
@@ -299,7 +319,7 @@ async function sweep(state: ProviderState): Promise<void> {
     providerId: provider.id,
     startedAt,
     completedAt: Date.now(),
-    sessionDateKey: getActiveSession().dateKey,
+    sessionDateKey: snapshotSessionDateKey(startedAt),
     total: symbols.length,
     quotes,
     histories: merged,
@@ -320,7 +340,8 @@ function refreshFailure(state: ProviderState): RefreshFailure | null {
 
 function isStale(snapshot: UniverseSnapshot, now: number): boolean {
   const session = getActiveSession(now);
-  if (snapshot.sessionDateKey !== session.dateKey) return true;
+  const expectedSessionDateKey = snapshotSessionDateKey(now);
+  if (snapshot.sessionDateKey !== expectedSessionDateKey) return true;
   const maxAge = session.isLive ? REFRESH_WHILE_OPEN_MS : REFRESH_WHILE_CLOSED_MS;
   return now - snapshot.completedAt > maxAge;
 }

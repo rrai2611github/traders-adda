@@ -142,9 +142,13 @@ const aboveStop = (row: ScanRow, plan: HorizonPlan | null) => plan != null && ro
 const withinRisk = (horizon: BuyHorizon, plan: HorizonPlan | null) => plan != null && plan.riskPercent <= MAX_RISK_PERCENT[horizon];
 
 function finishSignal(horizon: BuyHorizon, row: ScanRow, checks: RatedCheck[], plan: HorizonPlan | null): HorizonSignal {
-  const status = withRiskFlags(classifyBuyingStatus(checks), row.riskFlags);
+  const baseStatus = withRiskFlags(classifyBuyingStatus(checks), row.riskFlags);
   let noTrade: NoTrade | null = null;
-  if (plan && !withinRisk(horizon, plan)) {
+  let status = baseStatus;
+  if (row.dataIssue) {
+    noTrade = { reason: "Data not fresh – no signal", detail: row.dataIssue };
+    status = { ...baseStatus, key: "avoid", label: "Avoid", detail: `Data not fresh: ${row.dataIssue}` };
+  } else if (plan && !withinRisk(horizon, plan)) {
     noTrade = {
       reason: "Risk too wide – no trade",
       detail: `The nearest valid stop-loss is ${plan.riskPercent.toFixed(1)}% below entry; this horizon allows at most ${MAX_RISK_PERCENT[horizon]}%.`,

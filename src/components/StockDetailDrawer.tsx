@@ -38,6 +38,7 @@ import { PaRatingCard } from "./PriceActionRating";
 import { ProChart, type ChartLevel } from "./ProChart";
 import { StockQuickRead } from "./StockQuickRead";
 import { StockSupportResistance } from "./StockSupportResistance";
+import { CallHistoryCard } from "./CallHistoryCard";
 
 const HORIZONS: { key: BuyHorizon; label: string; holding: string }[] = [
   { key: "short", label: "Short term", holding: HORIZON_HOLDING.short },
@@ -432,7 +433,8 @@ export function StockDetailDrawer({
             <div className="ml-auto flex flex-wrap items-center gap-2 px-2 text-[11px]">
               <span className="rounded-full border border-border bg-surface px-2.5 py-1 font-semibold text-muted">{quote ? "Quote snapshot" : row ? "Scan snapshot" : "Daily close history"}</span>
               <span className={`rounded-full border px-2.5 py-1 font-semibold ${setupStatus(breadthPercent).allowed ? "tile-good text-up" : "tile-bad text-down"}`}>Gate {setupStatus(breadthPercent).allowed ? "open" : "blocked"}</span>
-              {row && signal && <span className={`rounded-full border px-2.5 py-1 font-semibold ${signal.status.key === "buy-ready" ? "tile-good text-up" : signal.status.key === "watch" ? "tile-warn text-warn" : signal.status.key === "extended" ? "tile-neutral text-accent" : "tile-bad text-down"}`}>{signal.status.label}</span>}
+              {row && signal && !row.dataIssue && <span className={`rounded-full border px-2.5 py-1 font-semibold ${signal.status.key === "buy-ready" ? "tile-good text-up" : signal.status.key === "watch" ? "tile-warn text-warn" : signal.status.key === "extended" ? "tile-neutral text-accent" : "tile-bad text-down"}`}>{signal.status.label}</span>}
+              {row?.dataIssue && <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Data not fresh</span>}
             </div>
           </div>
           <p className="ui-note mb-4 text-xs">Research only. The decision and chart are rule-based checks on app data, not investment advice; validate prices and place orders in your own broker.</p>
@@ -514,6 +516,7 @@ export function StockDetailDrawer({
           </>}
 
           {tab === 'research' && <>
+            <CallHistoryCard symbol={symbol} />
             {!row ? (unrated?.kind !== "below-floor" ? <UnratedNotice symbol={symbol} reason={unrated} /> : refPa ? <PaRatingCard rating={refPa} /> : null) : (
               <>
                 {row.riskFlags && row.riskFlags.length > 0 && (
@@ -524,8 +527,14 @@ export function StockDetailDrawer({
                   </section>
                 )}
                 <PaRatingCard rating={row.paRating} />
+                {row.dataIssue && (
+                  <section className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
+                    <h3 className="text-sm font-black text-amber-900">Signal paused — data not fresh</h3>
+                    <p className="mt-1 text-xs leading-5 text-amber-900">{row.dataIssue} Research checks below are shown for context only and are not actionable until data is fresh/complete.</p>
+                  </section>
+                )}
                 <Card title="Research checks — not a trade plan" subtitle={`${activeHorizon.label} — hold ${activeHorizon.holding}. Separate experimental research rules; ratings are not probabilities. They do not change the main trade plan.`} action={<div className="flex items-center gap-3"><ConfluenceBadge confluence={confluence} compact /><div className="flex overflow-hidden rounded-lg border border-slate-200 bg-slate-50">{HORIZONS.map((option) => (<button key={option.key} type="button" onClick={() => setHorizon(option.key)} className={`px-3 py-1.5 text-[11px] font-black transition ${horizon === option.key ? "bg-[#16894f] text-white" : "text-slate-500 hover:bg-white"}`}>{option.label}</button>))}</div></div>}>
-                  {signal && (<div className="space-y-3"><div className="flex flex-wrap items-center gap-4"><BuyingStatusBadge status={signal.status} showMissing={false} /><p className="text-xs text-slate-500">{signal.status.detail}</p></div>{confluence.conflict && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Scanners disagree on this stock: {confluence.bull.length} famil{confluence.bull.length === 1 ? "y" : "ies"} bullish, {confluence.bear.length} bearish. Treat this stock with extra caution.</p>)}{signal.noTrade && (<p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-900"><span className="font-black">{signal.noTrade.reason}.</span> {signal.noTrade.detail}</p>)}<CheckList checks={signal.status.checks} /></div>)}
+                  {signal && (<div className="space-y-3"><div className="flex flex-wrap items-center gap-4"><BuyingStatusBadge status={signal.status} showMissing={false} /><p className="text-xs text-slate-500">{signal.status.detail}</p></div>{confluence.conflict && !row.dataIssue && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Scanners disagree on this stock: {confluence.bull.length} famil{confluence.bull.length === 1 ? "y" : "ies"} bullish, {confluence.bear.length} bearish. Treat this stock with extra caution.</p>)}{signal.noTrade && (<p className={`rounded-xl border px-3 py-2 text-xs ${row.dataIssue ? "border-amber-200 bg-amber-50 text-amber-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}><span className="font-black">{signal.noTrade.reason}.</span> {signal.noTrade.detail}</p>)}<CheckList checks={signal.status.checks} /></div>)}
                 </Card>
                 <div className="grid grid-cols-2 gap-4">
                   <Card title="Short checks" subtitle="Short ready only when every bearish check passes. Research only; borrow, margin and stop placement are not assessed.">{shortStatus && (<div className="space-y-3"><ShortSellingStatusBadge status={shortStatus} />{!fno && (<p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-amber-800">Not in F&amp;O: a cash short must be closed the same day, so this cannot be a swing short.</p>)}<CheckList checks={shortStatus.checks} /></div>)}</Card>

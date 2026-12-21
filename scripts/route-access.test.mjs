@@ -6,6 +6,7 @@ test("members can reach saved scans and the fixed member backtest, but not admin
   assert.deepEqual(routeAccess("/api/user/saved-scans", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/api/member/backtest", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/api/visitor", true, "user"), { kind: "allow" });
+  assert.deepEqual(routeAccess("/api/market/call-history", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/backtest", false, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/indices/nifty50", false, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/api/backtest", true, "user"), {
@@ -28,4 +29,8 @@ test("admins retain access while regular accounts cannot reach admin APIs", () =
     error: "Admin access is required.",
   });
   assert.deepEqual(routeAccess("/radar", false, "user"), { kind: "redirect" });
+  assert.deepEqual(routeAccess("/api/radar", true, "user"), {
+    kind: "forbidden",
+    error: "This feature is only available to administrators.",
+  });
 });

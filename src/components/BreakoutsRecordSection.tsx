@@ -149,6 +149,10 @@ export function BreakoutsRecordSection({ scan }: { scan: ScreenScan | null }) {
     row.symbol,
     currentScanBuyingStatus(row, breadthPercent),
   ])), [breadthPercent, scan]);
+  const dataIssues = useMemo(() => new Map((scan?.rows ?? []).map((row) => [
+    row.symbol,
+    row.dataIssue ?? null,
+  ])), [scan]);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const [barOpen, setBarOpen] = useState(true);
   const [showFilters, setShowFilters] = useState(false);
@@ -367,9 +371,11 @@ export function BreakoutsRecordSection({ scan }: { scan: ScreenScan | null }) {
                 <div className="mb-2 text-[11px] font-black uppercase tracking-[0.16em] text-slate-400">
                   Current buying status
                 </div>
-                {ratings.get(row.symbol)
-                  ? <BuyingStatusBadge status={ratings.get(row.symbol)!} />
-                  : <span className="text-xs text-muted">Rating unavailable</span>}
+                {dataIssues.get(row.symbol)
+                  ? <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={dataIssues.get(row.symbol) ?? undefined}>Data not fresh</span>
+                  : ratings.get(row.symbol)
+                    ? <BuyingStatusBadge status={ratings.get(row.symbol)!} />
+                    : <span className="text-xs text-muted">Rating unavailable</span>}
               </div>
               <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
                 <Metric label="Breakout date" value={formatDate(row.date)} />
@@ -412,9 +418,11 @@ export function BreakoutsRecordSection({ scan }: { scan: ScreenScan | null }) {
                   <td className="px-3 py-3 text-right font-mono">{signedPercent(row.nowVsPivot)}</td>
                   <td className="px-3 py-3 text-right font-mono">{row.rs ?? "—"}</td>
                   <td className="px-3 py-3">
-                    {ratings.get(row.symbol)
-                      ? <BuyingStatusBadge status={ratings.get(row.symbol)!} />
-                      : <span className="text-xs text-muted">Rating unavailable</span>}
+                    {dataIssues.get(row.symbol)
+                      ? <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={dataIssues.get(row.symbol) ?? undefined}>Data not fresh</span>
+                      : ratings.get(row.symbol)
+                        ? <BuyingStatusBadge status={ratings.get(row.symbol)!} />
+                        : <span className="text-xs text-muted">Rating unavailable</span>}
                   </td>
                   <td className="px-3 py-3">{row.tags.length ? row.tags.map(displayScreenName).join(" / ") : "matches no screen"}</td>
                 </tr>

@@ -111,11 +111,13 @@ export function MonthlySetups({ scan, scanError, keep }: {
                     <td className="min-w-[200px] max-w-[280px] border-b border-border px-3 py-3">
                       <div className="mb-2 text-[11px] font-bold text-muted">Short-term buy checks only</div>
                       {status ? <>
-                        <BuyingStatusBadge status={status} showMissing={false} />
+                        {row?.dataIssue ? (
+                          <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={row.dataIssue}>Data not fresh</span>
+                        ) : <BuyingStatusBadge status={status} showMissing={false} />}
                         <details className="mt-2 text-[11px] leading-4 text-muted">
                           <summary className="cursor-pointer font-bold text-foreground">Why {status.label}? ({status.passed}/{status.total} checks)</summary>
                           <p className="mt-2">{status.detail}</p>
-                          {status.failed.length > 0 && <><p className="mt-2 font-bold">Failed checks:</p><ul className="list-disc space-y-1 pl-4">{status.failed.map((label) => <li key={label}>{label}</li>)}</ul></>}
+                          {!row?.dataIssue && status.failed.length > 0 && <><p className="mt-2 font-bold">Failed checks:</p><ul className="list-disc space-y-1 pl-4">{status.failed.map((label) => <li key={label}>{label}</li>)}</ul></>}
                           {status.riskFlags?.filter((flag) => flag.severity === "high").map((flag) => <p key={flag.label} className="mt-2 text-rose-600">{flag.label}: {flag.detail}</p>)}
                         </details>
                       </> : <span className="text-muted">Status unavailable / scan not aligned</span>}

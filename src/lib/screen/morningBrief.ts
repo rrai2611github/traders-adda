@@ -106,6 +106,14 @@ export interface MorningBriefIdea {
   entry: number | null;
   stop: number | null;
   target: number | null;
+  /** Passed/total checks for the selected horizon (research status). */
+  checks?: { passed: number; total: number };
+  /** Short labels for checks that failed (stock/breadth/data). */
+  failed?: string[];
+  /** Human-readable data timestamp/freshness context. */
+  dataAsOf?: string | null;
+  /** When set, the signal is not actionable because data is stale/missing/bad. */
+  dataIssue?: string | null;
 }
 
 export interface MorningBrief {

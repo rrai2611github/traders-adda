@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import type { FeedEvent, ScanRow, ScreenScan } from "@/hooks/useScreenScan";
 import { formatPercent, formatPrice } from "@/lib/format";
@@ -34,6 +34,9 @@ import { ConfluenceBadge } from "./ConfluenceBadge";
 import { MarketPulseCard } from "./MarketPulseCard";
 import { DataQualityNotice } from "./DataQualityNotice";
 import { MorningBriefCard } from "./MorningBriefCard";
+import { QualifiesTodayCard } from "./QualifiesTodayCard";
+import { RecentCallHistoryCard } from "./CallHistoryCard";
+import { formatDataAsOf, scanDataIssue } from "@/lib/screen/signalTrust";
 import { RiskFlagChips, RvolPill } from "./RiskSignals";
 import { ScannerDirectory } from "./ScannerDirectory";
 import { ShortSellingStatusBadge } from "./ShortSellingStatusBadge";
@@ -324,6 +327,21 @@ export function CommandCenter({
     [buyReady, regime, sectors, shortReady],
   );
   const cues = useGlobalCues(view === "today");
+  const [now, setNow] = useState(0);
+  useEffect(() => {
+    const tick = () => setNow(Date.now());
+    tick();
+    const id = setInterval(tick, 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const scanIssue = useMemo(() => (scan && now > 0) ? scanDataIssue({
+    updatedAt: scan.updatedAt,
+    sessionDateKey: scan.sessionDateKey,
+    marketOpen: scan.marketOpen,
+    sourceId: scan.source.id,
+    dataQuality: scan.dataQuality,
+    refreshFailure: scan.refreshFailure,
+  }, now) : null, [scan, now]);
   const briefIdeas = useMemo<MorningBriefIdea[]>(
     () =>
       buyIdeas.slice(0, 5).map(({ row, signal }) => ({
@@ -335,8 +353,12 @@ export function CommandCenter({
         entry: null,
         stop: null,
         target: null,
+        checks: { passed: signal.status.passed, total: signal.status.total },
+        failed: signal.status.failed,
+        dataAsOf: formatDataAsOf(row, scan?.updatedAt),
+        dataIssue: row.dataIssue ?? scanIssue,
       })),
-    [buyIdeas],
+    [buyIdeas, scan?.updatedAt, scanIssue],
   );
   const horizonLabel = `${HORIZONS.find((item) => item.key === horizon)!.label} horizon`;
   const metricRows = useMemo(
@@ -360,6 +382,20 @@ export function CommandCenter({
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800">Scan refresh failed; figures may be stale. Retrying automatically.</p>}
         <DataQualityNotice health={scan} updatedAt={scan?.updatedAt} />
         {loading && view !== "today" && <p className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-500">{loadingMessage ?? "Loading the NSE universe scan…"}</p>}
+
+        {view === "today" && (
+          <QualifiesTodayCard
+            ideas={briefIdeas}
+            horizon={horizon}
+            onHorizonChange={onHorizonChange}
+            loading={loading}
+            onViewAll={() => onNavigate("research")}
+            dataIssue={scanIssue}
+            updatedAt={scan?.updatedAt ?? null}
+          />
+        )}
+
+        {view === "today" && <RecentCallHistoryCard />}
 
         {view === "today" && (
           <TodayBoard
@@ -448,7 +484,7 @@ export function CommandCenter({
         {view === "today" && <details className="dashboard-details">
           <summary><span className="dashboard-detail-icon"><NavIcon name="sun" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Morning brief & global cues</span><span className="mt-1 block text-xs font-normal text-muted">Opening context, overseas markets and reference levels</span></span><NavIcon name="chevron-down" /></summary>
           <div className="border-t border-border p-3 sm:p-4">
-            <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} ideasLoading={loading} />
+            <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} />
           </div>
         </details>}
 

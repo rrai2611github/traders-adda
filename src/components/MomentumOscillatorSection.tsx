@@ -350,7 +350,11 @@ export function MomentumOscillatorSection({
                     <td className="whitespace-nowrap px-3 py-3 font-mono">
                       <LivePrice symbol={row.symbol} fallbackPrice={row.price} fallbackChange={row.changePercent} />
                     </td>
-                    <td className="px-3 py-3"><BuyingStatusBadge status={buyingStatus} /></td>
+                    <td className="px-3 py-3">
+                      {row.dataIssue ? (
+                        <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={row.dataIssue}>Data not fresh</span>
+                      ) : <BuyingStatusBadge status={buyingStatus} />}
+                    </td>
                     <td className="px-3 py-3"><ScoreCell score={s} /></td>
                     <td className="px-3 py-3">
                       {o ? (

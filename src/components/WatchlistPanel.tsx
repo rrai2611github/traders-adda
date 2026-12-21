@@ -53,6 +53,7 @@ type WatchlistRowData = {
   buyRating: number;
   shortRating: number;
   status: TradeStatusKey;
+  dataIssue: string | null;
 };
 
 const HORIZONS: { key: BuyHorizon; label: string; holding: string }[] = [
@@ -85,6 +86,7 @@ function WatchlistRow({
   isIndexMember,
   isLiveQuote,
   rvol,
+  dataIssue,
   comparisonSelected,
   canCompare,
   onToggleComparison,
@@ -100,6 +102,7 @@ function WatchlistRow({
   isIndexMember: boolean;
   isLiveQuote: boolean;
   rvol: RelativeVolume | null;
+  dataIssue: string | null;
   comparisonSelected: boolean;
   canCompare: boolean;
   onToggleComparison: (symbol: string) => void;
@@ -152,15 +155,19 @@ function WatchlistRow({
         {isLiveQuote ? <Sparkline points={points} baseline={quote.previousClose} /> : <span className="text-xs text-slate-300">—</span>}
       </td>
       <td className="border-b border-slate-100 px-3 py-3">
-        {buyingStatus && shortSellingStatus && buyingStatus.key === "avoid" && shortSellingStatus.key === "short-ready"
+        {dataIssue ? (
+          <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={dataIssue}>Data not fresh</span>
+        ) : buyingStatus && shortSellingStatus && buyingStatus.key === "avoid" && shortSellingStatus.key === "short-ready"
           ? <ShortSellingStatusBadge status={shortSellingStatus} />
           : buyingStatus ? <BuyingStatusBadge status={buyingStatus} /> : <span className="text-xs text-muted">Status unavailable</span>}
       </td>
-      <td className="border-b border-slate-100 px-3 py-3 text-right text-xs" title={buyingStatus?.failed.join(", ") || undefined}>
-        {buyingStatus ? <div className="font-mono font-black text-slate-800">{buyingStatus.passed}/{buyingStatus.total} pass</div> : <span className="text-slate-300">—</span>}
+      <td className="border-b border-slate-100 px-3 py-3 text-right text-xs" title={!dataIssue ? buyingStatus?.failed.join(", ") || undefined : dataIssue}>
+        {dataIssue ? <span className="text-amber-700">—</span> : buyingStatus ? <div className="font-mono font-black text-slate-800">{buyingStatus.passed}/{buyingStatus.total} pass</div> : <span className="text-slate-300">—</span>}
       </td>
       <td className="border-b border-slate-100 px-3 py-3 text-right font-mono text-[11px] leading-4">
-        {plan ? (
+        {dataIssue ? (
+          <div className="font-sans text-[11px] font-bold text-amber-700" title={dataIssue}>Data not fresh</div>
+        ) : plan ? (
           <>
             <div className="font-black text-slate-800">₹{formatPrice(plan.entry)}</div>
             <div className="text-rose-700">SL ₹{formatPrice(plan.stop)} · {plan.riskPercent.toFixed(1)}%</div>
@@ -220,9 +227,12 @@ function WatchlistCompactRow({
   const plan = signal?.plan ?? null;
   const noTrade = signal?.noTrade ?? null;
   const flash = usePriceFlash(quote.ltp);
-  const statusNode = buyingStatus && shortSellingStatus && buyingStatus.key === "avoid" && shortSellingStatus.key === "short-ready"
-    ? <ShortSellingStatusBadge status={shortSellingStatus} />
-    : buyingStatus ? <BuyingStatusBadge status={buyingStatus} /> : <span className="text-xs text-muted">Status unavailable</span>;
+  const rowIssue = row.dataIssue;
+  const statusNode = rowIssue
+    ? <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={rowIssue}>Data not fresh</span>
+    : buyingStatus && shortSellingStatus && buyingStatus.key === "avoid" && shortSellingStatus.key === "short-ready"
+      ? <ShortSellingStatusBadge status={shortSellingStatus} />
+      : buyingStatus ? <BuyingStatusBadge status={buyingStatus} /> : <span className="text-xs text-muted">Status unavailable</span>;
 
   return (
     <article className={`surface-card overflow-hidden transition ${flash}`}>
@@ -244,7 +254,7 @@ function WatchlistCompactRow({
         </div>
         <div className="min-w-[150px]">
           {statusNode}
-          <p className="mt-1 text-[11px] text-muted">{buyingStatus ? `${buyingStatus.passed}/${buyingStatus.total} checks pass` : "Pass/fail checks unavailable"}</p>
+          <p className="mt-1 text-[11px] text-muted">{rowIssue ? "Signal paused until data is fresh" : buyingStatus ? `${buyingStatus.passed}/${buyingStatus.total} checks pass` : "Pass/fail checks unavailable"}</p>
         </div>
         <div className="min-w-[160px] text-right text-xs">
           {plan ? (
@@ -372,6 +382,7 @@ export function WatchlistPanel({
         buyRating: buyRatings.get(quote.symbol)?.rating ?? -1,
         shortRating: shortRatings.get(quote.symbol)?.rating ?? -1,
         status: combinedStatusKey(buyRatings.get(quote.symbol)?.key, shortRatings.get(quote.symbol)?.key),
+        dataIssue: scanRows.get(quote.symbol)?.dataIssue ?? null,
       }))
       .filter((row) => statusFilter === "all" || row.status === statusFilter)
       .filter((row) => row.buyRating >= (Number(minimumRating) || 0))
@@ -640,6 +651,7 @@ export function WatchlistPanel({
                   isIndexMember={(NIFTY50_SYMBOLS as readonly string[]).includes(quote.symbol)}
                   isLiveQuote={isLiveQuote}
                   rvol={scanRows.get(quote.symbol)?.rvol ?? null}
+                  dataIssue={scanRows.get(quote.symbol)?.dataIssue ?? null}
                   comparisonSelected={comparisonSet.has(quote.symbol)}
                   canCompare={canCompare}
                   onToggleComparison={onToggleComparison}

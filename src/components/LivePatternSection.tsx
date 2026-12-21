@@ -153,6 +153,8 @@ type StockRow = {
   screens?: SetupFilter[];
   rvol?: RelativeVolume | null;
   riskFlags?: RiskFlag[];
+  /** Freshness/data-quality issue that blocks acting on the signal. */
+  dataIssue?: string | null;
   /** Median daily traded value in rupees crore, from the live scan. */
   turnoverCr?: number;
   marketCapCr?: number;
@@ -825,13 +827,14 @@ function scanRowToStockRow(row: ScanRow): StockRow {
     syntheticId: row.key,
     rvol: row.rvol ?? null,
     riskFlags: row.riskFlags,
+    dataIssue: row.dataIssue ?? null,
     status: isClimbing ? (row.changePercent >= 0 ? "Powering up" : "Cooling off") : undefined,
   };
 }
 
 function dashboardBuyingStatus(stock: StockRow, breadthPercent: number | null): BuyingStatus {
   const stageValid = stock.exitReason == null;
-  return withRiskFlags(classifyBuyingStatus([
+  const status = withRiskFlags(classifyBuyingStatus([
     { key: "breadth", label: `Breadth at least ${HEALTHY_BREADTH_PERCENT}%`, pass: breadthPercent != null && breadthPercent >= HEALTHY_BREADTH_PERCENT },
     { key: "liquid", label: "Liquidity at least ₹5 cr/day", pass: stock.turnoverCr != null && stock.turnoverCr >= 5 },
     { key: "rs", label: `RS at least ${BUY_READY_RULES.minRs}`, pass: stock.rs >= BUY_READY_RULES.minRs },
@@ -841,6 +844,8 @@ function dashboardBuyingStatus(stock: StockRow, breadthPercent: number | null): 
     { key: "extension", label: "Price is inside the planned buy zone", pass: stock.price != null && stock.buyZoneHigh != null && stock.price <= stock.buyZoneHigh },
     { key: "pattern", label: "Setup remains active", pass: stageValid },
   ]), stock.riskFlags);
+  if (!stock.dataIssue) return status;
+  return { ...status, key: "avoid", label: "Avoid", detail: `Data not fresh: ${stock.dataIssue}` };
 }
 
 /** Buckets a live scan into the four stage tables the screen renders. */
@@ -2092,7 +2097,9 @@ export function LivePatternSection({
                         )}
                       </td>
                       <td className="border-b border-slate-100 px-3 py-3">
-                        <BuyingStatusBadge status={buyingStatus} />
+                        {stock.dataIssue ? (
+                          <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={stock.dataIssue}>Data not fresh</span>
+                        ) : <BuyingStatusBadge status={buyingStatus} />}
                       </td>
                       {selectedMeasures[active].map((measure) => {
                         const value = getMeasureValue(stock, measure);

@@ -71,6 +71,10 @@ export interface ScanRow {
   /** Local daily/weekly facts shown alongside authoritative RSI Edge source results. */
   rsiEdge: RsiEdgeFacts | null;
   quoteTimestamp: number | null;
+  /** Timestamp of the last completed daily candle used by the scan. */
+  candleTimestamp?: number | null;
+  /** Why this row's signal data is not fresh/complete enough to act on; null when usable. */
+  dataIssue?: string | null;
   /** Session volume vs the 50-session average; projected to a full day while live. */
   rvol?: RelativeVolume | null;
   riskFlags?: RiskFlag[];

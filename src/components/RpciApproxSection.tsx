@@ -163,7 +163,11 @@ export function RpciApproxSection({
                     <td className={`${ROW_BG} ${cell}`}>
                       <span className={`inline-flex whitespace-nowrap rounded-full border px-2 py-0.5 text-[11px] font-black uppercase tracking-wide ${stage.className}`}>{stage.label}</span>
                     </td>
-                    <td className={`${ROW_BG} ${cell}`}><BuyingStatusBadge status={buyingStatus} /></td>
+                    <td className={`${ROW_BG} ${cell}`}>
+                      {row.dataIssue ? (
+                        <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={row.dataIssue}>Data not fresh</span>
+                      ) : <BuyingStatusBadge status={buyingStatus} />}
+                    </td>
                     <td className={`text-right font-mono ${ROW_BG} ${cell}`}>{result.rangePercent.toFixed(1)}%</td>
                     <td className={`whitespace-nowrap text-right font-mono ${ROW_BG} ${cell}`} title="Prior / recent contraction ratio">
                       {result.priorContractionRatio.toFixed(2)}× <span className="text-slate-400">/</span> {result.contractionRatio.toFixed(2)}×

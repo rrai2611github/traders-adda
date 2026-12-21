@@ -222,9 +222,11 @@ function RsiEdgeRow({
       <td className="border-b border-slate-100 px-3 py-3">
         {!localRow
           ? <span className="text-xs font-semibold text-slate-400">Local analysis unavailable</span>
-          : active === "bearish"
-            ? <ShortSellingStatusBadge status={currentScanShortSellingStatus(localRow, breadth)} />
-            : <BuyingStatusBadge status={currentScanBuyingStatus(localRow, breadth)} />}
+          : localRow.dataIssue
+            ? <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={localRow.dataIssue}>Data not fresh</span>
+            : active === "bearish"
+              ? <ShortSellingStatusBadge status={currentScanShortSellingStatus(localRow, breadth)} />
+              : <BuyingStatusBadge status={currentScanBuyingStatus(localRow, breadth)} />}
       </td>
     </tr>
   );

@@ -46,6 +46,8 @@ import { scoreOscillators, type OscillatorScore } from "@/lib/screen/oscillatorS
 import { relativeVolume, riskFlags, type RelativeVolume, type RiskFlag } from "@/lib/screen/riskFlags";
 import { measureRsiEdgeFacts, type RsiEdgeFacts } from "@/lib/screen/rsiEdgeScans";
 import { priceActionRating, type PriceActionRating } from "@/lib/screen/priceActionRating";
+import { formatDataAsOf, rowSignalDataIssue } from "@/lib/screen/signalTrust";
+import { makeCall, recordSignalCalls } from "@/lib/signalCalls/callLog";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
@@ -102,6 +104,8 @@ interface ScanRow {
   oscillatorScore: OscillatorScore | null;
   rsiEdge: RsiEdgeFacts | null;
   quoteTimestamp: number | null;
+  candleTimestamp: number | null;
+  dataIssue: string | null;
   rvol: RelativeVolume | null;
   riskFlags: RiskFlag[];
   paRating: PriceActionRating;
@@ -612,6 +616,8 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
       turnoverCr: m.turnoverCr,
       mcap: m.mcap,
       quoteTimestamp: snapshot.quotes.get(m.symbol)?.timestamp ?? null,
+      candleTimestamp: candles.length ? candles[candles.length - 1].t : null,
+      dataIssue: null,
       rvol: relativeVolume(candles, session),
       riskFlags: riskFlags(candles, { vs50: m.vs50, turnoverCr: m.turnoverCr }),
       paRating: priceActionRating(candles, m.turnoverCr),
@@ -942,6 +948,17 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
     feed,
   };
 
+  const freshnessInput = {
+    updatedAt: snapshot.completedAt,
+    sessionDateKey: session.dateKey,
+    marketOpen: session.isLive,
+    sourceId: getDataSource().id,
+    dataQuality: snapshot.dataQuality,
+    refreshFailure: state.refreshFailure,
+  };
+  for (const row of [...rows, ...listedExtra]) {
+    row.dataIssue = rowSignalDataIssue(row, freshnessInput, snapshot.completedAt);
+  }
   const breadthPercent = movingAverageBreadth(rows, "vs50").percent;
   const top10Candidates = rankTopRatedResearch(rows, breadthPercent);
   const top10Readiness = top10HistoryReadiness({
@@ -966,6 +983,34 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
   } catch (error) {
     console.error("[top10-history] save or load failed:", error);
     top10HistoryError = "Top 10 history storage is unavailable; the current scan is still shown.";
+  }
+
+  // Save what Today actually showed as qualifying research. First write wins, so repeat refreshes cannot rewrite the record.
+  if (top10Readiness.comparable && top10Candidates.length > 0) {
+    try {
+      const qualifying = top10Candidates.filter(({ row, status }) => !row.dataIssue && status.key !== "avoid");
+      recordSignalCalls(qualifying.map(({ row, status }) => makeCall({
+        symbol: row.symbol,
+        name: row.name,
+        surface: "top-10-research",
+        sessionDate: session.dateKey,
+        calledAt: snapshot.completedAt,
+        start: session.isLive ? "next-session" : "same-session",
+        statusLabel: status.label,
+        price: row.price,
+        buy: null,
+        stop: null,
+        target1: null,
+        target2: null,
+        rs: row.rs,
+        breadth50: breadthPercent,
+        passed: status.passed,
+        total: status.total,
+        dataAsOf: formatDataAsOf(row, snapshot.completedAt),
+      })));
+    } catch (error) {
+      console.error("[signal-calls] could not record Today's research:", error instanceof Error ? error.message : error);
+    }
   }
 
   const responsePayload = {

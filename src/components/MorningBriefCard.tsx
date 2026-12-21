@@ -9,7 +9,6 @@ import {
   type MorningBriefIdea,
 } from "@/lib/screen/morningBrief";
 import { EmptyState, LoadingState } from "./WorkspaceShell";
-import { StockSymbolButton } from "./StockDetailContext";
 
 const BIAS_STYLES: Record<BiasKey, { badge: string; text: string; dot: string }> = {
   "strong-up": { badge: "border-emerald-200 bg-emerald-50 text-emerald-700", text: "text-emerald-700", dot: "bg-emerald-500" },
@@ -20,7 +19,6 @@ const BIAS_STYLES: Record<BiasKey, { badge: string; text: string; dot: string }>
 };
 
 const whole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
-const two = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const moveClass = (value: number) => (value > 0 ? "text-emerald-600" : value < 0 ? "text-rose-600" : "text-slate-500");
 const signedPercent = (value: number) => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(2)}%`;
@@ -59,15 +57,12 @@ export function MorningBriefCard({
   sessionLabel,
   ideas,
   horizonLabel,
-  ideasLoading = false,
 }: {
   cues: MarketCues | null;
   error: boolean;
   sessionLabel: string;
   ideas: ReadonlyArray<MorningBriefIdea>;
   horizonLabel: string;
-  /** True while the universe scan is still warming, so "nothing qualifies" would be wrong. */
-  ideasLoading?: boolean;
 }) {
   const brief = useMemo(
     () =>
@@ -94,7 +89,7 @@ export function MorningBriefCard({
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-sm text-slate-600" aria-hidden>☕</span>
             Morning brief
           </h3>
-          <p className="mt-1 text-xs text-slate-500">Three things that decide today: the overnight tape, key levels and what qualifies.</p>
+          <p className="mt-1 text-xs text-slate-500">The overnight tape, the derived opening bias and the levels that frame the session.</p>
         </div>
         {brief && <CopyButton text={briefText} />}
       </header>
@@ -203,31 +198,9 @@ export function MorningBriefCard({
           </div>
 
           <h4 className="mt-5 text-[11px] font-black uppercase tracking-[0.14em] text-slate-400">What qualifies today · {horizonLabel}</h4>
-          {brief.ideas.length ? (
-            <ul className="mt-2 divide-y divide-slate-100 rounded-xl border border-slate-200">
-              {brief.ideas.map((idea) => (
-                <li key={idea.symbol} className="flex items-center justify-between gap-3 px-3 py-2">
-                  <div className="min-w-0">
-                    <StockSymbolButton symbol={idea.symbol} className="font-mono text-xs font-black text-slate-900">{idea.symbol}</StockSymbolButton>
-                    <div className="truncate text-[11px] text-slate-500">{idea.name} · {idea.statusLabel} {idea.rating}%</div>
-                  </div>
-                  {idea.entry != null && idea.stop != null && idea.target != null && (
-                    <div className="shrink-0 text-right font-mono text-[11px] leading-4">
-                      <div className="text-xs font-black text-slate-800">₹{two.format(idea.entry)}</div>
-                      <div className="text-rose-700">SL ₹{two.format(idea.stop)}</div>
-                      <div className="text-emerald-700">T ₹{two.format(idea.target)}</div>
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-          ) : ideasLoading ? (
-            <p className="mt-2 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-500">Waiting for the universe scan to finish before ranking ideas…</p>
-          ) : (
-            <p className="mt-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
-              Nothing is Buy ready or on Watch on the latest scan. Treat today as a watchlist day, not an entry day.
-            </p>
-          )}
+          <p className="mt-2 rounded-xl border border-slate-200 px-3 py-2 text-xs text-slate-500">
+            The ranked idea list is pinned at the top of Today. It stays in the copyable brief text below.
+          </p>
 
           {brief.unavailable.length > 0 && (
             <p className="mt-4 text-[11px] text-slate-500">

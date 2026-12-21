@@ -23,6 +23,7 @@ export interface CurrentScanShortInput {
   vs50: number | null;
   vs200: number | null;
   stage: ScanStage | null;
+  dataIssue?: string | null;
   oscillatorScore: {
     bearish: number;
   } | null;
@@ -47,7 +48,7 @@ export function currentScanShortSellingStatus(
   row: CurrentScanShortInput,
   breadthPercent: number | null,
 ): ShortSellingStatus {
-  return classifyShortSellingStatus([
+  const status = classifyShortSellingStatus([
     { key: "breadth", label: "Weak market breadth", pass: breadthPercent != null && breadthPercent < 50 },
     { key: "liquid", label: "Liquidity", pass: row.turnoverCr != null && row.turnoverCr >= 5 },
     { key: "rs", label: "Relative weakness", pass: row.rs != null && row.rs <= 30 },
@@ -57,4 +58,6 @@ export function currentScanShortSellingStatus(
     { key: "priceAction", label: "Negative price action", pass: row.changePercent < 0 },
     { key: "setup", label: "No active bullish breakout", pass: row.stage !== "breakout" && row.stage !== "climbing" },
   ]);
+  if (!row.dataIssue) return status;
+  return { ...status, key: "avoid", label: "Avoid", detail: `Data not fresh: ${row.dataIssue}` };
 }

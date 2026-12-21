@@ -7,6 +7,7 @@ import type { Top5Pick } from "../screen/weeklyTop5.ts";
 import { historyLastDay } from "../backtest/historyRefresh.ts";
 import { istDateKey } from "../market/marketHours.ts";
 import { pickCalls, type PickCall } from "./pickCalls.ts";
+import { makeCall, recordSignalCalls } from "@/lib/signalCalls/callLog";
 import { groupLabel, recordMentions, scoreEntry, summarise, type Bar, type EmailKind, type GroupSummary, type Mention, type RadarEntry, type Score } from "./radar.ts";
 
 const DIR = join(process.cwd(), ".cache");
@@ -94,6 +95,31 @@ export function recordEmailedStocks(email: EmailKind, table: AlertTable, topPick
     const mentions = mentionsFromEmail(table, topPicks, top5);
     const { entries, added } = recordMentions(readAll(), mentions, { day, at: now, email, breadth50: num(table.breadth) });
     writeAll(entries, day, { at: now, email, listed: mentions.length, added });
+    // The same emailed Top picks also feed the shared per-stock call history. Keep this separate so a storage problem here
+    // cannot turn an email that already went out into an error.
+    try {
+      recordSignalCalls(mentions.filter((mention) => mention.list === "top-picks").map((mention) => makeCall({
+        symbol: mention.symbol,
+        name: mention.name,
+        surface: "email",
+        sessionDate: day,
+        calledAt: now,
+        start: email === "pre-open" ? "same-session" : "next-session",
+        statusLabel: mention.tag ?? "Top pick",
+        price: mention.price,
+        buy: mention.buy,
+        stop: mention.stop,
+        target1: mention.target1,
+        target2: mention.target2,
+        rs: mention.rs,
+        breadth50: num(table.breadth),
+        passed: null,
+        total: null,
+        dataAsOf: null,
+      })));
+    } catch (error) {
+      console.error("[signal-calls] could not record emailed picks:", error instanceof Error ? error.message : error);
+    }
     return added;
   } catch (error) {
     console.error("[radar] could not record the emailed stocks:", error instanceof Error ? error.message : error);
