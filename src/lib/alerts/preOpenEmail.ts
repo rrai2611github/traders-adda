@@ -23,6 +23,7 @@ import { buildBriefingFacts } from "@/lib/ai/briefingFacts";
 import type { BriefingResult } from "@/lib/ai/briefing";
 import { isFirstTradingDayOfWeek } from "./weeklyTop5Email";
 import { recordEmailedStocks } from "@/lib/radar/radarServer";
+import { requireAuthDb } from "@/lib/auth-db";
 import type { TopPickEmailItem } from "./topPicksEmail";
 import { fetchIndiaHeadlines } from "@/lib/market/indiaNews";
 import type { Top5Pick } from "@/lib/screen/weeklyTop5";
@@ -197,7 +198,8 @@ export async function sendPreOpenEmailNow(): Promise<{ messageId: string; picks:
     // belongs to the hourly alert, where the table is the whole message.
     const messageId = await sendEmail(preview.subject, preview.html, preview.text, [logoAttachment()], undefined, "pre-open");
     const slotKey = openingSlotKey ?? preOpenSlotKey(now);
-    recordEmailedStocks("pre-open", preview.table, preview.emailed.topPicks, preview.emailed.top5, now);
+    const callDb = process.env.DATABASE_URL ? requireAuthDb() : null;
+    await recordEmailedStocks("pre-open", preview.table, preview.emailed.topPicks, preview.emailed.top5, now, callDb ?? undefined);
     writeState({
       lastSentSlotKey: slotKey,
       lastSentAt: now,

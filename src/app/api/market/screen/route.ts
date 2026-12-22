@@ -46,8 +46,9 @@ import { scoreOscillators, type OscillatorScore } from "@/lib/screen/oscillatorS
 import { relativeVolume, riskFlags, type RelativeVolume, type RiskFlag } from "@/lib/screen/riskFlags";
 import { measureRsiEdgeFacts, type RsiEdgeFacts } from "@/lib/screen/rsiEdgeScans";
 import { priceActionRating, type PriceActionRating } from "@/lib/screen/priceActionRating";
-import { formatDataAsOf, rowSignalDataIssue } from "@/lib/screen/signalTrust";
-import { makeCall, recordSignalCalls } from "@/lib/signalCalls/callLog";
+import { rowSignalDataIssue } from "@/lib/screen/signalTrust";
+import { buildDashboardCalls } from "@/lib/signalCalls/dashboardCalls";
+import { recordSignalCalls } from "@/lib/signalCalls/callLog";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
@@ -971,8 +972,10 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
   });
   let top10History: Awaited<ReturnType<typeof readTop10ResearchHistory>> = [];
   let top10HistoryError: string | null = null;
+  let callsDb: ReturnType<typeof requireAuthDb> | null = null;
   try {
     const db = requireAuthDb();
+    callsDb = db;
     if (top10Readiness.record && top10Candidates.length > 0) {
       await saveTop10ResearchSnapshot(
         buildTop10ResearchSnapshot(top10Candidates, session.dateKey, snapshot.completedAt, breadthPercent, getDataSource().id),
@@ -985,31 +988,19 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
     top10HistoryError = "Top 10 history storage is unavailable; the current scan is still shown.";
   }
 
-  // Save what Today actually showed as qualifying research. First write wins, so repeat refreshes cannot rewrite the record.
-  if (top10Readiness.comparable && top10Candidates.length > 0) {
+  // Save what Today showed. First write wins, so repeat refreshes cannot rewrite the record.
+  if (top10Readiness.comparable) {
     try {
-      const qualifying = top10Candidates.filter(({ row, status }) => !row.dataIssue && status.key !== "avoid");
-      recordSignalCalls(qualifying.map(({ row, status }) => makeCall({
-        symbol: row.symbol,
-        name: row.name,
-        surface: "top-10-research",
-        sessionDate: session.dateKey,
+      const calls = buildDashboardCalls({
+        rows,
+        breadthPercent,
+        sessionDateKey: session.dateKey,
         calledAt: snapshot.completedAt,
-        start: session.isLive ? "next-session" : "same-session",
-        statusLabel: status.label,
-        price: row.price,
-        buy: null,
-        stop: null,
-        target1: null,
-        target2: null,
-        rs: row.rs,
-        breadth50: breadthPercent,
-        passed: status.passed,
-        total: status.total,
-        dataAsOf: formatDataAsOf(row, snapshot.completedAt),
-      })));
+        isLive: session.isLive,
+      });
+      if (calls.length > 0) await recordSignalCalls(calls, snapshot.completedAt, callsDb ?? undefined);
     } catch (error) {
-      console.error("[signal-calls] could not record Today's research:", error instanceof Error ? error.message : error);
+      console.error("[signal-calls] could not record today's research:", error instanceof Error ? error.message : error);
     }
   }
 

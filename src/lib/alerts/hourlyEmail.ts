@@ -9,6 +9,7 @@ import { buildHourlyEmail, emailSlotKey, type HourlyBaseline } from "./hourlyEma
 import { listedStocks, type ListedStock } from "./watchEmail";
 import { logoAttachment } from "./brandAssets";
 import { recordEmailedStocks } from "@/lib/radar/radarServer";
+import { requireAuthDb } from "@/lib/auth-db";
 import { getIndexContext } from "@/lib/market/indexContext";
 import { listIndexOutlookJournal } from "@/lib/market/indexOutlookJournal";
 import { buildIndexEmailSnapshot, type IndexEmailInput, type IndexEmailSnapshot } from "./indexEmailFormat";
@@ -325,7 +326,8 @@ export async function sendHourlyEmailNow(): Promise<{ messageId: string; picks: 
   try {
     requireMarketEmailDay();
     const messageId = await sendEmail(preview.subject, preview.html, preview.text, [logoAttachment()], undefined, "hourly");
-    recordEmailedStocks("hourly", preview.table, preview.emailedPicks, null, now);
+    const callDb = process.env.DATABASE_URL ? requireAuthDb() : null;
+    await recordEmailedStocks("hourly", preview.table, preview.emailedPicks, null, now, callDb ?? undefined);
     writeState({
       ...prior,
       ...sentLists,

@@ -1,9 +1,10 @@
 import type { FeedEvent, ScanRow } from "../../hooks/useScreenScan.ts";
 import { macroSector, UNCLASSIFIED } from "../industry.ts";
 import { HEALTHY_BREADTH_PERCENT, movingAverageBreadth } from "./breadth.ts";
-import { currentScanBuyingStatus, type BuyingStatus } from "./buyingStatus.ts";
-import { horizonBuySignal, type BuyHorizon, type HorizonSignal } from "./horizonSignal.ts";
-import { currentScanShortSellingStatus, type ShortSellingStatus } from "./shortSellingStatus.ts";
+import type { BuyingStatus } from "./buyingStatus.ts";
+import type { BuyHorizon, HorizonSignal } from "./horizonSignal.ts";
+import type { ShortSellingStatus } from "./shortSellingStatus.ts";
+import { resolveBuyStatus, resolveShortStatus } from "./stockStatus.ts";
 import { LIQUIDITY_FLOOR } from "./liquidityFloor.ts";
 
 
@@ -114,6 +115,12 @@ export function groupScanBySector(rows: ReadonlyArray<ScanRow>): SectorSummary[]
 
 const BUY_ORDER: Record<BuyingStatus["key"], number> = { "buy-ready": 0, watch: 1, extended: 2, avoid: 3 };
 
+/** All buy-side ranking surfaces read the same resolved status and plan. */
+function buySignal(row: ScanRow, horizon: BuyHorizon, breadthPercent: number | null): HorizonSignal {
+  const resolved = resolveBuyStatus(row, breadthPercent, horizon);
+  return { horizon, status: resolved.status, plan: resolved.plan, noTrade: resolved.noTrade };
+}
+
 /** Top checklist scores for a non-recommendation research panel; duplicate scan stages count once per symbol. */
 export function rankTopRatedResearch(rows: ReadonlyArray<ScanRow>, breadthPercent: number | null): RatedResearchCandidate[] {
   const ranked = rows
@@ -124,7 +131,7 @@ export function rankTopRatedResearch(rows: ReadonlyArray<ScanRow>, breadthPercen
       && row.mcap >= LIQUIDITY_FLOOR.mcapCr
       && row.turnoverCr != null
       && row.turnoverCr >= LIQUIDITY_FLOOR.turnoverCr)
-    .map((row) => ({ row, status: currentScanBuyingStatus(row, breadthPercent) }))
+    .map((row) => ({ row, status: resolveBuyStatus(row, breadthPercent).status }))
     .sort((a, b) => {
       const ratingDifference = b.status.rating - a.status.rating;
       if (ratingDifference !== 0) return ratingDifference;
@@ -153,7 +160,7 @@ export function rankBuyIdeas(
   return rows
     .filter((row) => row.turnoverCr != null && row.turnoverCr >= IDEA_MIN_TURNOVER_CR)
     .filter((row) => !row.dataIssue)
-    .map((row) => ({ row, signal: horizonBuySignal(row, horizon, breadthPercent) }))
+    .map((row) => ({ row, signal: buySignal(row, horizon, breadthPercent) }))
     .filter((idea) => idea.signal.plan != null && (idea.signal.status.key === "buy-ready" || idea.signal.status.key === "watch"))
     .sort((a, b) =>
       BUY_ORDER[a.signal.status.key] - BUY_ORDER[b.signal.status.key]
@@ -169,7 +176,7 @@ export function nearestBuyIdeas(
 ): BuyIdea[] {
   return rows
     .filter((row) => row.turnoverCr != null && row.turnoverCr >= IDEA_MIN_TURNOVER_CR)
-    .map((row) => ({ row, signal: horizonBuySignal(row, horizon, breadthPercent) }))
+    .map((row) => ({ row, signal: buySignal(row, horizon, breadthPercent) }))
     .filter((idea) => !rowDataIssueForNearest(idea.row)
       && (idea.signal.plan != null || idea.signal.noTrade != null)
       && (idea.signal.status.key === "extended" || (idea.signal.status.key === "avoid" && idea.signal.status.rating >= 60)))
@@ -185,7 +192,7 @@ export function rankShortIdeas(rows: ReadonlyArray<ScanRow>, breadthPercent: num
   return rows
     .filter((row) => row.turnoverCr != null && row.turnoverCr >= IDEA_MIN_TURNOVER_CR)
     .filter((row) => !row.dataIssue)
-    .map((row) => ({ row, status: currentScanShortSellingStatus(row, breadthPercent) }))
+    .map((row) => ({ row, status: resolveShortStatus(row, breadthPercent) }))
     .filter((idea) => idea.status.key === "short-ready")
     .sort((a, b) => (a.row.rs ?? 100) - (b.row.rs ?? 100));
 }

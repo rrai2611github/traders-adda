@@ -1,3 +1,5 @@
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import pg from "pg";
 
 const connectionString = process.env.DATABASE_URL;
@@ -71,6 +73,40 @@ try {
       entries jsonb NOT NULL CHECK (jsonb_typeof(entries) = 'array')
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS signal_calls (
+      id text PRIMARY KEY,
+      symbol text NOT NULL,
+      session_date date NOT NULL,
+      surface text NOT NULL,
+      called_at timestamptz NOT NULL,
+      payload jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object')
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS signal_calls_symbol_idx ON signal_calls (symbol, session_date DESC, called_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS signal_calls_called_at_idx ON signal_calls (called_at DESC)");
+  // One-time backfill from the old local cache. Existing ids win, so this never rewrites a stored call.
+  const legacyCalls = join(process.cwd(), ".cache", "signal-calls.jsonl");
+  if (existsSync(legacyCalls)) {
+    try {
+      let migrated = 0;
+      for (const line of readFileSync(legacyCalls, "utf8").split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        const call = JSON.parse(line);
+        if (!call?.id || !call?.symbol || !call?.sessionDate || !call?.surface || !Number.isFinite(call?.calledAt)) continue;
+        const result = await pool.query(
+          `INSERT INTO signal_calls (id, symbol, session_date, surface, called_at, payload)
+           VALUES ($1, $2, $3, $4, $5, $6::jsonb)
+           ON CONFLICT (id) DO NOTHING`,
+          [call.id, call.symbol, call.sessionDate, call.surface, new Date(call.calledAt).toISOString(), JSON.stringify(call)],
+        );
+        migrated += result.rowCount ?? 0;
+      }
+      if (migrated > 0) console.log(`[signal-calls] migrated ${migrated} cached call(s) into Postgres.`);
+    } catch (error) {
+      console.warn("[signal-calls] cache backfill skipped:", error instanceof Error ? error.message : error);
+    }
+  }
   await pool.query(`
     CREATE TABLE IF NOT EXISTS account_visits (
       user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,

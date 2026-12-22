@@ -89,7 +89,7 @@ export function mentionsFromEmail(table: AlertTable, topPicks: ReadonlyArray<Top
  * Saves the stocks an email that has just gone to the recipients listed. It never throws: a problem here must not turn a sent email
  * into an error, so a failure is only logged. Test emails are never recorded (callers only use this after a real send).
  */
-export function recordEmailedStocks(email: EmailKind, table: AlertTable, topPicks: ReadonlyArray<TopPickEmailItem> | null, top5: ReadonlyArray<Top5Pick> | null, now = Date.now()): number {
+export async function recordEmailedStocks(email: EmailKind, table: AlertTable, topPicks: ReadonlyArray<TopPickEmailItem> | null, top5: ReadonlyArray<Top5Pick> | null, now = Date.now(), db?: Parameters<typeof recordSignalCalls>[2]): Promise<number> {
   try {
     const day = istDateKey(now);
     const mentions = mentionsFromEmail(table, topPicks, top5);
@@ -98,7 +98,7 @@ export function recordEmailedStocks(email: EmailKind, table: AlertTable, topPick
     // The same emailed Top picks also feed the shared per-stock call history. Keep this separate so a storage problem here
     // cannot turn an email that already went out into an error.
     try {
-      recordSignalCalls(mentions.filter((mention) => mention.list === "top-picks").map((mention) => makeCall({
+      await recordSignalCalls(mentions.filter((mention) => mention.list === "top-picks").map((mention) => makeCall({
         symbol: mention.symbol,
         name: mention.name,
         surface: "email",
@@ -116,7 +116,7 @@ export function recordEmailedStocks(email: EmailKind, table: AlertTable, topPick
         passed: null,
         total: null,
         dataAsOf: null,
-      })));
+      })), now, db);
     } catch (error) {
       console.error("[signal-calls] could not record emailed picks:", error instanceof Error ? error.message : error);
     }
