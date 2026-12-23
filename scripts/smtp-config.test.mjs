@@ -57,5 +57,8 @@ test("repeated recipients are sent to once, ignoring case and spacing", () => {
 test("missing required settings mean not configured", () => {
   assert.equal(withEnv({ RESEND_API_KEY: "" }, emailConfig), null);
   assert.equal(withEnv({ EMAIL_FROM: "" }, emailConfig), null);
-  assert.equal(withEnv({ EMAIL_TO: "" }, emailConfig), null);
+  // EMAIL_TO is optional now: scheduled alerts go to verified registered users with EMAIL_TO as fallback.
+  const config = withEnv({ EMAIL_TO: "" }, emailConfig);
+  assert.equal(config.from, "no-reply@example.com");
+  assert.equal(config.to, "");
 });

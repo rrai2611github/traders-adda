@@ -5,6 +5,7 @@ import { getFreshUniverseSnapshot } from "@/lib/market/universeSnapshot";
 import { buildAlertTable, type AlertTable } from "./scannerAlert";
 import { backtestLine } from "./dailyAlert";
 import { emailConfig, sendEmail, verifyEmailConnection } from "./smtp";
+import { formatRecipientSummary, scheduledAlertRecipients } from "./recipients";
 import { buildHourlyEmail, emailSlotKey, type HourlyBaseline } from "./hourlyEmailFormat";
 import { listedStocks, type ListedStock } from "./watchEmail";
 import { logoAttachment } from "./brandAssets";
@@ -291,6 +292,7 @@ export function hourlyEmailStatus() {
     configured: emailConfig() != null,
     autoSend: process.env.EMAIL_AUTO_SEND === "1",
     recipient: process.env.EMAIL_TO?.trim() || null,
+    recipientMode: "verified registered users (fallback: EMAIL_TO)",
     nextEligibleSlot: emailSlotKey(),
     sendBlockedReason: marketEmailBlockReason(),
     calendarWarning: marketEmailCalendarWarning(),
@@ -299,7 +301,7 @@ export function hourlyEmailStatus() {
 }
 
 /** Every eligible hourly slot carries index context, even with unchanged stock lists. */
-export async function sendHourlyEmailNow(): Promise<{ messageId: string; picks: number; slotKey: string | null; skipped: false }> {
+export async function sendHourlyEmailNow(): Promise<{ messageId: string; picks: number; slotKey: string | null; skipped: false; recipients: number; recipientSource: string }> {
   requireMarketEmailDay();
   const fresh = await getFreshUniverseSnapshot();
   if (fresh.status === "warming") throw new Error("The NSE universe is still loading.");
@@ -325,7 +327,11 @@ export async function sendHourlyEmailNow(): Promise<{ messageId: string; picks: 
   };
   try {
     requireMarketEmailDay();
-    const messageId = await sendEmail(preview.subject, preview.html, preview.text, [logoAttachment()], undefined, "hourly");
+    const delivery = await scheduledAlertRecipients();
+    if (delivery.recipients.length === 0) {
+      throw new Error("No email recipients configured. Add verified registered users or set EMAIL_TO.");
+    }
+    const messageId = await sendEmail(preview.subject, preview.html, preview.text, [logoAttachment()], delivery.recipients, "hourly");
     const callDb = process.env.DATABASE_URL ? requireAuthDb() : null;
     await recordEmailedStocks("hourly", preview.table, preview.emailedPicks, null, now, callDb ?? undefined);
     writeState({
@@ -338,7 +344,9 @@ export async function sendHourlyEmailNow(): Promise<{ messageId: string; picks: 
       lastError: null,
       lastSkippedSlotKey: null,
     });
-    return { messageId, picks: preview.table.rows.slice(0, 10).length, slotKey, skipped: false };  } catch (error) {
+    console.log(`[email] hourly alert sent to ${formatRecipientSummary(delivery.recipients, delivery.source)}.`);
+    return { messageId, picks: preview.table.rows.slice(0, 10).length, slotKey, skipped: false, recipients: delivery.recipients.length, recipientSource: delivery.source };
+  } catch (error) {
     writeState({
       ...prior,
       lastAttemptAt: now,
@@ -371,14 +379,18 @@ async function autoEmailTick() {
 }
 
 /**
- * Sends the current hourly email to one address only, marked [TEST]. The address must already be in
+ * Sends the current hourly email to one address only, marked [TEST]. By default the address must already be in
  * EMAIL_TO, and no sent-email baseline or slot state is written, so the real hourly sends are unaffected.
+ * Admin-only flows may allow a registered user's address explicitly.
  */
-export async function sendHourlyTestEmail(to: string): Promise<{ messageId: string; to: string }> {
+export async function sendHourlyTestEmail(to: string, options?: { allowAnyRecipient?: boolean }): Promise<{ messageId: string; to: string }> {
   const config = emailConfig();
   if (!config) throw new Error("Email is not configured: set RESEND_API_KEY, EMAIL_FROM, and EMAIL_TO.");
   const target = to.trim().toLowerCase();
-  if (!config.to.toLowerCase().split(",").map((a) => a.trim()).includes(target)) throw new Error("Test address must already be in EMAIL_TO.");
+  if (!target || !target.includes("@")) throw new Error("A valid email address is required.");
+  if (!options?.allowAnyRecipient && !config.to.toLowerCase().split(",").map((a) => a.trim()).includes(target)) {
+    throw new Error("Test address must already be in EMAIL_TO.");
+  }
   const preview = await hourlyEmailPreview(Date.now());
   if (!preview.ok) throw new Error(preview.reason);
   const messageId = await sendEmail(`[TEST] ${preview.subject}`, preview.html, preview.text, [logoAttachment()], target, "hourly");

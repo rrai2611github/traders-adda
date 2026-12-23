@@ -11,6 +11,7 @@ import { buildAlertTable, type AlertTable } from "./scannerAlert";
 import { overlayLiveQuotes } from "./liveOverlay";
 import { backtestLine } from "./dailyAlert";
 import { emailConfig, sendEmail } from "./smtp";
+import { formatRecipientSummary, scheduledAlertRecipients } from "./recipients";
 import { buildPreOpenEmail, preOpenSlotKey } from "./preOpenEmailFormat";
 import { logoAttachment } from "./brandAssets";
 import { getWeeklyTop5, type WeeklyTop5Payload } from "@/lib/screen/weeklyTop5Results";
@@ -173,6 +174,7 @@ export function preOpenEmailStatus() {
     configured: emailConfig() != null,
     autoSend: process.env.PREOPEN_EMAIL_AUTO_SEND === "1",
     recipient: process.env.EMAIL_TO?.trim() || null,
+    recipientMode: "verified registered users (fallback: EMAIL_TO)",
     currentSlot: preOpenSlotKey(),
     sendBlockedReason: marketEmailBlockReason(),
     calendarWarning: marketEmailCalendarWarning(),
@@ -180,7 +182,7 @@ export function preOpenEmailStatus() {
   };
 }
 
-export async function sendPreOpenEmailNow(): Promise<{ messageId: string; picks: number; slotKey: string | null }> {
+export async function sendPreOpenEmailNow(): Promise<{ messageId: string; picks: number; slotKey: string | null; recipients: number; recipientSource: string }> {
   requireMarketEmailDay();
   // Captured before the warm-up, which can run past 09:15 and would otherwise
   // leave the day's slot unrecorded.
@@ -194,9 +196,13 @@ export async function sendPreOpenEmailNow(): Promise<{ messageId: string; picks:
   const prior = readState();
   try {
     requireMarketEmailDay();
+    const delivery = await scheduledAlertRecipients();
+    if (delivery.recipients.length === 0) {
+      throw new Error("No email recipients configured. Add verified registered users or set EMAIL_TO.");
+    }
     // No attachment: the morning brief is a read-in-place email. The ideas PNG
     // belongs to the hourly alert, where the table is the whole message.
-    const messageId = await sendEmail(preview.subject, preview.html, preview.text, [logoAttachment()], undefined, "pre-open");
+    const messageId = await sendEmail(preview.subject, preview.html, preview.text, [logoAttachment()], delivery.recipients, "pre-open");
     const slotKey = openingSlotKey ?? preOpenSlotKey(now);
     const callDb = process.env.DATABASE_URL ? requireAuthDb() : null;
     await recordEmailedStocks("pre-open", preview.table, preview.emailed.topPicks, preview.emailed.top5, now, callDb ?? undefined);
@@ -207,7 +213,8 @@ export async function sendPreOpenEmailNow(): Promise<{ messageId: string; picks:
       lastAttemptAt: now,
       lastError: null,
     });
-    return { messageId, picks: preview.table.rows.slice(0, 10).length, slotKey };
+    console.log(`[email] pre-open email sent to ${formatRecipientSummary(delivery.recipients, delivery.source)}.`);
+    return { messageId, picks: preview.table.rows.slice(0, 10).length, slotKey, recipients: delivery.recipients.length, recipientSource: delivery.source };
   } catch (error) {
     writeState({ ...prior, lastAttemptAt: now, lastError: error instanceof Error ? error.message : String(error) });
     throw error;
@@ -215,14 +222,18 @@ export async function sendPreOpenEmailNow(): Promise<{ messageId: string; picks:
 }
 
 /**
- * Sends the current pre-open brief to one address only, marked [TEST]. The address must already be in EMAIL_TO,
+ * Sends the current pre-open brief to one address only, marked [TEST]. By default the address must already be in EMAIL_TO,
  * and no slot or sent-email state is written, so the real 09:00 send is unaffected.
+ * Admin-only flows may allow a registered user's address explicitly.
  */
-export async function sendPreOpenTestEmail(to: string): Promise<{ messageId: string; to: string }> {
+export async function sendPreOpenTestEmail(to: string, options?: { allowAnyRecipient?: boolean }): Promise<{ messageId: string; to: string }> {
   const config = emailConfig();
   if (!config) throw new Error("Email is not configured: set RESEND_API_KEY, EMAIL_FROM, and EMAIL_TO.");
   const target = to.trim().toLowerCase();
-  if (!config.to.toLowerCase().split(",").map((a) => a.trim()).includes(target)) throw new Error("Test address must already be in EMAIL_TO.");
+  if (!target || !target.includes("@")) throw new Error("A valid email address is required.");
+  if (!options?.allowAnyRecipient && !config.to.toLowerCase().split(",").map((a) => a.trim()).includes(target)) {
+    throw new Error("Test address must already be in EMAIL_TO.");
+  }
   const preview = await buildPreOpenPreview(Date.now(), { forceTop5: true });
   const messageId = await sendEmail(`[TEST] ${preview.subject}`, preview.html, preview.text, [logoAttachment()], target, "pre-open");
   return { messageId, to: target };

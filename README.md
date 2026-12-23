@@ -713,14 +713,14 @@ This app uses server routes and persistent `.cache` files, so deploy it as a Rai
 - `RESEND_API_KEY`: a Resend API key stored as a server-only secret.
 - `EMAIL_FROM`: a sender address on a domain verified with Resend. `AUTH_EMAIL_FROM` optionally overrides it for password-reset emails and must also use the verified domain.
 - `EMAIL_FROM_NAME`: the sender name (defaults to `Traders Adda`); `EMAIL_REPLY_TO` can be set to `tradersaddaofficial@gmail.com`.
-- `EMAIL_TO`: comma-separated recipients for scheduled alert emails.
+- `EMAIL_TO`: optional comma-separated fallback recipients for scheduled alert emails. Scheduled hourly and pre-open emails are sent to verified, non-banned registered accounts; `EMAIL_TO` is used only when no eligible registered accounts exist.
 - `PERSONAL_ALERT_EMAIL`: owner/admin-only recipient for personal alerts, including stale or failed shared-history refresh notifications.
 - `RAILWAY_WEBHOOK_SECRET`: a private random secret used to authenticate Railway deployment webhooks for product update emails.
 - `TELEGRAM_BOT_TOKEN`: secret token from BotFather; keep it server-side.
 - `TELEGRAM_CHAT_ID`: the destination group chat ID after adding the bot to the group.
 - `TELEGRAM_AUTO_SEND`: set to `1` to send one daily scanner digest after the completed market scan is ready; defaults to off.
 
-For email, create a Resend account, verify a domain you control, add its DNS records, and create an API key. In Railway, set `RESEND_API_KEY`, set `EMAIL_FROM` to an address on that verified domain, and set `EMAIL_REPLY_TO` to `tradersaddaofficial@gmail.com`. Set `EMAIL_TO` for scheduled alerts and `PERSONAL_ALERT_EMAIL` for owner-only alerts; `AUTH_EMAIL_FROM` is optional and otherwise uses `EMAIL_FROM`. Remove the old SMTP variables, then redeploy. Gmail addresses cannot be used as the Resend sender unless the provider authorizes them.
+For email, create a Resend account, verify a domain you control, add its DNS records, and create an API key. In Railway, set `RESEND_API_KEY`, set `EMAIL_FROM` to an address on that verified domain, and set `EMAIL_REPLY_TO` to `tradersaddaofficial@gmail.com`. Scheduled hourly and pre-open alert emails go to verified, non-banned registered accounts (sent in small recipient batches); `EMAIL_TO` is optional fallback recipients, and `PERSONAL_ALERT_EMAIL` is for owner-only alerts. `AUTH_EMAIL_FROM` is optional and otherwise uses `EMAIL_FROM`. Remove the old SMTP variables, then redeploy. Gmail addresses cannot be used as the Resend sender unless the provider authorizes them.
 
 Product update emails are queued after a successful production deployment. In Railway, set `RAILWAY_WEBHOOK_SECRET` on the production app service to a long random value. In Project Settings → Webhooks, add `https://traderspro.trade/api/webhooks/railway`, select deployment status events, and add the custom header `X-Railway-Webhook-Secret` with the same secret. The endpoint accepts only successful, non-ephemeral events matching the running production project, environment, service, and deployment. It sends a separate email to each active account with a verified address; duplicate webhook deliveries are ignored. The update summary uses Railway's deployment commit message when available. Ensure the account-data migration has run before enabling the webhook.
 

@@ -1,0 +1,285 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+type UserOption = { id: string; name: string; email: string; emailVerified: boolean; banned: boolean; role: string };
+type UsersResponse = { users?: UserOption[]; error?: string };
+
+type ApiResult = {
+  ok?: boolean;
+  error?: string;
+  message?: string;
+  configured?: boolean;
+  preview?: string | null;
+  previewError?: string | null;
+  autoSend?: boolean;
+  lastSentAt?: number | null;
+  lastError?: string | null;
+  messageId?: string;
+  parts?: number;
+  dateKey?: string;
+  symbol?: string;
+  to?: string;
+  requested?: number;
+  sent?: Array<{ userId: string; email: string; messageId: string }>;
+  failed?: Array<{ userId: string; email: string; error: string }>;
+};
+
+async function readJson(response: Response): Promise<ApiResult> {
+  const text = await response.text();
+  try { return JSON.parse(text) as ApiResult; } catch { return { error: text || `Request failed (${response.status}).` }; }
+}
+
+function fmtErr(result: ApiResult, fallback: string) {
+  return result.error || result.previewError || fallback;
+}
+
+export function AlertTestingPanel() {
+  const [users, setUsers] = useState<UserOption[]>([]);
+  const [usersError, setUsersError] = useState("");
+  const [loadingUsers, setLoadingUsers] = useState(true);
+
+  const [tgBusy, setTgBusy] = useState<string | null>(null);
+  const [tgError, setTgError] = useState("");
+  const [tgResult, setTgResult] = useState("");
+  const [tgPreview, setTgPreview] = useState("");
+  const [tgSymbol, setTgSymbol] = useState("RELIANCE");
+
+  const [emailBusy, setEmailBusy] = useState<string | null>(null);
+  const [emailError, setEmailError] = useState("");
+  const [emailResult, setEmailResult] = useState("");
+  const [emailKind, setEmailKind] = useState<"hourly" | "preopen">("hourly");
+  const [recipientMode, setRecipientMode] = useState<"selected" | "all_verified">("selected");
+  const [selectedUserId, setSelectedUserId] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    void (async () => {
+      try {
+        const res = await fetch("/api/admin/users?limit=100&offset=0", { cache: "no-store" });
+        const data = await readJson(res) as UsersResponse;
+        if (!res.ok) throw new Error(data.error || `Could not load users (${res.status}).`);
+        if (active) {
+          const list = (data.users ?? []).filter((u) => u.email);
+          setUsers(list);
+          setSelectedUserId((prev) => prev || list[0]?.id || "");
+        }
+      } catch (e) {
+        if (active) setUsersError(e instanceof Error ? e.message : "Could not load registered users.");
+      } finally {
+        if (active) setLoadingUsers(false);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
+
+  async function runTelegram(action: "preview" | "daily" | "stock") {
+    setTgBusy(action);
+    setTgError("");
+    setTgResult("");
+    try {
+      if (action === "preview") {
+        const res = await fetch("/api/alerts/telegram", { cache: "no-store" });
+        const data = await readJson(res);
+        if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Telegram preview failed (${res.status}).`));
+        setTgPreview(data.preview || "");
+        setTgResult(`Telegram config ${data.configured ? "looks configured" : "is missing"}. ${data.autoSend ? "Auto-send is on." : "Auto-send is off."}`);
+        if (data.previewError) setTgError(String(data.previewError));
+        return;
+      }
+      const body = action === "stock"
+        ? { type: "stock", symbol: tgSymbol.trim().toUpperCase() }
+        : { type: "daily" };
+      if (action === "stock" && !body.symbol) throw new Error("Enter a stock symbol.");
+      const res = await fetch("/api/alerts/telegram", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await readJson(res);
+      if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Telegram send failed (${res.status}).`));
+      setTgResult(action === "stock"
+        ? `Telegram stock alert sent for ${data.symbol || body.symbol}.`
+        : `Telegram daily alert sent (${data.parts ?? 1} message part${(data.parts ?? 1) === 1 ? "" : "s"}).`);
+    } catch (e) {
+      setTgError(e instanceof Error ? e.message : "Telegram request failed.");
+    } finally {
+      setTgBusy(null);
+    }
+  }
+
+  async function verifyEmail() {
+    setEmailBusy("verify");
+    setEmailError("");
+    setEmailResult("");
+    try {
+      const res = await fetch("/api/alerts/email?verify=1", { method: "POST" });
+      const data = await readJson(res);
+      if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Email verify failed (${res.status}).`));
+      setEmailResult("Email configuration verified. Resend connection looks OK.");
+    } catch (e) {
+      setEmailError(e instanceof Error ? e.message : "Email verification failed.");
+    } finally {
+      setEmailBusy(null);
+    }
+  }
+
+  async function sendTestEmail() {
+    setEmailBusy("send");
+    setEmailError("");
+    setEmailResult("");
+    try {
+      const payload = recipientMode === "all_verified"
+        ? { kind: emailKind, allVerified: true }
+        : { kind: emailKind, userIds: selectedUserId ? [selectedUserId] : [] };
+      if (recipientMode === "selected" && !selectedUserId) throw new Error("Select a registered user.");
+
+      const selected = users.find((u) => u.id === selectedUserId);
+      const confirmText = recipientMode === "all_verified"
+        ? `Send [TEST] ${emailKind} email to ALL verified registered users?`
+        : `Send [TEST] ${emailKind} email to ${selected?.email || "selected user"}?`;
+      if (!window.confirm(confirmText)) return;
+
+      const res = await fetch("/api/admin/alerts/email-test", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await readJson(res);
+      const sent = data.sent ?? [];
+      const failed = data.failed ?? [];
+      if (!res.ok && !sent.length && !failed.length) throw new Error(fmtErr(data, `Email test failed (${res.status}).`));
+      const lines = [] as string[];
+      if (sent.length) lines.push(`Sent: ${sent.length}${data.requested ? `/${data.requested}` : ""}.`);
+      if (failed.length) lines.push(`Failed: ${failed.length}.`);
+      setEmailResult(lines.join(" ") || "Email test completed.");
+      if (failed.length) {
+        setEmailError(failed.map((f) => `${f.email}: ${f.error}`).join(" | "));
+      } else if (!res.ok || data.ok === false) {
+        setEmailError(fmtErr(data, `Email test failed (${res.status}).`));
+      }
+    } catch (e) {
+      setEmailError(e instanceof Error ? e.message : "Email test failed.");
+    } finally {
+      setEmailBusy(null);
+    }
+  }
+
+  const selectedUser = users.find((u) => u.id === selectedUserId);
+
+  return (
+    <section aria-label="Alert testing" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+      <div>
+        <p className="text-xs font-black uppercase tracking-[0.14em] text-emerald-700">Admin tools</p>
+        <h2 className="mt-1 text-lg font-black text-slate-900">Alert testing</h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Test Telegram and email alerts from here. Errors are shown on this page. Email test sends a real <span className="font-semibold">[TEST]</span> email and does not change normal hourly/pre-open schedule state.
+        </p>
+      </div>
+
+      <div className="mt-4 grid gap-4 xl:grid-cols-2">
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-black text-slate-900">Telegram alert</p>
+              <p className="mt-1 text-xs text-slate-500">Preview is safe. Send buttons send a real Telegram message.</p>
+            </div>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={tgBusy !== null} onClick={() => void runTelegram("preview")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
+              {tgBusy === "preview" ? "Checking..." : "Preview / Check config"}
+            </button>
+            <button type="button" disabled={tgBusy !== null} onClick={() => void runTelegram("daily")} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+              {tgBusy === "daily" ? "Sending..." : "Send daily alert"}
+            </button>
+          </div>
+
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <label className="sr-only" htmlFor="telegram-stock-symbol">Stock symbol</label>
+            <input id="telegram-stock-symbol" value={tgSymbol} onChange={(e) => setTgSymbol(e.target.value)} placeholder="Symbol (e.g. RELIANCE)" className="min-w-[180px] flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-emerald-500" />
+            <button type="button" disabled={tgBusy !== null} onClick={() => void runTelegram("stock")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
+              {tgBusy === "stock" ? "Sending..." : "Send stock alert"}
+            </button>
+          </div>
+
+          {tgError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{tgError}</p>}
+          {tgResult && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{tgResult}</p>}
+          {tgPreview && (
+            <details className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+              <summary className="cursor-pointer text-xs font-bold text-slate-700">Telegram preview message</summary>
+              <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{tgPreview}</pre>
+            </details>
+          )}
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <div>
+            <p className="text-sm font-black text-slate-900">Email alert</p>
+            <p className="mt-1 text-xs text-slate-500">Needs Railway/env config: <span className="font-semibold">RESEND_API_KEY</span> and <span className="font-semibold">EMAIL_FROM</span> (verified Resend domain). Scheduled alerts go to verified, non-banned registered users, with <span className="font-semibold">EMAIL_TO</span> as fallback. Test send uses registered user email.</p>
+          </div>
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={emailBusy !== null} onClick={() => void verifyEmail()} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
+              {emailBusy === "verify" ? "Verifying..." : "Verify email config"}
+            </button>
+            <a href="/api/alerts/email?html=1" target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">Preview hourly HTML</a>
+            <a href="/api/alerts/preopen?html=1" target="_blank" rel="noreferrer" className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700">Preview pre-open HTML</a>
+          </div>
+
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            <label className="text-xs font-semibold text-slate-600">
+              Email type
+              <select value={emailKind} onChange={(e) => setEmailKind(e.target.value === "preopen" ? "preopen" : "hourly")} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
+                <option value="hourly">Hourly email</option>
+                <option value="preopen">Pre-open email</option>
+              </select>
+            </label>
+            <label className="text-xs font-semibold text-slate-600">
+              Recipients
+              <select value={recipientMode} onChange={(e) => setRecipientMode(e.target.value === "all_verified" ? "all_verified" : "selected")} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700">
+                <option value="selected">Selected registered user</option>
+                <option value="all_verified">All verified registered users</option>
+              </select>
+            </label>
+          </div>
+
+          {recipientMode === "selected" && (
+            <label className="mt-2 block text-xs font-semibold text-slate-600">
+              Registered user
+              <select value={selectedUserId} onChange={(e) => setSelectedUserId(e.target.value)} disabled={loadingUsers || users.length === 0} className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 disabled:opacity-60">
+                {users.length === 0 && <option value="">{loadingUsers ? "Loading users..." : "No registered users found"}</option>}
+                {users.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.email} {u.name ? `(${u.name})` : ""}{u.emailVerified ? "" : " - unverified"}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+
+          {recipientMode === "all_verified" && (
+            <p className="mt-2 text-xs text-amber-800">This sends a real test email to all verified, non-banned registered users (limit 200).</p>
+          )}
+          {selectedUser && recipientMode === "selected" && !selectedUser.emailVerified && (
+            <p className="mt-2 text-xs text-amber-800">Selected user is not marked as verified. The test can still be sent to this selected user.</p>
+          )}
+          {usersError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{usersError}</p>}
+
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" disabled={emailBusy !== null || (recipientMode === "selected" && !selectedUserId)} onClick={() => void sendTestEmail()} className="rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
+              {emailBusy === "send" ? "Sending test..." : "Send test email"}
+            </button>
+          </div>
+
+          {emailError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{emailError}</p>}
+          {emailResult && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{emailResult}</p>}
+        </div>
+      </div>
+
+      <p className="mt-4 text-xs text-slate-500">
+        Telegram needs <span className="font-semibold">TELEGRAM_BOT_TOKEN</span> and <span className="font-semibold">TELEGRAM_CHAT_ID</span>. Email needs <span className="font-semibold">RESEND_API_KEY</span> and <span className="font-semibold">EMAIL_FROM</span> (verified Resend domain), plus optional <span className="font-semibold">EMAIL_TO</span> as a fallback recipient list. Add vars in Railway and redeploy.
+      </p>
+    </section>
+  );
+}

@@ -3,6 +3,7 @@ import { AdminAuditLog } from "@/components/admin/AdminAuditLog";
 import { ServiceHealth } from "@/components/admin/ServiceHealth";
 import { ResearchAlertSchedulerHealth } from "@/components/admin/ResearchAlertSchedulerHealth";
 import { VisitorCount } from "@/components/admin/VisitorCount";
+import { AlertTestingPanel } from "@/components/admin/AlertTestingPanel";
 import { AccountMenu } from "@/components/auth/AccountMenu";
 import Link from "next/link";
 
@@ -27,11 +28,12 @@ export default function AdminPage() {
       <div className="mx-auto max-w-6xl space-y-5 px-4 py-8">
         <div>
           <h2 className="text-2xl font-black text-slate-900">Manage members</h2>
-          <p className="mt-1 text-sm text-slate-600">Review registrations, change account roles, or disable and restore access.</p>
+          <p className="mt-1 text-sm text-slate-600">Review registrations, change account roles, test alerts, or disable and restore access.</p>
         </div>
         <VisitorCount />
         <ServiceHealth />
         <ResearchAlertSchedulerHealth />
+        <AlertTestingPanel />
         <UserManager />
         <AdminAuditLog />
       </div>
