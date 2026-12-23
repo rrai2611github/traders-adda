@@ -1,7 +1,8 @@
 import type { ScreenScan } from "../../hooks/useScreenScan.ts";
 import { formatPercent, formatPrice } from "../format.ts";
 import { movingAverageBreadth } from "../screen/breadth.ts";
-import { HORIZON_RESEARCH_NOTE, horizonBuySignal } from "../screen/horizonSignal.ts";
+import { HORIZON_RESEARCH_NOTE } from "../screen/horizonSignal.ts";
+import { resolveBuyStatus } from "../screen/stockStatus.ts";
 import { escapeHtml } from "./telegram.ts";
 
 export function buildStockAnalysisTelegramMessage(scan: ScreenScan, requestedSymbol: string): string {
@@ -12,7 +13,7 @@ export function buildStockAnalysisTelegramMessage(scan: ScreenScan, requestedSym
   }
 
   const breadth = movingAverageBreadth(scan.rows, "vs50").percent;
-  const signal = horizonBuySignal(row, "mid", breadth);
+  const signal = resolveBuyStatus(row, breadth, "mid", scan.updatedAt);
   const checks = signal.status.checks;
   const passingChecks = checks.filter((check) => check.pass).length;
   const updatedAt = new Intl.DateTimeFormat("en-IN", {

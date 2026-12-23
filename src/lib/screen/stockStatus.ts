@@ -25,6 +25,7 @@ export interface ResolvedBuyStatus {
   failed: string[];
   detail: string;
   checks: RatedCheck[];
+  status: BuyingStatus;
   plan: HorizonPlan | null;
   noTrade: NoTrade | null;
   dataIssue: string | null;
@@ -44,6 +45,7 @@ export interface ResolvedShortStatus {
   failed: string[];
   detail: string;
   checks: RatedCheck[];
+  status: ShortSellingStatus;
   plan: null;
   noTrade: NoTrade | null;
   dataIssue: string | null;
@@ -75,19 +77,21 @@ export function resolveBuyStatus(
   const detail = dataIssue
     ? `Data not fresh: ${dataIssue}`
     : signal.noTrade?.detail || status.detail;
+  const normalized: BuyingStatus = { ...status, detail };
   return {
     side: "buy",
     horizon,
     symbol: row.symbol,
-    key: status.key,
-    label: status.label,
-    displayLabel: `${status.label} · ${horizon}`,
-    rating: status.rating,
-    passed: status.passed,
-    total: status.total,
-    failed: status.failed,
-    detail,
-    checks: status.checks,
+    key: normalized.key,
+    label: normalized.label,
+    displayLabel: `${normalized.label} · ${horizon}`,
+    rating: normalized.rating,
+    passed: normalized.passed,
+    total: normalized.total,
+    failed: normalized.failed,
+    detail: normalized.detail,
+    checks: normalized.checks,
+    status: normalized,
     plan: signal.plan,
     noTrade: signal.noTrade,
     dataIssue,
@@ -103,19 +107,21 @@ export function resolveShortStatus(
   const status = currentScanShortSellingStatus(row, breadthPercent);
   const dataIssue = row.dataIssue?.trim() || null;
   const detail = dataIssue ? `Data not fresh: ${dataIssue}` : status.detail;
+  const normalized: ShortSellingStatus = { ...status, detail };
   return {
     side: "short",
     horizon: null,
     symbol: row.symbol,
-    key: status.key,
-    label: status.label,
-    displayLabel: status.label,
-    rating: status.rating,
-    passed: status.passed,
-    total: status.total,
-    failed: status.failed,
-    detail,
-    checks: status.checks,
+    key: normalized.key,
+    label: normalized.label,
+    displayLabel: normalized.label,
+    rating: normalized.rating,
+    passed: normalized.passed,
+    total: normalized.total,
+    failed: normalized.failed,
+    detail: normalized.detail,
+    checks: normalized.checks,
+    status: normalized,
     plan: null,
     noTrade: null,
     dataIssue,

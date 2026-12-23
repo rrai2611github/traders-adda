@@ -17,10 +17,7 @@ import type { ScreenScan } from "@/hooks/useScreenScan";
 import type { BuyingStatus } from "@/lib/screen/buyingStatus";
 import type { RelativeVolume } from "@/lib/screen/riskFlags";
 import { RvolPill } from "./RiskSignals";
-import {
-  currentScanShortSellingStatus,
-  type ShortSellingStatus,
-} from "@/lib/screen/shortSellingStatus";
+import type { ShortSellingStatus } from "@/lib/screen/shortSellingStatus";
 import { HEALTHY_BREADTH_PERCENT, movingAverageBreadth } from "@/lib/screen/breadth";
 import { NIFTY50_SYMBOLS } from "@/lib/market/defaults";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
@@ -33,10 +30,10 @@ import {
   HORIZON_HOLDING,
   HORIZON_RESEARCH_NOTE,
   type HorizonPlan,
-  horizonBuySignal,
   type BuyHorizon,
   type NoTrade,
 } from "@/lib/screen/horizonSignal";
+import { resolveBuyStatus, resolveShortStatus } from "@/lib/screen/stockStatus";
 import { horizonTargetOdds } from "@/lib/screen/horizonOdds";
 import { MAX_COMPARISON_SYMBOLS } from "@/lib/screen/stockComparison";
 import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
@@ -48,7 +45,7 @@ type WatchlistView = "compact" | "detail";
 type WatchlistRowData = {
   quote: Quote;
   isLiveQuote: boolean;
-  signal: ReturnType<typeof horizonBuySignal> | null;
+  signal: { status: BuyingStatus; plan: HorizonPlan | null; noTrade: NoTrade | null; horizon: BuyHorizon } | null;
   sector: string;
   buyRating: number;
   shortRating: number;
@@ -334,17 +331,17 @@ export function WatchlistPanel({
   const trackedSymbols = useMemo(() => [...new Set([...NIFTY50_SYMBOLS, ...symbols])], [symbols]);
   const breadthPercent = useMemo(() => movingAverageBreadth(scan?.rows ?? [], "vs50").percent, [scan]);
   const scanRows = useMemo(() => new Map((scan?.rows ?? []).map((row) => [row.symbol, row])), [scan]);
-  const horizonSignals = useMemo(() => new Map((scan?.rows ?? []).map((row) => [
-    row.symbol,
-    horizonBuySignal(row, horizon, breadthPercent),
-  ])), [breadthPercent, horizon, scan]);
+  const horizonSignals = useMemo(() => new Map((scan?.rows ?? []).map((row) => {
+    const resolved = resolveBuyStatus(row, breadthPercent, horizon);
+    return [row.symbol, { status: resolved.status, plan: resolved.plan, noTrade: resolved.noTrade, horizon }];
+  })), [breadthPercent, horizon, scan]);
   const buyRatings = useMemo(() => new Map([...horizonSignals].map(([symbol, signal]) => [
     symbol,
     signal.status,
   ])), [horizonSignals]);
   const shortRatings = useMemo(() => new Map((scan?.rows ?? []).map((row) => [
     row.symbol,
-    currentScanShortSellingStatus(row, breadthPercent),
+    resolveShortStatus(row, breadthPercent).status,
   ])), [breadthPercent, scan]);
   const rows = useMemo(() => {
     const available = trackedSymbols

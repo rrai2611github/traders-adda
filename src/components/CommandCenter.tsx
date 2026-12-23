@@ -347,7 +347,7 @@ export function CommandCenter({
       buyIdeas.slice(0, 5).map(({ row, signal }) => ({
         symbol: row.symbol,
         name: row.name,
-        statusLabel: signal.status.label,
+        statusLabel: `${signal.status.label} · ${signal.horizon}`,
         rating: signal.status.rating,
         // Horizon plans are not shown (see HORIZON_RESEARCH_NOTE).
         entry: null,

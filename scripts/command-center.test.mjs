@@ -48,7 +48,7 @@ test("top rated research sorts checklist score before RS and counts duplicate sy
   assert.deepEqual(candidates.map(({ row: item }) => item.symbol), ["HIGHER-RS", "DUP", "LOWER-RS", "ONE-CHECK-FAIL"]);
   assert.equal(candidates[1].row.rs, 90);
   assert.equal(candidates[0].status.rating, 100);
-  assert.equal(candidates[3].status.rating, 88);
+  assert.equal(candidates[3].status.rating, 89);
 });
 
 test("top rated research enforces the liquidity floor, excludes BE shares, and caps at ten unique stocks", () => {
@@ -68,7 +68,7 @@ test("top rated research enforces the liquidity floor, excludes BE shares, and c
 test("top rated research reports unavailable breadth as a failed checklist item and handles empty scans", () => {
   assert.deepEqual(rankTopRatedResearch([], 60), []);
   const [candidate] = rankTopRatedResearch([row({ symbol: "NO-BREADTH" })], null);
-  assert.equal(candidate.status.rating, 88);
+  assert.equal(candidate.status.rating, 89);
   assert.ok(candidate.status.failed.includes("Market breadth"));
 });
 

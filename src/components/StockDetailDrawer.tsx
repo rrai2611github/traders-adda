@@ -18,13 +18,14 @@ import type { RatedCheck } from "@/lib/screen/buyingStatus";
 import type { ScannerPayload } from "@/lib/screen/chartinkScans";
 import { groupScanBySector } from "@/lib/screen/commandCenter";
 import { SCAN_STAGE_LABELS, stockConfluence, type SignalTone } from "@/lib/screen/confluence";
-import { HORIZON_HOLDING, horizonBuySignal, type BuyHorizon } from "@/lib/screen/horizonSignal";
+import { HORIZON_HOLDING, type BuyHorizon } from "@/lib/screen/horizonSignal";
+import { resolveBuyStatus, resolveShortStatus } from "@/lib/screen/stockStatus";
 import type { TradePlan } from "@/lib/screen/tradePlan";
 import { macroSector, UNCLASSIFIED } from "@/lib/industry";
 import { timeframeAgreement } from "@/lib/screen/multiTimeframe";
 import { TimeframeAgreementBadge } from "./TimeframeAgreementBadge";
 import type { RsiEdgeSourcePayload } from "@/lib/screen/rsiEdgeSource";
-import { currentScanShortSellingStatus } from "@/lib/screen/shortSellingStatus";
+
 import { LIQUIDITY_FLOOR } from "@/lib/screen/metrics";
 import { displayScreenName } from "@/lib/screen/screenDisplayNames";
 import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
@@ -217,8 +218,8 @@ export function StockDetailDrawer({
   const row = useMemo(() => scan?.rows.find((item) => item.symbol === symbol) ?? null, [scan, symbol]);
   const extraRows = useMemo(() => (scan?.extraRows ?? []).filter((item) => item.symbol === symbol), [scan, symbol]);
   const breadthPercent = useMemo(() => movingAverageBreadth(scan?.rows ?? [], "vs50").percent, [scan]);
-  const signal = useMemo(() => row ? horizonBuySignal(row, horizon, breadthPercent) : null, [breadthPercent, horizon, row]);
-  const shortStatus = useMemo(() => row ? currentScanShortSellingStatus(row, breadthPercent) : null, [breadthPercent, row]);
+  const signal = useMemo(() => row ? resolveBuyStatus(row, breadthPercent, horizon) : null, [breadthPercent, horizon, row]);
+  const shortStatus = useMemo(() => row ? resolveShortStatus(row, breadthPercent).status : null, [breadthPercent, row]);
   const confluence = useMemo(() => stockConfluence(symbol, row, extraRows, scanners, rsiEdge), [extraRows, row, rsiEdge, scanners, symbol]);
   const signals = confluence.signals;
   /** Same ranking as the Sector strength page (average change), so the two views can never disagree. */
