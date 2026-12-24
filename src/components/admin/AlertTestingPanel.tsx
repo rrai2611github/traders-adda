@@ -27,7 +27,13 @@ type ApiResult = {
 
 async function readJson(response: Response): Promise<ApiResult> {
   const text = await response.text();
-  try { return JSON.parse(text) as ApiResult; } catch { return { error: text || `Request failed (${response.status}).` }; }
+  try { return JSON.parse(text) as ApiResult; } catch {
+    // Gateways may return an HTML error page; show a short actionable message instead of dumping HTML.
+    if (/^\s*<(?:!doctype|html)/i.test(text)) {
+      return { error: `Gateway error (${response.status}): the server returned an HTML error page. Check Railway logs and retry.` };
+    }
+    return { error: text.trim().slice(0, 300) || `Request failed (${response.status}).` };
+  }
 }
 
 function fmtErr(result: ApiResult, fallback: string) {
