@@ -31,6 +31,18 @@ export function splitMessage(text: string, max = MAX_MESSAGE): string[] {
   return parts;
 }
 
+/** On failure only, identifies which bot/chat the app actually used (no secrets exposed). */
+async function telegramAppIdentity(config: TelegramConfig): Promise<string> {
+  try {
+    const response = await fetch(`https://api.telegram.org/bot${config.token}/getMe`, {
+      signal: AbortSignal.timeout(5_000),
+    });
+    if (!response.ok) return "";
+    const body = (await response.json().catch(() => null)) as { result?: { username?: string } } | null;
+    return body?.result?.username ? `; app bot=@${body.result.username}` : "";
+  } catch { return ""; }
+}
+
 export async function sendTelegram(text: string, config: TelegramConfig | null = telegramConfig()): Promise<number> {
   if (!config) throw new Error("Telegram is not configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env.local.");
   const parts = splitMessage(text);
@@ -47,7 +59,9 @@ export async function sendTelegram(text: string, config: TelegramConfig | null =
         throw new Error(`Could not reach Telegram: this network blocks api.telegram.org (HTTP ${response.status}). Run the app on a network that allows Telegram.`);
       }
       const body = (await response.json().catch(() => null)) as { description?: string } | null;
-      throw new Error(`Telegram rejected the message (${response.status}${body?.description ? `: ${body.description}` : ""}).`);
+      const chatTail = config.chatId.replace(/\s/g, "").slice(-4);
+      const identity = await telegramAppIdentity(config);
+      throw new Error(`Telegram rejected the message (${response.status}${body?.description ? `: ${body.description}` : ""}; app chat_id ends with ${chatTail || "empty"}${identity}).`);
     }
   }
   return parts.length;
