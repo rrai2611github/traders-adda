@@ -4,12 +4,15 @@ import { useEffect, useState } from "react";
 
 type UserOption = { id: string; name: string; email: string; emailVerified: boolean; banned: boolean; role: string };
 type UsersResponse = { users?: UserOption[]; error?: string };
+type TelegramChat = { id: string; type: string; title?: string; username?: string };
 
 type ApiResult = {
   ok?: boolean;
   error?: string;
   message?: string;
   configured?: boolean;
+  chatIdTail?: string | null;
+  chats?: TelegramChat[];
   preview?: string | null;
   previewError?: string | null;
   autoSend?: boolean;
@@ -50,6 +53,8 @@ export function AlertTestingPanel() {
   const [tgResult, setTgResult] = useState("");
   const [tgPreview, setTgPreview] = useState("");
   const [tgSymbol, setTgSymbol] = useState("RELIANCE");
+  const [tgChats, setTgChats] = useState<TelegramChat[]>([]);
+  const [tgDiscoverHint, setTgDiscoverHint] = useState("");
 
   const [emailBusy, setEmailBusy] = useState<string | null>(null);
   const [emailError, setEmailError] = useState("");
@@ -109,6 +114,47 @@ export function AlertTestingPanel() {
         : `Telegram daily alert sent (${data.parts ?? 1} message part${(data.parts ?? 1) === 1 ? "" : "s"}).`);
     } catch (e) {
       setTgError(e instanceof Error ? e.message : "Telegram request failed.");
+    } finally {
+      setTgBusy(null);
+    }
+  }
+
+  async function detectTelegramChats() {
+    setTgBusy("chats");
+    setTgError("");
+    setTgResult("");
+    setTgDiscoverHint("");
+    try {
+      const res = await fetch("/api/alerts/telegram/chats", { cache: "no-store" });
+      const data = await readJson(res);
+      if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Chat detection failed (${res.status}).`));
+      const chats = data.chats ?? [];
+      setTgChats(chats);
+      setTgDiscoverHint(chats.length
+        ? `Found ${chats.length} chat${chats.length === 1 ? "" : "s"}. Copy the -100... channel ID into Railway's TELEGRAM_CHAT_ID and redeploy, or use Send test to verify first.`
+        : "No chats detected yet. Add @traders_adda_bot as an admin of your channel (Post Messages), post a message in the channel, then click Detect chat / channel ID again.");
+    } catch (e) {
+      setTgError(e instanceof Error ? e.message : "Chat detection failed.");
+    } finally {
+      setTgBusy(null);
+    }
+  }
+
+  async function testTelegramChat(chatId: string) {
+    setTgBusy(`chat:${chatId}`);
+    setTgError("");
+    setTgResult("");
+    try {
+      const res = await fetch("/api/alerts/telegram/chats", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ chatId }),
+      });
+      const data = await readJson(res);
+      if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Telegram chat test failed (${res.status}).`));
+      setTgResult(`Test message sent to chat ${chatId}.`);
+    } catch (e) {
+      setTgError(e instanceof Error ? e.message : "Telegram chat test failed.");
     } finally {
       setTgBusy(null);
     }
@@ -209,6 +255,31 @@ export function AlertTestingPanel() {
             </button>
           </div>
 
+          <div className="mt-3 border-t border-slate-200 pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button type="button" disabled={tgBusy !== null} onClick={() => void detectTelegramChats()} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50">
+                {tgBusy === "chats" ? "Detecting..." : "Detect chat / channel ID"}
+              </button>
+              <span className="text-xs text-slate-500">For a channel: add the bot as admin, post a message, then detect.</span>
+            </div>
+            {tgDiscoverHint && <p className="mt-2 rounded-lg bg-slate-100 p-3 text-xs font-semibold text-slate-700">{tgDiscoverHint}</p>}
+            {tgChats.length > 0 && (
+              <div className="mt-2 grid gap-2">
+                {tgChats.map((chat) => (
+                  <div key={chat.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2">
+                    <div className="text-xs text-slate-700">
+                      <span className="font-bold">{chat.title || chat.username || chat.type}</span>
+                      <span className="ml-2 font-mono text-slate-500">{chat.type} · {chat.id}</span>
+                    </div>
+                    <button type="button" disabled={tgBusy !== null} onClick={() => void testTelegramChat(chat.id)} className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold text-slate-700 disabled:opacity-50">
+                      {tgBusy === `chat:${chat.id}` ? "Sending..." : "Send test"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
           {tgError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{tgError}</p>}
           {tgResult && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{tgResult}</p>}
           {tgPreview && (
@@ -284,7 +355,7 @@ export function AlertTestingPanel() {
       </div>
 
       <p className="mt-4 text-xs text-slate-500">
-        Telegram needs <span className="font-semibold">TELEGRAM_BOT_TOKEN</span> and <span className="font-semibold">TELEGRAM_CHAT_ID</span>. Email needs <span className="font-semibold">RESEND_API_KEY</span> and <span className="font-semibold">EMAIL_FROM</span> (verified Resend domain), plus optional <span className="font-semibold">EMAIL_TO</span> as a fallback recipient list. Add vars in Railway and redeploy.
+        Telegram needs <span className="font-semibold">TELEGRAM_BOT_TOKEN</span> and <span className="font-semibold">TELEGRAM_CHAT_ID</span> (for a channel, use its <span className="font-mono">-100...</span> ID after making the bot an admin). Email needs <span className="font-semibold">RESEND_API_KEY</span> and <span className="font-semibold">EMAIL_FROM</span> (verified Resend domain), plus optional <span className="font-semibold">EMAIL_TO</span> as a fallback recipient list. Add vars in Railway and redeploy.
       </p>
     </section>
   );

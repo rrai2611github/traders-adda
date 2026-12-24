@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { sendTelegram, splitMessage } from "../src/lib/alerts/telegram.ts";
+import { discoverTelegramChats, sendTelegram, splitMessage } from "../src/lib/alerts/telegram.ts";
 
 test("splitMessage keeps blocks under the Telegram limit", () => {
   const blocks = Array.from({ length: 30 }, (_, i) => `Block ${i} `.repeat(120));
@@ -36,6 +36,29 @@ test("failed sends report the app chat-id suffix and bot username without exposi
     );
     assert.equal(requests[0].url, "https://api.telegram.org/bot123456:SECRET_TOKEN/sendMessage");
     assert.equal(JSON.parse(requests[0].options.body).chat_id, "981468531");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
+
+test("discoverTelegramChats deduplicates channel and private chats", async () => {
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.match(url, /\/getUpdates\?/);
+    return new Response(JSON.stringify({
+      ok: true,
+      result: [
+        { channel_post: { chat: { id: -1001234567890, type: "channel", title: "Traders Adda Alerts" } } },
+        { channel_post: { chat: { id: -1001234567890, type: "channel", title: "Traders Adda Alerts" } } },
+        { message: { chat: { id: 981468531, type: "private", username: "TradersAddaAdmin" } } },
+      ],
+    }), { status: 200, headers: { "Content-Type": "application/json" } });
+  };
+  try {
+    assert.deepEqual(await discoverTelegramChats({ token: "123456:SECRET_TOKEN", chatId: "981468531" }), [
+      { id: "-1001234567890", type: "channel", title: "Traders Adda Alerts" },
+      { id: "981468531", type: "private", username: "TradersAddaAdmin" },
+    ]);
   } finally {
     globalThis.fetch = originalFetch;
   }

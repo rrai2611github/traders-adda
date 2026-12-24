@@ -31,6 +31,45 @@ export function splitMessage(text: string, max = MAX_MESSAGE): string[] {
   return parts;
 }
 
+export interface TelegramChat {
+  id: string;
+  type: string;
+  title?: string;
+  username?: string;
+}
+
+/** Lists distinct chats that recently sent updates to the bot (including channels where it is an admin). */
+export async function discoverTelegramChats(config: TelegramConfig | null = telegramConfig()): Promise<TelegramChat[]> {
+  if (!config) throw new Error("Telegram is not configured: set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID in .env.local.");
+  const response = await fetch(
+    `https://api.telegram.org/bot${config.token}/getUpdates?limit=100&allowed_updates=${encodeURIComponent(JSON.stringify(["message", "channel_post"]))}`,
+    { signal: AbortSignal.timeout(15_000) },
+  );
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { description?: string } | null;
+    throw new Error(`Could not list Telegram chats (${response.status}${body?.description ? `: ${body.description}` : ""}).`);
+  }
+  const body = (await response.json().catch(() => null)) as {
+    result?: Array<{ message?: { chat?: Record<string, unknown> }; channel_post?: { chat?: Record<string, unknown> } }>;
+  } | null;
+  const seen = new Set<string>();
+  const chats: TelegramChat[] = [];
+  for (const update of body?.result ?? []) {
+    const chat = update.message?.chat ?? update.channel_post?.chat;
+    if (!chat || typeof chat.id !== "number" || typeof chat.type !== "string") continue;
+    const id = String(chat.id);
+    if (seen.has(id)) continue;
+    seen.add(id);
+    chats.push({
+      id,
+      type: chat.type,
+      ...(typeof chat.title === "string" ? { title: chat.title } : {}),
+      ...(typeof chat.username === "string" ? { username: chat.username } : {}),
+    });
+  }
+  return chats;
+}
+
 /** On failure only, identifies which bot/chat the app actually used (no secrets exposed). */
 async function telegramAppIdentity(config: TelegramConfig): Promise<string> {
   try {
