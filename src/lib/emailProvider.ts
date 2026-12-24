@@ -32,9 +32,17 @@ export function emailProviderConfig(fromAddress?: string): EmailProviderConfig |
   return { apiKey, from, fromName, ...(replyTo ? { replyTo } : {}) };
 }
 
-function providerError(status: number): Error & { code: string } {
-  return Object.assign(new Error(`Resend request failed with HTTP ${status}.`), {
-    code: `RESEND_HTTP_${status}`,
+/** Surfaces Resend's own structured error message (e.g. unverified domain / sandbox restriction) without exposing raw response bodies. */
+async function providerError(response: Response): Promise<Error & { code: string }> {
+  let detail = "";
+  try {
+    const body: unknown = await response.json();
+    if (body && typeof body === "object" && "message" in body && typeof body.message === "string") {
+      detail = body.message.replace(/[\r\n]+/g, " ").trim().slice(0, 300);
+    }
+  } catch { /* Non-JSON provider responses are never echoed back. */ }
+  return Object.assign(new Error(`Resend request failed with HTTP ${response.status}${detail ? `: ${detail}` : "."}`), {
+    code: `RESEND_HTTP_${response.status}`,
   });
 }
 
@@ -76,7 +84,7 @@ export async function sendEmailViaProvider(input: SendEmailInput): Promise<strin
     }),
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw providerError(response.status);
+  if (!response.ok) throw await providerError(response);
 
   const result: unknown = await response.json();
   if (!result || typeof result !== "object" || !("id" in result) || typeof result.id !== "string" || !result.id) {
@@ -93,5 +101,5 @@ export async function verifyEmailProvider(): Promise<void> {
     headers: { Authorization: `Bearer ${config.apiKey}` },
     signal: AbortSignal.timeout(15_000),
   });
-  if (!response.ok) throw providerError(response.status);
+  if (!response.ok) throw await providerError(response);
 }

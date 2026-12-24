@@ -73,6 +73,19 @@ test("reports provider HTTP errors without exposing response bodies", () => with
   );
 }));
 
+test("surfaces structured Resend error messages for admin diagnostics", () => withEmailEnv(async () => {
+  globalThis.fetch = async () => new Response(JSON.stringify({
+    statusCode: 403,
+    name: "forbidden_error",
+    message: "You can only send testing emails to your own email address.",
+  }), { status: 403 });
+  await assert.rejects(
+    sendEmailViaProvider({ to: "reader@example.com", subject: "Test", html: "", text: "" }),
+    (error) => error.code === "RESEND_HTTP_403"
+      && error.message === "Resend request failed with HTTP 403: You can only send testing emails to your own email address.",
+  );
+}));
+
 test("passes optional idempotency keys to Resend", () => withEmailEnv(async () => {
   let request;
   globalThis.fetch = async (url, options) => {
