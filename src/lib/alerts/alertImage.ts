@@ -56,7 +56,7 @@ const STATUS_STYLE: Record<PickStatus, { bg: string; fg: string }> = {
 export function alertTableToText(t: AlertTable): string {
   const lines = [
     `📊 ${t.brand} · Daily Scanner Picks`,
-    `🗓 ${t.day} · ${t.scanned.toLocaleString("en-IN")} NSE stocks · Breadth ${t.breadth ?? "—"}% ${t.healthy ? "✅" : "⚠️"}`,
+    `🗓 ${t.day} · short horizon · ${t.scanned.toLocaleString("en-IN")} NSE stocks · Breadth ${t.breadth ?? "—"}% ${t.healthy ? "✅" : "⚠️"}`,
     t.summary,
     "",
   ];

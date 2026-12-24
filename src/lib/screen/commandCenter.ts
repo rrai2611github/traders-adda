@@ -4,7 +4,7 @@ import { HEALTHY_BREADTH_PERCENT, movingAverageBreadth } from "./breadth.ts";
 import type { BuyingStatus } from "./buyingStatus.ts";
 import type { BuyHorizon, HorizonSignal } from "./horizonSignal.ts";
 import type { ShortSellingStatus } from "./shortSellingStatus.ts";
-import { resolveBuyStatus, resolveShortStatus } from "./stockStatus.ts";
+import { canonicalBuyStatus, resolveShortStatus } from "./stockStatus.ts";
 import { LIQUIDITY_FLOOR } from "./liquidityFloor.ts";
 
 
@@ -117,7 +117,7 @@ const BUY_ORDER: Record<BuyingStatus["key"], number> = { "buy-ready": 0, watch: 
 
 /** All buy-side ranking surfaces read the same resolved status and plan. */
 function buySignal(row: ScanRow, horizon: BuyHorizon, breadthPercent: number | null): HorizonSignal {
-  const resolved = resolveBuyStatus(row, breadthPercent, horizon);
+  const resolved = canonicalBuyStatus({ row, breadthPercent, horizon });
   return { horizon, status: resolved.status, plan: resolved.plan, noTrade: resolved.noTrade };
 }
 
@@ -131,7 +131,7 @@ export function rankTopRatedResearch(rows: ReadonlyArray<ScanRow>, breadthPercen
       && row.mcap >= LIQUIDITY_FLOOR.mcapCr
       && row.turnoverCr != null
       && row.turnoverCr >= LIQUIDITY_FLOOR.turnoverCr)
-    .map((row) => ({ row, status: resolveBuyStatus(row, breadthPercent).status }))
+    .map((row) => ({ row, status: canonicalBuyStatus({ row, breadthPercent }).status }))
     .sort((a, b) => {
       const ratingDifference = b.status.rating - a.status.rating;
       if (ratingDifference !== 0) return ratingDifference;

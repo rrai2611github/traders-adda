@@ -1,6 +1,6 @@
 import type { ScanRow } from "../../hooks/useScreenScan.ts";
 import { rankBuyIdeas, rankTopRatedResearch } from "../screen/commandCenter.ts";
-import { resolveBuyStatus } from "../screen/stockStatus.ts";
+import { canonicalBuyStatus } from "../screen/stockStatus.ts";
 import { makeCall, type SignalCall } from "./callLog.ts";
 
 export interface DashboardCallsInput {
@@ -23,7 +23,7 @@ export function buildDashboardCalls(input: DashboardCallsInput): SignalCall[] {
   const calls: SignalCall[] = [];
 
   for (const { row } of rankTopRatedResearch(rows, breadthPercent).slice(0, 10)) {
-    const status = resolveBuyStatus(row, breadthPercent, "short", calledAt);
+    const status = canonicalBuyStatus({ row, breadthPercent, horizon: "short", updatedAt: calledAt });
     if (status.dataIssue || row.dataIssue || status.key === "avoid") continue;
     calls.push(makeCall({
       symbol: row.symbol,
@@ -54,7 +54,7 @@ export function buildDashboardCalls(input: DashboardCallsInput): SignalCall[] {
   const horizons = ["short", "mid", "long"] as const;
   for (const horizon of horizons) {
     for (const { row } of rankBuyIdeas(rows, horizon, breadthPercent).slice(0, 5)) {
-      const status = resolveBuyStatus(row, breadthPercent, horizon, calledAt);
+      const status = canonicalBuyStatus({ row, breadthPercent, horizon, updatedAt: calledAt });
       if (!status.plan || status.dataIssue || row.dataIssue) continue;
       calls.push(makeCall({
         symbol: row.symbol,

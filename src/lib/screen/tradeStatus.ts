@@ -23,6 +23,11 @@ export const TRADE_STATUS: Record<TradeStatusKey, TradeStatusMeta> = {
 
 export const TRADE_STATUS_ORDER: readonly TradeStatusKey[] = ["buy-ready", "watch", "extended", "short-ready", "avoid"];
 
+/** Status label with its horizon made explicit, used by scanner digests, Today's Picks and email/image formats. */
+export function shortStatusLabel(key: TradeStatusKey): string {
+  return key === "short-ready" ? TRADE_STATUS[key].label : `${TRADE_STATUS[key].label} · short`;
+}
+
 /** Check keys that measure how far price has run past the buy zone. */
 const EXTENSION_KEYS: ReadonlySet<string> = new Set(["extension", "notExtended"]);
 

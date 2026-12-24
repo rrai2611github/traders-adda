@@ -88,6 +88,8 @@ test("alert uses only curated trading scanners, escapes names, and includes the 
   assert.doesNotMatch(text, /Inside Bar|Swing Trading SPECIAL/);
   assert.match(text, /BBB<\/b> · BBB &lt;Ltd&gt;/);
   assert.match(text, /SL <b>₹/);
+  assert.match(text, /below the trigger/);
+  assert.match(text, /Short-term plan odds \(168 past trades/);
   assert.match(text, /not investment advice/);
   // The reversal section shows AAA, not BBB again.
   assert.match(text.slice(text.indexOf("4-Day Fall")), /^4-Day Fall &amp; Reversal<\/b>[^\n]*\n<b>AAA/);
@@ -98,7 +100,7 @@ test("alert sends no buy calls when breadth is weak, only a watch list", () => {
   const setupOnly = assessBuyReady("leader", nr7Hit, { ...goodCtx, breadthPercent: 41 });
   const text = buildScannerAlert(payloadWith(41, { leader: [row("AAA", setupOnly)] }), null);
   assert.match(text, /No new buys/);
-  assert.match(text, /Watch<\/b>: waiting for market breadth/);
+  assert.match(text, /Watch · short<\/b>: waiting for market breadth/);
   assert.doesNotMatch(text, /🟢 <b>Buy ready/);
 });
 
@@ -135,7 +137,7 @@ test("recommendation table includes only Buy-ready rows", () => {
     inside: [row("HIDDEN", ready, 99)],
   });
   const t = buildAlertTable(p, null, { recommendationsOnly: true });
-  assert.deepEqual(t.rows.map((r) => [r.symbol, r.statusLabel]), [["READY", "Buy ready"]]);
+  assert.deepEqual(t.rows.map((r) => [r.symbol, r.statusLabel]), [["READY", "Buy ready · short"]]);
   assert.ok(t.rows.every((r) => r.status === "buy"));
 });
 
@@ -160,7 +162,7 @@ test("recommendations are empty on a weak-breadth day, extras included", () => {
   const t = buildAlertTable(p, null, { recommendationsOnly: true });
   assert.deepEqual(t.rows, []);
   // Strong stocks waiting for the market: every scanner, quality-gated, labelled Watch, never RPCI/Oscillator.
-  assert.deepEqual(t.watch.map((r) => [r.symbol, r.status, r.statusLabel]).sort(), [["SWNG", "watch", "Watch"], ["WATCH", "watch", "Watch"]]);
+  assert.deepEqual(t.watch.map((r) => [r.symbol, r.status, r.statusLabel]).sort(), [["SWNG", "watch", "Watch · short"], ["WATCH", "watch", "Watch · short"]]);
   assert.ok(t.watch.every((r) => r.note === "Pharma"));
   assert.equal(buildAlertTable(p, null).watch, undefined);
 });
@@ -188,8 +190,8 @@ test("RPCI and Oscillator picks must pass the Buy-ready checks", () => {
   assert.match(osc.note, /^Fails: RS < 70/);
 
   const text = buildScannerAlert(p, null);
-  assert.match(text, /OKAY<\/b>[^\n]*\n🟢 <b>Buy ready/);
-  assert.match(text, /OSC<\/b>[^\n]*\n⚪ <b>Avoid<\/b>: fails RS &lt; 70/);
+  assert.match(text, /OKAY<\/b>[^\n]*\n🟢 <b>Buy ready · short/);
+  assert.match(text, /OSC<\/b>[^\n]*\n⚪ <b>Avoid · short<\/b>: fails RS &lt; 70/);
 });
 
 test("the backtest line reports the T1/T2 exit honestly", () => {

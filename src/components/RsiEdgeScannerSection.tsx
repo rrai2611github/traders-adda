@@ -6,7 +6,7 @@ import type { ScreenScan } from "@/hooks/useScreenScan";
 import type { RsiEdgeSourcePayload, RsiEdgeSourceRow, RsiEdgeScanKey } from "@/lib/screen/rsiEdgeSource";
 import { RSI_EDGE_SCAN_KEYS, RSI_EDGE_SOURCES } from "@/lib/screen/rsiEdgeSource";
 import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
-import { resolveBuyStatus, resolveShortStatus } from "@/lib/screen/stockStatus";
+import { canonicalBuyStatus, resolveShortStatus } from "@/lib/screen/stockStatus";
 
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
@@ -226,7 +226,7 @@ function RsiEdgeRow({
             ? <span className="inline-flex rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-bold text-amber-800" title={localRow.dataIssue}>Data not fresh</span>
             : active === "bearish"
               ? <ShortSellingStatusBadge status={resolveShortStatus(localRow, breadth).status} />
-              : <BuyingStatusBadge status={resolveBuyStatus(localRow, breadth).status} />}
+              : <BuyingStatusBadge status={canonicalBuyStatus({ row: localRow, breadthPercent: breadth }).status} />}
       </td>
     </tr>
   );

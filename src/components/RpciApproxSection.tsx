@@ -7,7 +7,7 @@ import type { ScanRow, ScreenScan } from "@/hooks/useScreenScan";
 import { RPCI_APPROX_RULES, type RpciApproxResult } from "@/lib/screen/rpciApprox";
 import { rpciFreshness } from "@/lib/screen/rpciFreshness";
 import { formatPercent, toneClass } from "@/lib/format";
-import { resolveBuyStatus } from "@/lib/screen/stockStatus";
+import { canonicalBuyStatus } from "@/lib/screen/stockStatus";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
 import { EmptyState, LoadingState } from "./WorkspaceShell";
@@ -145,7 +145,7 @@ export function RpciApproxSection({
                   quoteTimestamp: row.quoteTimestamp,
                   candleTimestamp: result.lastCompletedCandleTimestamp,
                 }, now || scan.updatedAt);
-                const buyingStatus = resolveBuyStatus(row, breadthPercent).status;
+                const buyingStatus = canonicalBuyStatus({ row, breadthPercent }).status;
                 const stage = STAGE_STYLES[result.stage];
                 const cell = "border-b border-slate-100 px-3 py-3";
                 const planOpen = openPlan === row.symbol;

@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import type { MonthlySetupsPayload } from "@/lib/screen/monthlySetups";
-import { resolveBuyStatus } from "@/lib/screen/stockStatus";
+import { canonicalBuyStatus } from "@/lib/screen/stockStatus";
 import { marketRegime } from "@/lib/screen/commandCenter";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { StockSymbolButton } from "./StockDetailContext";
@@ -100,7 +100,7 @@ export function MonthlySetups({ scan, scanError, keep }: {
                 <tbody>{sortedRows.map(({ symbol, name, rs, turnoverCr, setup }) => {
                   const row = scanRows.get(symbol);
                   const aligned = scan && !scanError && scan.updatedAt === data.updatedAt;
-                  const status = row && aligned ? resolveBuyStatus(row, breadth, "short", data.updatedAt).status : null;
+                  const status = row && aligned ? canonicalBuyStatus({ row, breadthPercent: breadth, horizon: "short", updatedAt: data.updatedAt }).status : null;
                   return <tr key={symbol} data-sort-key={symbol} className="odd:bg-white even:bg-slate-50 hover:bg-emerald-50">
                     <td className="sticky left-0 z-10 max-w-[220px] border-b border-border bg-inherit px-4 py-3"><StockSymbolButton symbol={symbol} className="font-bold">{symbol}</StockSymbolButton><div className="mt-1 truncate text-muted">{name}</div><div className="mt-1 font-mono text-accent">RS {rs ?? "—"}</div></td>
                     <td className="border-b border-border px-3 py-3"><span className={`inline-flex rounded-lg border px-2 py-1 text-[11px] font-bold ${tab === "breakout" ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-sky-200 bg-sky-50 text-sky-800"}`}>{tab === "breakout" ? "Monthly breakout confirmed" : "Monthly compression active"}</span><div className="mt-2 font-bold">As of {setup.signalMonth}</div><div className="mt-1 font-mono">Close ₹{formatPrice(setup.close)}</div><div className="mt-1 text-muted">{setup.completedMonths} complete months</div></td>

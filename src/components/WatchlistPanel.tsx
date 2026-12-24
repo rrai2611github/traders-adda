@@ -33,7 +33,7 @@ import {
   type BuyHorizon,
   type NoTrade,
 } from "@/lib/screen/horizonSignal";
-import { resolveBuyStatus, resolveShortStatus } from "@/lib/screen/stockStatus";
+import { canonicalBuyStatus, resolveShortStatus } from "@/lib/screen/stockStatus";
 import { horizonTargetOdds } from "@/lib/screen/horizonOdds";
 import { MAX_COMPARISON_SYMBOLS } from "@/lib/screen/stockComparison";
 import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
@@ -332,7 +332,7 @@ export function WatchlistPanel({
   const breadthPercent = useMemo(() => movingAverageBreadth(scan?.rows ?? [], "vs50").percent, [scan]);
   const scanRows = useMemo(() => new Map((scan?.rows ?? []).map((row) => [row.symbol, row])), [scan]);
   const horizonSignals = useMemo(() => new Map((scan?.rows ?? []).map((row) => {
-    const resolved = resolveBuyStatus(row, breadthPercent, horizon);
+    const resolved = canonicalBuyStatus({ row, breadthPercent, horizon });
     return [row.symbol, { status: resolved.status, plan: resolved.plan, noTrade: resolved.noTrade, horizon }];
   })), [breadthPercent, horizon, scan]);
   const buyRatings = useMemo(() => new Map([...horizonSignals].map(([symbol, signal]) => [

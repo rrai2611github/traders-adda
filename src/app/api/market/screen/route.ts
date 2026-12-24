@@ -47,6 +47,7 @@ import { relativeVolume, riskFlags, type RelativeVolume, type RiskFlag } from "@
 import { measureRsiEdgeFacts, type RsiEdgeFacts } from "@/lib/screen/rsiEdgeScans";
 import { priceActionRating, type PriceActionRating } from "@/lib/screen/priceActionRating";
 import { rowSignalDataIssue } from "@/lib/screen/signalTrust";
+import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "@/lib/screen/stockStatus";
 import { buildDashboardCalls } from "@/lib/signalCalls/dashboardCalls";
 import { recordSignalCalls } from "@/lib/signalCalls/callLog";
 
@@ -110,6 +111,8 @@ interface ScanRow {
   rvol: RelativeVolume | null;
   riskFlags: RiskFlag[];
   paRating: PriceActionRating;
+  /** Canonical short-horizon status attached before the response is sent. */
+  researchStatus?: ResolvedBuyStatus;
 }
 
 interface RowHistory {
@@ -926,29 +929,6 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
     }),
   );
 
-  const payload = {
-    updatedAt: snapshot.completedAt,
-    sessionDateKey: session.dateKey,
-    marketOpen: session.isLive,
-    source: getDataSource(),
-    scanned: metrics.length,
-    unavailable: snapshot.unavailable,
-    insufficientHistory,
-    dataQuality: snapshot.dataQuality,
-    universe: { ...UNIVERSE_INFO, total: snapshot.total },
-    eligible: rows.length,
-    /** Calendar year the played-out list covers. */
-    playedOutYear: currentYear,
-    /** Played-out and history lines cover breakouts from this date (12 months back). */
-    playedOutSince: new Date(windowStart).toISOString().slice(0, 10),
-    feedDay: latestDay > 0 ? new Date(latestDay * 86_400_000).toISOString().slice(0, 10) : null,
-    badges: SCREEN_BADGES,
-    counts,
-    rows: rows.map(tagTradeForTrade),
-    extraRows: listedExtra.map(tagTradeForTrade),
-    feed,
-  };
-
   const freshnessInput = {
     updatedAt: snapshot.completedAt,
     sessionDateKey: session.dateKey,
@@ -961,6 +941,36 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
     row.dataIssue = rowSignalDataIssue(row, freshnessInput, snapshot.completedAt);
   }
   const breadthPercent = movingAverageBreadth(rows, "vs50").percent;
+  /** Attach one canonical headline status per row so every client reads the same verdict and plan. */
+  const withStatus = (row: ScanRow): ScanRow => ({
+    ...tagTradeForTrade(row),
+    researchStatus: canonicalBuyStatus({ row, breadthPercent, horizon: HEADLINE_HORIZON, updatedAt: snapshot.completedAt }),
+  });
+
+  const payload = {
+    updatedAt: snapshot.completedAt,
+    sessionDateKey: session.dateKey,
+    marketOpen: session.isLive,
+    source: getDataSource(),
+    scanned: metrics.length,
+    unavailable: snapshot.unavailable,
+    insufficientHistory,
+    dataQuality: snapshot.dataQuality,
+    universe: { ...UNIVERSE_INFO, total: snapshot.total },
+    eligible: rows.length,
+    breadthPercent,
+    headlineHorizon: HEADLINE_HORIZON,
+    /** Calendar year the played-out list covers. */
+    playedOutYear: currentYear,
+    /** Played-out and history lines cover breakouts from this date (12 months back). */
+    playedOutSince: new Date(windowStart).toISOString().slice(0, 10),
+    feedDay: latestDay > 0 ? new Date(latestDay * 86_400_000).toISOString().slice(0, 10) : null,
+    badges: SCREEN_BADGES,
+    counts,
+    rows: rows.map(withStatus),
+    extraRows: listedExtra.map(withStatus),
+    feed,
+  };
   const top10Candidates = rankTopRatedResearch(rows, breadthPercent);
   const top10Readiness = top10HistoryReadiness({
     sessionDateKey: session.dateKey,

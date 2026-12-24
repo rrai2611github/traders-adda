@@ -7,7 +7,7 @@ import { buildGroupMap, IndustryFilterPopovers } from "./IndustryFilterPopovers"
 import { useBreakoutFeed, type BreakoutEvent } from "@/hooks/useBreakoutFeed";
 import type { ScreenName } from "@/lib/screen/criteria";
 import type { ScreenScan } from "@/hooks/useScreenScan";
-import { resolveBuyStatus } from "@/lib/screen/stockStatus";
+import { canonicalBuyStatus } from "@/lib/screen/stockStatus";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { displayScreenName } from "@/lib/screen/screenDisplayNames";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
@@ -147,7 +147,7 @@ export function BreakoutsRecordSection({ scan }: { scan: ScreenScan | null }) {
   const breadthPercent = useMemo(() => movingAverageBreadth(scan?.rows ?? [], "vs50").percent, [scan]);
   const ratings = useMemo(() => new Map((scan?.rows ?? []).map((row) => [
     row.symbol,
-    resolveBuyStatus(row, breadthPercent).status,
+    canonicalBuyStatus({ row, breadthPercent }).status,
   ])), [breadthPercent, scan]);
   const dataIssues = useMemo(() => new Map((scan?.rows ?? []).map((row) => [
     row.symbol,

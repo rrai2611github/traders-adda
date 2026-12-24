@@ -6,10 +6,14 @@ import { ALERT_SCANNER_KEYS, SCANNERS, type ExtraPick, type ExtraSection, type S
 import type { BuyCheckKey, ScannerPlan } from "../screen/buyReady.ts";
 import { BUY_READY_RULES } from "../screen/buyReady.ts";
 import { HEALTHY_BREADTH_PERCENT } from "../screen/breadth.ts";
+import { horizonTargetOdds } from "../screen/horizonOdds.ts";
+import { targetOddsLines } from "../screen/horizonSignal.ts";
+import { entryNoteText, entryState } from "./entryState.ts";
 import { escapeHtml } from "./telegram.ts";
 import { ALERT_BRAND } from "./brand.ts";
 import { scannerBuyingStatus } from "../screen/buyingStatus.ts";
-import { TRADE_STATUS, type TradeStatusKey } from "../screen/tradeStatus.ts";
+import { shortStatusLabel, TRADE_STATUS, type TradeStatusKey } from "../screen/tradeStatus.ts";
+import { HORIZON_RESEARCH_NOTE } from "../screen/horizonSignal.ts";
 import { paBrief, paText, type PaBrief } from "../screen/priceActionRating.ts";
 import { EXTRA_SOURCES, extraPickStatus, todaysPicks } from "../screen/todaysPicks.ts";
 import type { ConfluenceIdea } from "./hourlyConfluence.ts";
@@ -118,10 +122,11 @@ function stockLine(symbol: string, name: string, close: number, change: number |
   return `<b>${escapeHtml(symbol)}</b> · ${escapeHtml(shortName(name))} · ${inr(close)}${change != null ? ` (${pct(change, 2)})` : ""}`;
 }
 
-function planLines(p: ScannerPlan): string[] {
+function planLines(p: ScannerPlan, price?: number): string[] {
   const vs = (v: number) => pct(((v - p.entry) / p.entry) * 100);
+  const state = price != null ? entryState(price, p.entry, p.buyZoneHigh) : null;
   return [
-    `▶️ Buy above <b>${inr(p.entry)}</b> <i>(skip above ${inr(p.buyZoneHigh)})</i>`,
+    `▶️ Buy above <b>${inr(p.entry)}</b> <i>(skip above ${inr(p.buyZoneHigh)})${state ? ` · ${escapeHtml(entryNoteText(state))}` : ""}</i>`,
     `🛑 SL <b>${inr(p.stop)}</b> (−${p.riskPercent.toFixed(1)}%)${p.riskPercent > BUY_READY_RULES.maxRiskPercent ? " ⚠️ wide, size down" : ""}`,
     `🎯 T1 <b>${inr(p.target1)}</b> (${vs(p.target1)}) · T2 <b>${inr(p.target2)}</b> (${vs(p.target2)})`,
   ];
@@ -144,7 +149,7 @@ function scannerBlock(n: number, key: ScannerKey, rows: ScannerRow[], pick: Scan
     head,
     stockLine(pick.symbol, pick.name, pick.close, pick.changePercent),
     `${status}${metrics(pick.rs, pick.score, paBrief(pick.paRating)) ? ` · ${metrics(pick.rs, pick.score, paBrief(pick.paRating))}` : ""}`,
-    ...planLines(r.plan!),
+    ...planLines(r.plan!, pick.price),
   ].join("\n");
 }
 
@@ -167,7 +172,7 @@ function statusLine(key: TradeStatusKey, failed: string[]): string {
     : key === "extended" ? ": past the buy zone, don't chase"
     : key === "avoid" ? `: fails ${escapeHtml(failed.join(", "))}`
     : "";
-  return `${meta.emoji} <b>${meta.label}</b>${why}`;
+  return `${meta.emoji} <b>${shortStatusLabel(key)}</b>${why}`;
 }
 
 function extraBlock(n: number, title: string, section: ExtraSection | undefined, pick: ExtraPick, healthy: boolean): string {
@@ -178,7 +183,7 @@ function extraBlock(n: number, title: string, section: ExtraSection | undefined,
     stockLine(pick.symbol, pick.name, pick.close, pick.changePercent),
     `${status}${metrics(pick.rs, pick.score, pick.pa ?? null) ? ` · ${metrics(pick.rs, pick.score, pick.pa ?? null)}` : ""}`,
     `ℹ️ ${escapeHtml(pick.note)}`,
-    ...planLines(pick.plan),
+    ...planLines(pick.plan, pick.close),
   ].join("\n");
 }
 
@@ -193,6 +198,7 @@ export function buildScannerAlert(payload: ScannerPayload, backtest: BacktestLin
     `📊 <b>${escapeHtml(ALERT_BRAND)} · Daily Scanner Picks</b>`,
     `🗓 ${day} · ${payload.scanned.toLocaleString("en-IN")} NSE stocks scanned`,
     `🌡 Market breadth <b>${breadth ?? "—"}%</b> ${healthy ? "✅ healthy" : `⚠️ weak (below ${HEALTHY_BREADTH_PERCENT}%)`}`,
+    `🎯 Horizon: short-term (short) · reference levels, not a recommendation`,
     healthy
       ? `🟢 Buy ready: <b>${today.buyReadyTotal}</b> ${today.buyReadyTotal === 1 ? "stock" : "stocks"} across the email sources`
       : `🔵 No new buys. <b>${today.watchTotal}</b> strong ${today.watchTotal === 1 ? "stock" : "stocks"} waiting for the market.`,
@@ -221,6 +227,13 @@ export function buildScannerAlert(payload: ScannerPayload, backtest: BacktestLin
 
   const footer: string[] = [];
   if (backtest) footer.push(`📈 ${escapeHtml(backtestSentence(backtest))}`);
+  const odds = horizonTargetOdds("short");
+  if (odds) {
+    const o = targetOddsLines(odds);
+    footer.push(
+      `📐 Short-term plan odds (${escapeHtml(o.sample)}): ${escapeHtml(o.t1)} · ${escapeHtml(o.t2)} · ${escapeHtml(o.stop)} · avg ${odds.avgR > 0 ? "+" : "−"}${Math.abs(odds.avgR).toFixed(2)}R. No consistent edge found; treat as research.`,
+    );
+  }
   footer.push(
     "📝 Buy only if price trades above the trigger; skip gap-ups past the limit. Book half at T1, trail SL to cost.",
     "⚠️ No sure shots. Risk ≤1% of capital per trade.",
@@ -333,7 +346,7 @@ export function buildAlertTable(
         close: pick.close,
         changePercent: pick.changePercent,
         status: "watch",
-        statusLabel: TRADE_STATUS.watch.label,
+        statusLabel: pick.statusLabel,
         note: [pick.sector, healthy ? "A risk flag is open; wait for it to clear" : null].filter(Boolean).join(" · ") || "Waiting for the market",
         ...planFields(pick.plan),
         rs: pick.rs,
@@ -350,7 +363,7 @@ export function buildAlertTable(
         close: pick.close,
         changePercent: pick.changePercent,
         status: "buy",
-        statusLabel: TRADE_STATUS["buy-ready"].label,
+        statusLabel: pick.statusLabel,
         note: pick.note ?? "All checks pass",
         ...planFields(pick.plan),
         rs: pick.rs,
@@ -375,7 +388,7 @@ export function buildAlertTable(
         close: pick.close,
         changePercent: pick.changePercent,
         status: pickStatus(status.key),
-        statusLabel: status.label,
+        statusLabel: shortStatusLabel(status.key),
         note: failed.length ? `Fails: ${failed.join(", ")}` : r.buyReady ? "All checks pass" : "Passes all but market breadth",
         ...planFields(r.plan!),
         rs: pick.rs,
@@ -398,7 +411,7 @@ export function buildAlertTable(
         close: pick.close,
         changePercent: pick.changePercent,
         status: pickStatus(status2),
-        statusLabel: TRADE_STATUS[status2].label,
+        statusLabel: shortStatusLabel(status2),
         note: failed.length ? `Fails: ${failed.join(", ")} · ${pick.note}` : pick.note,
         ...planFields(pick.plan),
         rs: pick.rs,
@@ -410,6 +423,7 @@ export function buildAlertTable(
   const footer: string[] = [];
   if (backtest) footer.push(backtestSentence(backtest));
   footer.push(
+    HORIZON_RESEARCH_NOTE,
     "Buy only above the trigger; skip if it opens above the limit. Book half at T1, trail SL to cost. SL marked ⚠ is wider than 6%: size down.",
     "No sure shots. Risk no more than 1% of capital per trade.",
     "Automated, rule-based research output — not investment advice. Markets carry risk; please do your own diligence.",

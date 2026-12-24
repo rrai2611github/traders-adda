@@ -4,6 +4,7 @@ import { getActiveSession, istDateKey } from "@/lib/market/marketHours";
 import { getScannerResults } from "@/lib/screen/scannerResults";
 import { scannerBacktestStat } from "@/lib/screen/scannerBacktest";
 import { buildAlertTable, buildScannerAlert, type AlertTable, type BacktestLine } from "./scannerAlert";
+import { checkStateChangeAlerts, stateChangeStatus } from "./stateChangeScheduler";
 import { sendTelegram, telegramConfig } from "./telegram";
 
 const STATE_FILE = join(process.cwd(), ".cache", "telegram-alert.json");
@@ -55,6 +56,7 @@ export function alertStatus() {
     configured: telegramConfig() != null,
     autoSend: process.env.TELEGRAM_AUTO_SEND === "1",
     ...readState(),
+    stateChanges: stateChangeStatus(),
   };
 }
 
@@ -83,19 +85,21 @@ export async function sendAlertNow(): Promise<{ parts: number; dateKey: string }
   }
 }
 
-/** Sends once per trading day, after that day's candle has closed and is in the snapshot. */
+/** Sends the full digest once per trading day after close, plus deduplicated state changes on every tick. */
 async function autoSendTick() {
   if (process.env.TELEGRAM_AUTO_SEND !== "1" || !telegramConfig()) return;
   const session = getActiveSession();
-  if (session.progress !== 1 || session.isLive) return;
-  if (readState().lastSentDateKey === session.dateKey) return;
-  const preview = previewAlert();
-  if (!preview.ok || preview.dateKey !== session.dateKey) return;
-  try {
-    await sendAlertNow();
-  } catch (error) {
-    console.error("[telegram] daily alert failed:", error instanceof Error ? error.message : error);
+  if (session.progress === 1 && !session.isLive && readState().lastSentDateKey !== session.dateKey) {
+    const preview = previewAlert();
+    if (preview.ok && preview.dateKey === session.dateKey) {
+      try {
+        await sendAlertNow();
+      } catch (error) {
+        console.error("[telegram] daily alert failed:", error instanceof Error ? error.message : error);
+      }
+    }
   }
+  await checkStateChangeAlerts();
 }
 
 export function startAlertScheduler() {

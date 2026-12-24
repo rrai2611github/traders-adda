@@ -14,6 +14,8 @@ export type StatusSide = "buy" | "short";
 export interface ResolvedBuyStatus {
   side: "buy";
   horizon: BuyHorizon;
+  /** Breadth used by the checks, so a cached resolution can be verified against the caller's inputs. */
+  breadthPercent: number | null;
   symbol: string;
   key: BuyingStatus["key"];
   label: BuyingStatus["label"];
@@ -81,6 +83,7 @@ export function resolveBuyStatus(
   return {
     side: "buy",
     horizon,
+    breadthPercent,
     symbol: row.symbol,
     key: normalized.key,
     label: normalized.label,
@@ -136,6 +139,23 @@ export function resolveStockStatus(input: ResolveStatusInput): ResolvedStockStat
     : resolveBuyStatus(row, breadthPercent, horizon, updatedAt);
 }
 
+/**
+ * Returns the server-resolved status when it was produced for the same stock,
+ * horizon, breadth, freshness and data timestamp; otherwise resolves locally
+ * with the exact same rules. Every surface therefore shows one canonical verdict.
+ */
+export function canonicalBuyStatus(input: ResolveStatusInput): ResolvedBuyStatus {
+  const { row, breadthPercent, side = "buy", horizon = HEADLINE_HORIZON, updatedAt } = input;
+  const server = row.researchStatus;
+  if (side === "buy" && server && server.horizon === horizon
+      && server.breadthPercent === breadthPercent
+      && server.dataIssue === (row.dataIssue?.trim() || null)
+      && (updatedAt == null || server.dataAsOf === formatDataAsOf(row, updatedAt))) {
+    return server;
+  }
+  return resolveBuyStatus(row, breadthPercent, horizon, updatedAt);
+}
+
 /** True only when two resolutions describe the same decision for the same stock and session. */
 export function sameStockStatus(left: ResolvedStockStatus, right: ResolvedStockStatus): boolean {
   return left.key === right.key
@@ -144,5 +164,17 @@ export function sameStockStatus(left: ResolvedStockStatus, right: ResolvedStockS
     && left.displayLabel === right.displayLabel
     && left.passed === right.passed
     && left.total === right.total
-    && left.dataIssue === right.dataIssue;
+    && left.dataIssue === right.dataIssue
+    && left.dataAsOf === right.dataAsOf;
+}
+
+/** True when two horizon plans describe the same tradeable levels. */
+export function sameStockPlan(left: HorizonPlan | null, right: HorizonPlan | null): boolean {
+  if (!left || !right) return left === right;
+  return left.entry === right.entry
+    && left.buyZoneHigh === right.buyZoneHigh
+    && left.stop === right.stop
+    && left.target1 === right.target1
+    && left.target2 === right.target2
+    && left.riskPercent === right.riskPercent;
 }

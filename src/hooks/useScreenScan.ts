@@ -11,6 +11,7 @@ import type { PriceActionRating } from "@/lib/screen/priceActionRating";
 import type { DataHealth } from "@/lib/market/historyQuality";
 import type { Top10ResearchSnapshot } from "@/lib/screen/top10History";
 import type { ResearchAlertEvaluationStatus } from "@/lib/user-research-alerts";
+import type { ResolvedBuyStatus } from "@/lib/screen/stockStatus";
 
 const POLL_MS = 30_000;
 const WARMING_POLL_MS = 5_000;
@@ -80,6 +81,8 @@ export interface ScanRow {
   riskFlags?: RiskFlag[];
   /** Price Action Rating 0–100; absent from older cached payloads. */
   paRating?: PriceActionRating;
+  /** Server-resolved canonical headline status, so every surface reads the same verdict. */
+  researchStatus?: ResolvedBuyStatus;
 }
 
 export interface RowHistory {

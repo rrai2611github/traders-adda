@@ -78,7 +78,7 @@ export function buildEmailTableSvg(table: AlertTable, generatedAt: number): stri
     `<rect width="${WIDTH}" height="${height}" fill="#ffffff"/>`,
     `<rect width="${WIDTH}" height="${TITLE_HEIGHT}" fill="#0f2d5c"/>`,
     text(PAD, 58, table.brand, { size: 42, weight: 700, fill: "#ffffff" }),
-    text(PAD, 105, `Buy ready Picks · ${generated} IST`, { size: 24, fill: "#dbe7f8" }),
+    text(PAD, 105, `Buy ready Picks · short · ${generated} IST`, { size: 24, fill: "#dbe7f8" }),
     text(PAD, 135, `${table.scanned.toLocaleString("en-IN")} NSE stocks scanned`, { size: 20, fill: "#b9cae5" }),
     `<rect x="${WIDTH - 350}" y="40" width="310" height="52" rx="26" fill="${table.healthy ? "#dcf3e6" : "#fdf0cf"}"/>`,
     text(WIDTH - 195, 74, `Market breadth ${table.breadth ?? "—"}% · ${table.healthy ? "HEALTHY" : "WEAK"}`, {

@@ -20,7 +20,7 @@ import { rpciFreshness } from "@/lib/screen/rpciFreshness";
 import { LEVEL_RULES, levelStatus, type LevelStatus, type TradeLevels } from "@/lib/screen/tradeLevels";
 import { formatPercent, toneClass } from "@/lib/format";
 import { HEALTHY_BREADTH_PERCENT, movingAverageBreadth } from "@/lib/screen/breadth";
-import { resolveBuyStatus } from "@/lib/screen/stockStatus";
+import { canonicalBuyStatus } from "@/lib/screen/stockStatus";
 import { BuyingStatusBadge } from "./BuyingStatusBadge";
 
 const priceLabel = (price: number) => `₹${price.toLocaleString("en-IN", {
@@ -340,7 +340,7 @@ export function MomentumOscillatorSection({
                   quoteTimestamp: row.quoteTimestamp,
                   candleTimestamp: s.candleTimestamp,
                 }, now || scan.updatedAt);
-                const buyingStatus = resolveBuyStatus(row, breadth.percent).status;
+                const buyingStatus = canonicalBuyStatus({ row, breadthPercent: breadth.percent }).status;
                 return (
                   <tr key={row.key} data-sort-key={row.key} className="align-top hover:bg-[#f5f8fd]">
                     <td className="px-3 py-3">

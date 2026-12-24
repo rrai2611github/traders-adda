@@ -15,6 +15,10 @@ type ApiResult = {
   chats?: TelegramChat[];
   preview?: string | null;
   previewError?: string | null;
+  changesPreview?: string | null;
+  changesPreviewError?: string | null;
+  stateChanges?: { lastCheckedAt: number | null; lastSentAt: number | null; lastError: string | null; trackedCount: number };
+  events?: number;
   autoSend?: boolean;
   lastSentAt?: number | null;
   lastError?: string | null;
@@ -52,6 +56,8 @@ export function AlertTestingPanel() {
   const [tgError, setTgError] = useState("");
   const [tgResult, setTgResult] = useState("");
   const [tgPreview, setTgPreview] = useState("");
+  const [tgChangesPreview, setTgChangesPreview] = useState("");
+  const [tgChangesStatus, setTgChangesStatus] = useState<NonNullable<ApiResult["stateChanges"]> | null>(null);
   const [tgSymbol, setTgSymbol] = useState("RELIANCE");
   const [tgChats, setTgChats] = useState<TelegramChat[]>([]);
   const [tgDiscoverHint, setTgDiscoverHint] = useState("");
@@ -84,7 +90,7 @@ export function AlertTestingPanel() {
     return () => { active = false; };
   }, []);
 
-  async function runTelegram(action: "preview" | "daily" | "stock") {
+  async function runTelegram(action: "preview" | "daily" | "stock" | "changes" | "changes_test") {
     setTgBusy(action);
     setTgError("");
     setTgResult("");
@@ -94,13 +100,16 @@ export function AlertTestingPanel() {
         const data = await readJson(res);
         if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Telegram preview failed (${res.status}).`));
         setTgPreview(data.preview || "");
+        setTgChangesPreview(data.changesPreview || "");
+        setTgChangesStatus(data.stateChanges ?? null);
         setTgResult(`Telegram config ${data.configured ? "looks configured" : "is missing"}. ${data.autoSend ? "Auto-send is on." : "Auto-send is off."}`);
         if (data.previewError) setTgError(String(data.previewError));
+        else if (data.changesPreviewError) setTgError(String(data.changesPreviewError));
         return;
       }
-      const body = action === "stock"
+      const body: { type: string; symbol?: string } = action === "stock"
         ? { type: "stock", symbol: tgSymbol.trim().toUpperCase() }
-        : { type: "daily" };
+        : { type: action };
       if (action === "stock" && !body.symbol) throw new Error("Enter a stock symbol.");
       const res = await fetch("/api/alerts/telegram", {
         method: "POST",
@@ -109,9 +118,10 @@ export function AlertTestingPanel() {
       });
       const data = await readJson(res);
       if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Telegram send failed (${res.status}).`));
-      setTgResult(action === "stock"
-        ? `Telegram stock alert sent for ${data.symbol || body.symbol}.`
-        : `Telegram daily alert sent (${data.parts ?? 1} message part${(data.parts ?? 1) === 1 ? "" : "s"}).`);
+      if (action === "stock") setTgResult(`Telegram stock alert sent for ${data.symbol || body.symbol}.`);
+      else if (action === "daily") setTgResult(`Telegram daily alert sent (${data.parts ?? 1} message part${(data.parts ?? 1) === 1 ? "" : "s"}).`);
+      else if (action === "changes") setTgResult(data.message || `State-change alerts sent (${data.events ?? 0} event${(data.events ?? 0) === 1 ? "" : "s"}).`);
+      else setTgResult(`[TEST] state-change alert sent (${data.events ?? 0} sample event${(data.events ?? 0) === 1 ? "" : "s"}).`);
     } catch (e) {
       setTgError(e instanceof Error ? e.message : "Telegram request failed.");
     } finally {
@@ -255,6 +265,21 @@ export function AlertTestingPanel() {
             </button>
           </div>
 
+          <div className="mt-3 flex flex-wrap gap-2 border-t border-slate-200 pt-3">
+            <button type="button" disabled={tgBusy !== null} onClick={() => void runTelegram("changes")} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50">
+              {tgBusy === "changes" ? "Checking..." : "Send state-change alerts"}
+            </button>
+            <button type="button" disabled={tgBusy !== null} onClick={() => void runTelegram("changes_test")} className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-700 disabled:opacity-50">
+              {tgBusy === "changes_test" ? "Sending..." : "Test change alert"}
+            </button>
+            <span className="text-xs text-slate-500">Fires only on status, trigger/skip or stop changes; deduplicated.</span>
+          </div>
+          {tgChangesStatus && (
+            <p className="mt-2 text-xs text-slate-500">
+              Tracked {tgChangesStatus.trackedCount} · Last check {tgChangesStatus.lastCheckedAt ? new Date(tgChangesStatus.lastCheckedAt).toLocaleString("en-IN") : "never"} · Last change sent {tgChangesStatus.lastSentAt ? new Date(tgChangesStatus.lastSentAt).toLocaleString("en-IN") : "never"}{tgChangesStatus.lastError ? ` · Error: ${tgChangesStatus.lastError}` : ""}
+            </p>
+          )}
+
           <div className="mt-3 border-t border-slate-200 pt-3">
             <div className="flex flex-wrap items-center gap-2">
               <button type="button" disabled={tgBusy !== null} onClick={() => void detectTelegramChats()} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50">
@@ -284,8 +309,14 @@ export function AlertTestingPanel() {
           {tgResult && <p className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{tgResult}</p>}
           {tgPreview && (
             <details className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
-              <summary className="cursor-pointer text-xs font-bold text-slate-700">Telegram preview message</summary>
+              <summary className="cursor-pointer text-xs font-bold text-slate-700">Telegram daily preview message</summary>
               <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{tgPreview}</pre>
+            </details>
+          )}
+          {tgChangesPreview && (
+            <details className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+              <summary className="cursor-pointer text-xs font-bold text-slate-700">Pending state-change preview</summary>
+              <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{tgChangesPreview}</pre>
             </details>
           )}
         </div>

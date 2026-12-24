@@ -1,4 +1,4 @@
-import raw from "./horizonBacktest.json";
+import raw from "./horizonBacktest.json" with { type: "json" };
 import type { BuyHorizon, TargetOdds } from "./horizonSignal";
 
 type Sample = Omit<TargetOdds, "maxHoldSessions" | "from" | "to"> | null;

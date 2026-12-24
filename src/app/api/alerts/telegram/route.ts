@@ -2,6 +2,7 @@ import { requireAdminResponse } from "@/lib/auth-session";
 import { GET as screenGET } from "@/app/api/market/screen/route";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import { alertStatus, previewAlert, sendAlertNow } from "@/lib/alerts/dailyAlert";
+import { previewStateChanges, sendStateChangeNow, sendStateChangeTest } from "@/lib/alerts/stateChangeScheduler";
 import { buildStockAnalysisTelegramMessage } from "@/lib/alerts/stockTelegram";
 import { sendTelegram, telegramConfig } from "@/lib/alerts/telegram";
 
@@ -20,10 +21,13 @@ export async function GET(request: Request) {
   if (denied) return denied;
   try {
     const preview = previewAlert();
+    const changes = previewStateChanges();
     return Response.json({
       ...alertStatus(),
       preview: preview.ok ? preview.text : null,
       previewError: preview.ok ? null : preview.reason,
+      changesPreview: changes.ok ? changes.text : null,
+      changesPreviewError: changes.ok ? null : changes.reason,
     }, { headers: noStore });
   } catch (error) {
     console.error("[telegram] preview failed:", error);
@@ -56,6 +60,12 @@ export async function POST(request: Request) {
     if (body.type === "daily") {
       return Response.json({ ok: true, ...(await sendAlertNow()) }, { headers: noStore });
     }
+    if (body.type === "changes") {
+      return Response.json({ ok: true, ...(await sendStateChangeNow()) }, { headers: noStore });
+    }
+    if (body.type === "changes_test") {
+      return Response.json({ ok: true, ...(await sendStateChangeTest()) }, { headers: noStore });
+    }
     if (body.type === "stock" && typeof body.symbol === "string" && /^[A-Z0-9&.-]{1,24}$/i.test(body.symbol.trim())) {
       const scanResponse = await screenGET();
       if (!scanResponse.ok) {
@@ -71,7 +81,7 @@ export async function POST(request: Request) {
       const parts = await sendTelegram(text);
       return Response.json({ ok: true, symbol, parts }, { headers: noStore });
     }
-    return Response.json({ ok: false, error: "Choose type 'daily' or provide a valid stock symbol with type 'stock'." }, { status: 400, headers: noStore });
+    return Response.json({ ok: false, error: "Choose type 'daily', 'changes', 'changes_test', or provide a valid stock symbol with type 'stock'." }, { status: 400, headers: noStore });
   } catch (error) {
     console.error("[telegram] send failed:", error);
     return Response.json({ ok: false, error: error instanceof Error ? error.message : "Telegram message could not be sent." }, { status: 502, headers: noStore });

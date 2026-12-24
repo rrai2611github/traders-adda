@@ -2,7 +2,9 @@ import { ALERT_SCANNER_KEYS, SCANNERS, SCANNER_KEYS, type ExtraPick, type ExtraS
 import type { BuyCheckKey, ScannerPlan } from "./buyReady.ts";
 import { HEALTHY_BREADTH_PERCENT } from "./breadth.ts";
 import { scannerBuyingStatus } from "./buyingStatus.ts";
-import { longStatusKey } from "./tradeStatus.ts";
+import { longStatusKey, shortStatusLabel } from "./tradeStatus.ts";
+import { HEADLINE_HORIZON } from "./stockStatus.ts";
+import type { BuyHorizon } from "./horizonSignal.ts";
 import { paBrief, type PaBrief } from "./priceActionRating.ts";
 
 /**
@@ -47,6 +49,8 @@ export interface TodaysPick {
   /** Price Action rating: shown next to RS, never used for ranking (it showed no edge in the backtest). */
   pa: PaBrief | null;
   status: PickStatusKey;
+  /** Canonical vocabulary with the short horizon made explicit. */
+  statusLabel: string;
   sector?: string | null;
   /** Every source that flagged the stock, best-plan source first. */
   sources: string[];
@@ -56,6 +60,7 @@ export interface TodaysPick {
 }
 
 export interface TodaysPicks {
+  horizon: BuyHorizon;
   breadth: number | null;
   healthy: boolean;
   /** Buy ready, top `limit` by RS. Empty whenever breadth is weak. */
@@ -85,7 +90,7 @@ function scannerCandidate(row: ScannerRow, source: string): Candidate | null {
   if (key !== "buy-ready" && key !== "watch") return null;
   return {
     symbol: row.symbol, name: row.name, close: row.close, changePercent: row.changePercent,
-    rs: row.rs, score: row.score, pa: paBrief(row.paRating), status: key, sector: row.sector ?? null, note: null, plan: row.readiness.plan, source,
+    rs: row.rs, score: row.score, pa: paBrief(row.paRating), status: key, statusLabel: shortStatusLabel(key), sector: row.sector ?? null, note: null, plan: row.readiness.plan, source,
   };
 }
 
@@ -114,7 +119,7 @@ function extraCandidate(pick: ExtraPick, source: string, healthy: boolean): Cand
   if (key !== "buy-ready" && key !== "watch") return null;
   return {
     symbol: pick.symbol, name: pick.name, close: pick.close, changePercent: pick.changePercent,
-    rs: pick.rs, score: pick.score, pa: pick.pa ?? null, status: key, note: pick.note, plan: pick.plan, source,
+    rs: pick.rs, score: pick.score, pa: pick.pa ?? null, status: key, statusLabel: shortStatusLabel(key), note: pick.note, plan: pick.plan, source,
   };
 }
 
@@ -161,6 +166,7 @@ export function todaysPicks(payload: ScannerPayload, limit = TODAYS_PICKS_LIMIT)
   }
   const watch = capPerSector(rank(watchCandidates), WATCH_RULES.maxPerSector);
   return {
+    horizon: HEADLINE_HORIZON,
     breadth,
     healthy,
     picks: ready.slice(0, limit),
