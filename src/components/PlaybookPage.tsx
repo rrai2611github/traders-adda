@@ -88,7 +88,7 @@ const STEPS: Step[] = [
   {
     title: "Review",
     where: [{ label: "Results", href: "/performance" }, { label: "Email track record", href: "/radar" }, { label: "Backtest (10 years)", href: "/backtest" }],
-    doThis: <>Each week, compare closed trades, win rate and worst drop with what the backtest said is normal. Use the email track record to see how past emailed picks did, and the Results page to confirm the data and automation are healthy. Historical strategy tests use fixed rules; they do not replay your saved screener filters.</>,
+    doThis: <>Each week, compare closed trades, win rate and worst drop with what the backtest said is normal. Use the email track record to see how past emailed picks did, and click any stock for its own Call history in the detail drawer. Use the Results page to confirm the data and automation are healthy. Historical strategy tests use fixed rules; they do not replay your saved screener filters.</>,
     watch: <>A result that sits far outside the normal range is a reason to pause and look, not to change the rules after a few trades.</>,
   },
 ];
@@ -103,6 +103,7 @@ const QUESTIONS: [string, string, string][] = [
   ["Has a setup like this worked before?", "Pattern lab", "/#setup-lab"],
   ["How did a supported strategy behave historically?", "Historical backtest (fixed presets)", "/backtest"],
   ["How did past emailed picks do?", "Email track record", "/radar"],
+  ["What did the app highlight for a stock earlier?", "Click any stock - Call history in its detail drawer", "/"],
   ["What do I hold, and what needs action?", "Positions & strategy", "/positions"],
   ["How is the paper strategy doing?", "Positions & strategy - Live strategy check", "/positions#strategy-check"],
   ["Is the data and automation healthy?", "Results", "/performance"],

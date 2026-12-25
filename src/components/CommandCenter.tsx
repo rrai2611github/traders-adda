@@ -35,7 +35,6 @@ import { MarketPulseCard } from "./MarketPulseCard";
 import { DataQualityNotice } from "./DataQualityNotice";
 import { MorningBriefCard } from "./MorningBriefCard";
 import { QualifiesTodayCard } from "./QualifiesTodayCard";
-import { RecentCallHistoryCard } from "./CallHistoryCard";
 import { formatDataAsOf, scanDataIssue } from "@/lib/screen/signalTrust";
 import { RiskFlagChips, RvolPill } from "./RiskSignals";
 import { ScannerDirectory } from "./ScannerDirectory";
@@ -394,8 +393,6 @@ export function CommandCenter({
             updatedAt={scan?.updatedAt ?? null}
           />
         )}
-
-        {view === "today" && <RecentCallHistoryCard />}
 
         {view === "today" && (
           <TodayBoard
