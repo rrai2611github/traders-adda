@@ -3,7 +3,7 @@ import { RSI_EDGE_SCAN_KEYS, type RsiEdgeScanKey } from "./screen/rsiEdgeSource.
 import type { DashboardMetric } from "./screen/dashboardMetrics";
 
 export type MarketMenuKey = "breakouts" | "breadth" | "rotation" | "sectors" | "map";
-export type ActiveNavKey = "today" | "monthly" | "bottomed" | "bases" | "screener" | "sectorStage2" | "dailyChanges" | "setupLab" | "metrics" | "research" | "directory" | "picks" | "screens" | "signals" | "scanners" | "rsi-edge" | "market" | "watchlist" | "journal" | "learn";
+export type ActiveNavKey = "today" | "monthly" | "bottomed" | "bases" | "swingStages" | "screener" | "sectorStage2" | "dailyChanges" | "setupLab" | "metrics" | "research" | "directory" | "picks" | "screens" | "signals" | "scanners" | "rsi-edge" | "market" | "watchlist" | "journal" | "learn";
 
 /** Everything needed to reproduce a view from a shared link. */
 export interface AppRoute {

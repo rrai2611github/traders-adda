@@ -47,6 +47,7 @@ import { CommandCenter, type CommandCenterTarget } from "./CommandCenter";
 import { MonthlySetups } from "./MonthlySetups";
 import { BottomedOutScreener } from "./BottomedOutScreener";
 import { Stage2Bases } from "./Stage2Bases";
+import { SwingStages } from "./SwingStages";
 import { StockScreener } from "./StockScreener";
 import { StockComparisonPanel } from "./StockComparisonPanel";
 import { SavedScanMatchesCard } from "./SavedScanMatchesCard";
@@ -76,6 +77,7 @@ const PAGE_TITLES: Record<ActiveNavKey, string> = {
   monthly: "Monthly bases",
   bottomed: "Reversal watch",
   bases: "Breakout bases",
+  swingStages: "Swing stages",
   screener: "Custom screener",
   sectorStage2: "Sector trend scan",
   dailyChanges: "What changed",
@@ -456,7 +458,7 @@ export function Dashboard() {
   const universeScan = useMemo(() => filterScan(scan, universeKeep), [scan, universeKeep]);
   const universeScanners = useMemo(() => filterScanners(scanners.data, universeKeep), [scanners.data, universeKeep]);
   const universeRsiEdge = useMemo(() => filterRsiEdge(rsiEdge.data, universeKeep), [rsiEdge.data, universeKeep]);
-  const universeApplies = activeNav === "monthly" || activeNav === "bottomed" || activeNav === "bases" || activeNav === "screener" || activeNav === "today" || activeNav === "metrics" || activeNav === "research" || activeNav === "directory" || activeNav === "screens" || signalsView || scannersView || activeNav === "rsi-edge";
+  const universeApplies = activeNav === "monthly" || activeNav === "bottomed" || activeNav === "bases" || activeNav === "swingStages" || activeNav === "screener" || activeNav === "today" || activeNav === "metrics" || activeNav === "research" || activeNav === "directory" || activeNav === "screens" || signalsView || scannersView || activeNav === "rsi-edge";
 
   const selectScanner = (key: ScannerKey) => {
     setActiveScanner(key);

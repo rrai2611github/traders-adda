@@ -5,7 +5,9 @@ import { getScannerResults } from "@/lib/screen/scannerResults";
 import { scannerBacktestStat } from "@/lib/screen/scannerBacktest";
 import { buildAlertTable, buildScannerAlert, type AlertTable, type BacktestLine } from "./scannerAlert";
 import { checkStateChangeAlerts, stateChangeStatus } from "./stateChangeScheduler";
+import { checkSwingStageAlerts, swingStageStatus } from "./swingStageScheduler";
 import { sendTelegram, telegramConfig } from "./telegram";
+import { reportAlertSendFailure } from "./systemAlertHelpers";
 
 const STATE_FILE = join(process.cwd(), ".cache", "telegram-alert.json");
 const CHECK_EVERY_MS = 5 * 60_000;
@@ -57,6 +59,7 @@ export function alertStatus() {
     autoSend: process.env.TELEGRAM_AUTO_SEND === "1",
     ...readState(),
     stateChanges: stateChangeStatus(),
+    swingStages: swingStageStatus(),
   };
 }
 

@@ -1,4 +1,4 @@
-import { scannerBuyingStatus } from "../screen/buyingStatus.ts";
+﻿import { scannerBuyingStatus } from "../screen/buyingStatus.ts";
 import { type ScannerPayload, type ScannerRow } from "../screen/chartinkScans.ts";
 import { HORIZON_RESEARCH_NOTE } from "../screen/horizonSignal.ts";
 import { shortStatusLabel } from "../screen/tradeStatus.ts";
@@ -8,11 +8,15 @@ import { entryNoteText, entryState, type EntryKind } from "./entryState.ts";
 import { escapeHtml } from "./telegram.ts";
 
 const MAX_EVENTS = 8;
+const TELEGRAM_CHANNEL = "https://t.me/TradersAddaByRR";
+const WEBSITE = "https://traderspro.trade/";
 
 export interface TrackedState {
   status: string;
   entryKind: EntryKind | null;
   stop: number | null;
+  t1Hit?: boolean;
+  t2Hit?: boolean;
   price: number;
   sessionDateKey: string;
 }
@@ -29,14 +33,14 @@ export interface StateChangeEvent {
 }
 
 const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
-const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`;
-const PRIORITY = ["stop", "entry", "status", "removed"] as const;
+const pct = (v: number) => `${v > 0 ? "+" : v < 0 ? "-" : ""}${Math.abs(v).toFixed(2)}%`;
+const PRIORITY = ["stop", "target", "entry", "status", "removed"] as const;
 
 /**
  * Compares the current scanner universe against the previous checkpoint and
- * returns only meaningful transitions (status, trigger/skip zone, stop cross,
- * or removal). An empty checkpoint establishes a silent baseline so a cold
- * start does not fire a burst of alerts.
+ * returns only meaningful transitions (new buy-ready/status change, trigger/skip
+ * zone, stop cross, T1/T2 hit, or removal). An empty checkpoint establishes a
+ * silent baseline so a cold start does not fire a burst of alerts.
  */
 export function evaluateStateChanges(
   payload: ScannerPayload,
@@ -54,10 +58,14 @@ export function evaluateStateChanges(
     if (!plan) continue;
     const status = scannerBuyingStatus(row.readiness);
     const state = entryState(row.price, plan.entry, plan.buyZoneHigh);
+    const t1Hit = row.price >= plan.target1;
+    const t2Hit = row.price >= plan.target2;
     const current: TrackedState = {
       status: status.key,
       entryKind: state.kind,
       stop: plan.stop,
+      t1Hit,
+      t2Hit,
       price: row.price,
       sessionDateKey: payload.sessionDateKey,
     };
@@ -70,7 +78,9 @@ export function evaluateStateChanges(
         priority: PRIORITY.indexOf("status"),
         event: {
           symbol: row.symbol, name: row.name, row,
-          reason: status.key === "buy-ready" ? `Newly ${shortStatusLabel(status.key)} (all checks pass)` : `${shortStatusLabel(status.key)}: ${entryNoteText(state)}`,
+          reason: status.key === "buy-ready"
+            ? `New Buy Ready (all checks pass)`
+            : `${shortStatusLabel(status.key)}: ${entryNoteText(state)}`,
           status: shortStatusLabel(status.key), price: row.price, changePercent: row.changePercent, rs: row.rs,
         },
       });
@@ -79,12 +89,19 @@ export function evaluateStateChanges(
 
     const changes: Array<{ priority: number; reason: string }> = [];
     if (prior.stop != null && row.price <= prior.stop && prior.price > prior.stop) {
-      changes.push({ priority: PRIORITY.indexOf("stop"), reason: `At or below stop-loss ${inr(prior.stop)} — setup invalidated, review` });
+      changes.push({ priority: PRIORITY.indexOf("stop"), reason: `Stop-loss hit / invalidated at ${inr(prior.stop)} (price at or below SL) - review, do not average down blindly` });
+    }
+    if (!prior.t2Hit && t2Hit) {
+      changes.push({ priority: PRIORITY.indexOf("target"), reason: `Target 2 hit at ${inr(plan.target2)} - review booking/trailing as per your plan` });
+    } else if (!prior.t1Hit && t1Hit) {
+      changes.push({ priority: PRIORITY.indexOf("target"), reason: `Target 1 hit at ${inr(plan.target1)} - consider partial booking / trail SL to cost` });
     }
     if (prior.entryKind !== state.kind && state.kind !== "waiting") {
       changes.push({
         priority: PRIORITY.indexOf("entry"),
-        reason: state.kind === "triggered" ? "Trigger reached — inside the buy zone" : "Past the skip level — do not chase",
+        reason: state.kind === "triggered"
+          ? `Trigger crossed / entry zone reached (${inr(plan.entry)} to ${inr(plan.buyZoneHigh)})`
+          : `Past skip level (${inr(plan.buyZoneHigh)}) - do not chase`,
       });
     }
     if (prior.status !== status.key) {
@@ -102,7 +119,7 @@ export function evaluateStateChanges(
         priority: changes[0].priority,
         event: {
           symbol: row.symbol, name: row.name, row,
-          reason: changes.map((c) => c.reason).join(" · "),
+          reason: changes.map((c) => c.reason).join(" | "),
           status: shortStatusLabel(status.key), price: row.price, changePercent: row.changePercent, rs: row.rs,
         },
       });
@@ -140,12 +157,12 @@ function eventLine(n: number, event: StateChangeEvent): string {
   const plan = event.row.readiness?.plan;
   const state = plan ? entryState(event.price, plan.entry, plan.buyZoneHigh) : null;
   const lines = [
-    `<b>${n}. ${escapeHtml(event.symbol)}</b> · ${escapeHtml(shortName(event.name))} · ${inr(event.price)} (${pct(event.changePercent)})`,
-    `🔔 ${escapeHtml(event.reason)} · <b>${escapeHtml(event.status)}</b>${state ? ` · ${escapeHtml(entryNoteText(state))}` : ""}`,
+    `<b>${n}. ${escapeHtml(event.symbol)}</b> - ${escapeHtml(shortName(event.name))} - ${inr(event.price)} (${pct(event.changePercent)})`,
+    `🔔 ${escapeHtml(event.reason)} | <b>${escapeHtml(event.status)}</b>${state ? ` | ${escapeHtml(entryNoteText(state))}` : ""}`,
   ];
   if (plan) {
     lines.push(
-      `▶️ ${inr(plan.entry)} (skip >${inr(plan.buyZoneHigh)}) · 🛑 SL ${inr(plan.stop)} (−${plan.riskPercent.toFixed(1)}%) · 🎯 T1 ${inr(plan.target1)} · T2 ${inr(plan.target2)}`,
+      `📌 Entry ${inr(plan.entry)} (skip >${inr(plan.buyZoneHigh)}) | SL ${inr(plan.stop)} (-${plan.riskPercent.toFixed(1)}%) | T1 ${inr(plan.target1)} | T2 ${inr(plan.target2)}`,
     );
   }
   return lines.join("\n");
@@ -156,11 +173,13 @@ export function buildStateChangeMessage(events: StateChangeEvent[], payload: Sca
     ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(payload.candleTimestamp)
     : payload.sessionDateKey;
   const lines = [
-    `${test ? "[TEST] " : ""}📌 <b>${escapeHtml(ALERT_BRAND)} · State change alert</b>`,
-    `🗓 ${escapeHtml(day)} · Breadth ${payload.breadth.percent == null ? "—" : `${payload.breadth.percent}%`} · ${escapeHtml(payload.sessionDateKey)} session`,
+    `${test ? "[TEST] " : ""}🚨 <b>${escapeHtml(ALERT_BRAND)} - State change alert</b>`,
+    `📅 ${escapeHtml(day)} | Breadth ${payload.breadth.percent == null ? "N/A" : `${payload.breadth.percent}%`} | ${escapeHtml(payload.sessionDateKey)} session`,
     ...events.map((event, i) => eventLine(i + 1, event)),
+    `📢 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`,
+    `🌐 <b>Website:</b> ${WEBSITE}`,
     escapeHtml(HORIZON_RESEARCH_NOTE),
-    "<i>Rule-based personal alert, not investment advice. Verify live prices before acting.</i>",
+    "<i>Rule-based technical research alert, not investment advice. Verify live prices before acting.</i>",
   ];
   return lines.join("\n\n");
 }

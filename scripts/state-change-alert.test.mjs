@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStateChangeMessage, evaluateStateChanges } from "../src/lib/alerts/stateChangeAlert.ts";
 
@@ -69,24 +69,34 @@ test("detects trigger, skip, stop cross and status changes, then deduplicates", 
 
   const triggered = evaluateStateChanges(makePayload([makeRow("AAA", 101)]), baseline);
   assert.equal(triggered.events.length, 1);
-  assert.match(triggered.events[0].reason, /Trigger reached/);
+  assert.match(triggered.events[0].reason, /Trigger crossed/);
 
   const skipped = evaluateStateChanges(makePayload([makeRow("AAA", 105)]), triggered.next);
   assert.equal(skipped.events.length, 1);
-  assert.match(skipped.events[0].reason, /Past the skip level/);
+  assert.match(skipped.events[0].reason, /Past skip level/);
 
   const statusLost = evaluateStateChanges(makePayload([makeRow("AAA", 101, false)]), skipped.next);
   assert.equal(statusLost.events.length, 1);
   assert.match(statusLost.events[0].reason, /Status changed to Watch/);
-  assert.match(statusLost.events[0].reason, /Trigger reached/);
+  assert.match(statusLost.events[0].reason, /Trigger crossed/);
 
   const statusBack = evaluateStateChanges(makePayload([makeRow("AAA", 101, true)]), statusLost.next);
   assert.match(statusBack.events[0].reason, /Now Buy ready/);
 
   const stopCross = evaluateStateChanges(makePayload([makeRow("AAA", 94, true)]), statusBack.next);
-  assert.match(stopCross.events[0].reason, /At or below stop-loss/);
+  assert.match(stopCross.events[0].reason, /Stop-loss hit/);
 
   const again = evaluateStateChanges(makePayload([makeRow("AAA", 94, true)]), stopCross.next);
+  assert.equal(again.events.length, 0);
+});
+
+test("detects T1 and T2 target hits once", () => {
+  const baseline = evaluateStateChanges(makePayload([makeRow("AAA", 101)]), {}).next;
+  const t1 = evaluateStateChanges(makePayload([makeRow("AAA", 111)]), baseline);
+  assert.match(t1.events[0].reason, /Target 1 hit/);
+  const t2 = evaluateStateChanges(makePayload([makeRow("AAA", 121)]), t1.next);
+  assert.match(t2.events[0].reason, /Target 2 hit/);
+  const again = evaluateStateChanges(makePayload([makeRow("AAA", 122)]), t2.next);
   assert.equal(again.events.length, 0);
 });
 
@@ -104,12 +114,14 @@ test("builds an escaped, research-only Telegram state-change message with plan l
   const message = buildStateChangeMessage(events, makePayload(events.map((e) => e.row)));
   assert.match(message, /State change alert/);
   assert.match(message, /Test &amp; Co &lt;Ltd&gt;/);
-  assert.match(message, /Trigger reached/);
+  assert.match(message, /Trigger crossed/);
   assert.match(message, /Buy ready · short/);
-  assert.match(message, /▶️ ₹100 \(/);
-  assert.match(message, /🛑 SL ₹95 \(−5\.0%\)/);
+  assert.match(message, /Entry ₹100/);
+  assert.match(message, /SL ₹95 \(-5\.0%\)/);
   assert.match(message, /Reference levels, not a recommendation/);
   assert.match(message, /not investment advice/);
+  assert.match(message, /https:\/\/t\.me\/TradersAddaByRR/);
+  assert.match(message, /https:\/\/traderspro\.trade\//);
 });
 
 test("admin test send can include baseline entries when explicitly requested", () => {
