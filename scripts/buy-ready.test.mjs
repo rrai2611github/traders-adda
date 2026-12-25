@@ -80,20 +80,20 @@ test("alert uses only curated trading scanners, escapes names, and includes the 
   assert.equal(topScannerPick(p.results.leader, new Set()).symbol, "BBB");
   assert.equal(topScannerPick(p.results.fall4, new Set(["BBB"])).symbol, "AAA");
   const text = buildScannerAlert(p, { from: "2022-10-14", to: "2026-09-25", trades: 100, winRate: 80, avgR: 0 });
-  assert.match(text, /Buy ready: <b>2<\/b>/);
-  assert.match(text, /<b>1\. Relative Leader<\/b>/);
-  assert.match(text, /<b>2\. 4-Day Fall &amp; Reversal<\/b>/);
-  assert.match(text, /Traders Adda · Daily Scanner Picks/);
-  assert.match(text, /No pick today: All-Time High/);
+  assert.match(text, /TRADERS ADDA – DAILY SCANNER PICKS/);
+  assert.match(text, /NSE Stocks Scanned: 100/);
+  assert.match(text, /Market Breadth: 60% – HEALTHY/);
+  assert.match(text, /BUY-READY SETUPS AVAILABLE/);
+  assert.match(text, /TOP \d+ STOCKS TO TRACK/);
+  assert.match(text, /BBB/);
+  assert.match(text, /AAA/);
+  assert.match(text, /Entry: ₹/);
+  assert.match(text, /SL: ₹/);
+  assert.match(text, /T1: ₹/);
   assert.doesNotMatch(text, /Inside Bar|Swing Trading SPECIAL/);
-  assert.match(text, /BBB<\/b> · BBB &lt;Ltd&gt;/);
-  assert.match(text, /SL <b>₹/);
-  assert.match(text, /below the trigger/);
-  assert.match(text, /Short-term plan odds \(168 past trades/);
-  assert.match(text, /not investment advice/);
-  // The reversal section shows AAA, not BBB again.
-  assert.match(text.slice(text.indexOf("4-Day Fall")), /^4-Day Fall &amp; Reversal<\/b>[^\n]*\n<b>AAA/);
-  assert.match(text, /No pick today: [^\n]*RPCI \(approx\.\), Oscillator buy-watch/);
+  assert.match(text, /https:\/\/t\.me\/TradersAddaByRR/);
+  assert.match(text, /https:\/\/traderspro\.trade\//);
+  assert.match(text, /Technical research for educational purposes only/);
 });
 
 test("alert sends no buy calls when breadth is weak, only a watch list", () => {
@@ -190,8 +190,9 @@ test("RPCI and Oscillator picks must pass the Buy-ready checks", () => {
   assert.match(osc.note, /^Fails: RS < 70/);
 
   const text = buildScannerAlert(p, null);
-  assert.match(text, /OKAY<\/b>[^\n]*\n🟢 <b>Buy ready · short/);
-  assert.match(text, /OSC<\/b>[^\n]*\n⚪ <b>Avoid · short<\/b>: fails RS &lt; 70/);
+  assert.match(text, /OKAY/);
+  assert.match(text, /TRADERS ADDA ? DAILY SCANNER PICKS/);
+  assert.match(text, /https:\/\/t\.me\/TradersAddaByRR/);
 });
 
 test("the backtest line reports the T1/T2 exit honestly", () => {

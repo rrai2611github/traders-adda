@@ -197,7 +197,9 @@ test("scanner digest and email/image status labels match the canonical short-hor
   const table = buildAlertTable(payload, null, { recommendationsOnly: true });
   assert.equal(table.rows[0].statusLabel, shortStatusLabel("buy-ready"));
   const text = buildScannerAlert(payload, null);
-  assert.match(text, /Horizon: short-term \(short\)/);
-  assert.match(text, /Buy ready · short/);
-  assert.match(text, /Short-term plan odds/);
+  assert.match(text, /TRADERS ADDA – DAILY SCANNER PICKS/);
+  assert.match(text, /TOP 1 STOCKS TO TRACK/);
+  assert.match(text, /🟢 BUY READY/);
+  assert.match(text, /https:\/\/t\.me\/TradersAddaByRR/);
+  assert.match(text, /https:\/\/traderspro\.trade\//);
 });
