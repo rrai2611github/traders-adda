@@ -1,4 +1,4 @@
-﻿import { marketProviderErrorResponse, universeWarmingResponse } from "@/lib/market/apiErrors";
+import { marketProviderErrorResponse, universeWarmingResponse } from "@/lib/market/apiErrors";
 import { getSwingStagesResults } from "@/lib/screen/swingStagesResults";
 
 export const dynamic = "force-dynamic";

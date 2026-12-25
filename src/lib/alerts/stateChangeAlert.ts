@@ -1,4 +1,4 @@
-﻿import { scannerBuyingStatus } from "../screen/buyingStatus.ts";
+import { scannerBuyingStatus } from "../screen/buyingStatus.ts";
 import { type ScannerPayload, type ScannerRow } from "../screen/chartinkScans.ts";
 import { HORIZON_RESEARCH_NOTE } from "../screen/horizonSignal.ts";
 import { shortStatusLabel } from "../screen/tradeStatus.ts";

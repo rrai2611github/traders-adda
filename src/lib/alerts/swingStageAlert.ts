@@ -21,7 +21,7 @@ export interface SwingEvent {
   row: SwingStageRow;
 }
 
-const inr = (v: number) => `₹${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+const inr = (v: number) => `?${v.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 const pct = (v: number | null) => v == null ? "N/A" : `${v > 0 ? "+" : ""}${v.toFixed(2)}%`;
 
 export function evaluateSwingStageChanges(payload: SwingStagesPayload, prev: Record<string, SwingTracked>, options: { includeBaseline?: boolean } = {}) {
@@ -50,19 +50,19 @@ export function evaluateSwingStageChanges(payload: SwingStagesPayload, prev: Rec
 
 export function buildSwingStageMessage(events: SwingEvent[], payload: SwingStagesPayload, test = false): string {
   const lines = [
-    `${test ? "[TEST] " : ""}📊 <b>${escapeHtml(ALERT_BRAND)} - Swing Stage Alert</b>`,
-    `📅 ${escapeHtml(payload.sessionDateKey)} | Benchmark ${escapeHtml(payload.benchmark)} | Weekly 30W MA stage model`,
+    `${test ? "[TEST] " : ""}?? <b>${escapeHtml(ALERT_BRAND)} - Swing Stage Alert</b>`,
+    `?? ${escapeHtml(payload.sessionDateKey)} | Benchmark ${escapeHtml(payload.benchmark)} | Weekly 30W MA stage model`,
     ...events.map((e, i) => {
       const r = e.row;
       return [
         `<b>${i + 1}. ${escapeHtml(r.symbol)}</b> - ${escapeHtml(r.name)}`,
-        `🔔 ${escapeHtml(e.reason)}`,
+        `?? ${escapeHtml(e.reason)}`,
         `Price ${inr(r.close)} (${pct(r.changePercent)}) | Stage ${r.stage} ${escapeHtml(r.stageName)} | MA30 ${inr(r.ma30)} | Slope ${pct(r.maSlopePct)}`,
         `Pivot ${r.pivot ? inr(r.pivot) : "N/A"} (${pct(r.pivotDistPct)}) | Mansfield RS ${pct(r.rsMansfield)} | Vol ${r.volumeRatio ? `${r.volumeRatio.toFixed(2)}x` : "N/A"}`,
       ].join("\n");
     }),
-    `📢 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`,
-    `🌐 <b>Website:</b> ${WEBSITE}`,
+    `?? <b>Telegram:</b> ${TELEGRAM_CHANNEL}`,
+    `?? <b>Website:</b> ${WEBSITE}`,
     "<i>Rule-based technical research alert (Weinstein-style stage model approximation), not investment advice. Verify live prices and manage risk.</i>",
   ];
   return lines.join("\n\n");

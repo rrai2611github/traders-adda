@@ -1,4 +1,4 @@
-﻿import type { Candle } from "@/lib/market/types";
+import type { Candle } from "@/lib/market/types";
 import { istDateKey } from "@/lib/market/marketHours";
 
 export type SwingStage = 1 | 2 | 3 | 4;
