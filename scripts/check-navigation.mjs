@@ -68,7 +68,7 @@ try {
     await closed(catalog);
     await page.getByRole("region", { name: "Research tasks" }).getByRole("button", { name: /^Watchlist/ }).click();
     await page.waitForURL(/#watchlist$/);
-    await page.getByRole("button", { name: "Back to Research", exact: true }).click();
+    await page.getByRole("button", { name: "Back to Find ideas", exact: true }).click();
     await page.waitForURL(/#scanner-directory$/);
     await opened(catalog);
     assert.ok(await catalog.getByRole("button").count() > 5, "Scanner catalog remains accessible");

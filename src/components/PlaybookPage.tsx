@@ -33,9 +33,15 @@ const STEPS: Step[] = [
   },
   {
     title: "Find candidates",
-    where: [{ label: "Today → Traders Adda Picks", href: "/" }, { label: "Core Setups", href: "/#setups" }, { label: "Stage 2 Bases", href: "/#stage-2-bases" }, { label: "Stock Screener", href: "/#stock-screener" }],
-    doThis: <>Start with <b>Traders Adda Picks</b> on Today: it is the tested buy list ({displayScreenName("Blue sky")} and {displayScreenName("Multi-year breakouts")}). Use Core Setups to see the stocks behind it, Stage 2 Bases to see who broke out and who is close, and the Screener to filter on your own terms and save the scan to your account.</>,
-    watch: <>A scanner match is only a candidate. It is never a recommendation on its own.</>,
+    where: [
+      { label: "Today - Traders Adda Picks", href: "/" },
+      { label: "Find ideas", href: "/#scanner-directory" },
+      { label: "Swing stages (weekly)", href: "/#swing-stages" },
+      { label: "Breakout bases (daily)", href: "/#stage-2-bases" },
+      { label: "Custom screener", href: "/#stock-screener" },
+    ],
+    doThis: <>Start with <b>Traders Adda Picks</b> on Today (tested list: {displayScreenName("Blue sky")} and {displayScreenName("Multi-year breakouts")}). Then use <b>Find ideas</b> for the full menu. For swing trading, check <b>Swing stages (weekly)</b> for Stage 2 / near-pivot names, <b>Breakout bases (daily)</b> for base/breakout setups, and <b>Custom screener</b> for your own filters.</>,
+    watch: <>A scanner or setup match is only a candidate. It is never a recommendation on its own.</>,
   },
   {
     title: "Review saved-scan matches",
@@ -91,13 +97,14 @@ const QUESTIONS: [string, string, string][] = [
   ["Is it a good day to buy?", "Today (banner and breadth card)", "/"],
   ["Which sectors are strengthening?", "Sector Stage 2", "/#sector-stage-2"],
   ["What changed since yesterday?", "Daily Changes", "/#daily-changes"],
-  ["Which stocks just broke out, or are close?", "Stage 2 Bases", "/#stage-2-bases"],
-  ["Find stocks on my own conditions", "Stock Screener (save filters and review current matches)", "/#stock-screener"],
-  ["Has a setup like this worked before?", "Setup Lab", "/#setup-lab"],
+  ["Which stocks are in weekly Stage 2 / near pivot?", "Swing stages (weekly)", "/#swing-stages"],
+  ["Which stocks just broke out, or are close on daily bases?", "Breakout bases (daily)", "/#stage-2-bases"],
+  ["Find stocks on my own conditions", "Custom screener (save filters and review current matches)", "/#stock-screener"],
+  ["Has a setup like this worked before?", "Pattern lab", "/#setup-lab"],
   ["How did a supported strategy behave historically?", "Historical backtest (fixed presets)", "/backtest"],
   ["How did past emailed picks do?", "Email track record", "/radar"],
   ["What do I hold, and what needs action?", "Positions & strategy", "/positions"],
-  ["How is the paper strategy doing?", "Positions & strategy → Live strategy check", "/positions#strategy-check"],
+  ["How is the paper strategy doing?", "Positions & strategy - Live strategy check", "/positions#strategy-check"],
   ["Is the data and automation healthy?", "Results", "/performance"],
   ["Explain a stock or the app in plain words", "Assistant", "/assistant"],
 ];
@@ -106,10 +113,11 @@ const EVIDENCE: [string, string, "tested" | "thin" | "none"][] = [
   ["The tested strategy (Blue sky + Multi-year breakouts, 12% stop, exit under the 50-day average)", "Backtested over ten years and followed live on paper. The history only holds stocks listed today, so the backtest is optimistic.", "tested"],
   ["The market check (at least 35% of stocks above their 50-day average)", "The gate the ten-year backtest used. A Nifty 200-day filter was dropped after it proved fragile.", "tested"],
   ["Supported historical backtests", "Members can compare fixed strategy presets. They do not backtest personal saved-scan thresholds, predict future results, or include delisted stocks.", "none"],
-  ["Stage 2 Bases", "Backtested in this project: breakouts on thin volume lost money in both halves of the period; volume-confirmed breakouts were close to breakeven. No proven edge. A watch list.", "thin"],
+  ["Breakout bases (Stage 2 bases)", "Backtested in this project: breakouts on thin volume lost money in both halves of the period; volume-confirmed breakouts were close to breakeven. No proven edge. A watch list.", "thin"],
+  ["Swing stages (weekly 30W MA)", "Rule-based Weinstein-style stage/pivot/RS model (approximation). Useful as a research view, not backtested in this app and not a recommendation.", "none"],
   ["Bottomed Out", "Only the deep tier (50%+ below the high) held up, with a thin edge. Experimental.", "thin"],
   ["Sector Stage 2, Daily Changes, Stock Screener and saved-scan matches", "Descriptive: they report what is true in the current scan. Not historically backtested, and not signals.", "none"],
-  ["Setup Lab", "Shows how a combination behaved in past data, with survivorship bias and mostly one regime. Trying many combinations will find some that look good by chance.", "none"],
+  ["Setup Lab / Pattern lab", "Shows how a combination behaved in past data, with survivorship bias and mostly one regime. Trying many combinations will find some that look good by chance.", "none"],
   ["Older scanner sections and horizon reference levels", "Their own backtests show no proven edge. Reference levels, not recommendations.", "none"],
 ];
 
@@ -227,9 +235,9 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
                   <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
                   <article className="rounded-xl border border-border bg-surface p-4">
                     <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">02 · Explore</span>
-                    <h4 className="mt-1 font-bold text-foreground">Research</h4>
-                    <p className="mt-1 text-sm leading-5 text-muted">Browse research tools, compare candidates and open a stock for more detail.</p>
-                    <Link href="/#scanner-directory" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Research</Link>
+                    <h4 className="mt-1 font-bold text-foreground">Find ideas</h4>
+                    <p className="mt-1 text-sm leading-5 text-muted">Browse setup finders and scanners in one place, compare candidates, then open a stock for more detail.</p>
+                    <Link href="/#scanner-directory" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Find ideas</Link>
                   </article>
                   <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
                   <article className="rounded-xl border border-border bg-surface p-4">

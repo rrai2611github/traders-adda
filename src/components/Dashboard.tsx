@@ -109,7 +109,7 @@ const QUICK_ACTIONS: QuickAction[] = [
   { kind: "nav", label: "Today", description: "Market snapshot and today's shortlist", icon: "today", nav: "today" },
   { kind: "nav", label: "Watchlist", description: "Review stocks you are tracking", icon: "watchlist", nav: "watchlist" },
   { kind: "route", label: "Portfolio", description: "Positions, paper trades and journal", icon: "journal", href: "/positions" },
-  { kind: "nav", label: "Research", description: "Explore scanners and market research", icon: "search", nav: "directory" },
+  { kind: "nav", label: "Find ideas", description: "Browse scanners, setups, and research workspaces", icon: "search", nav: "directory" },
   { kind: "route", label: "How to use Traders Adda", description: "Workflow, glossary and risk information in one guide", icon: "about", href: "/playbook" },
 ];
 
@@ -532,7 +532,7 @@ export function Dashboard() {
             <SideItem icon="today" label="Today" current={activeNav === "today" || activeNav === "metrics"} collapsed={sidebarCollapsed} onClick={() => selectNav("today")} />
             <SideItem icon="watchlist" label="Watchlist" current={activeNav === "watchlist"} collapsed={sidebarCollapsed} onClick={() => selectNav("watchlist")} />
             <SideItem icon="journal" label="Portfolio" current={journalView} collapsed={sidebarCollapsed} onClick={() => router.push("/positions")} />
-            <SideItem icon="search" label="Research" current={researchView} collapsed={sidebarCollapsed} onClick={() => selectNav("directory")} />
+            <SideItem icon="search" label="Find ideas" current={researchView} collapsed={sidebarCollapsed} onClick={() => selectNav("directory")} />
           </SideGroup>
 
           <details className="sidenav-tools">
@@ -542,29 +542,33 @@ export function Dashboard() {
               <NavIcon name="chevron-down" size={14} className="sidenav-text sidenav-disclosure" />
             </summary>
             <div className="mt-2 space-y-3">
-              <ToolSection label="Market & timing" collapsed={sidebarCollapsed}>
+              <ToolSection label="Market context" collapsed={sidebarCollapsed}>
                 <SideItem icon="breadth" label="Market pulse" current={activeNav === "market"} collapsed={sidebarCollapsed} onClick={() => selectMarketMenu(activeMarketMenu)} />
-                <SideItem icon="triggers" label="Trigger scans" current={scannersView} collapsed={sidebarCollapsed} onClick={() => selectScanner(activeScanner)} />
-                <SideItem icon="signals" label="Momentum checks" current={signalsView} collapsed={sidebarCollapsed} onClick={() => selectNav("signals")} />
-              </ToolSection>
-              <ToolSection label="Idea finders" collapsed={sidebarCollapsed}>
-                <SideItem icon="signals" label="Idea board" current={activeNav === "research"} collapsed={sidebarCollapsed} onClick={() => selectNav("research")} />
-                <SideItem icon="search" label="All scanners" current={activeNav === "directory"} collapsed={sidebarCollapsed} onClick={() => selectNav("directory")} />
-                <SideItem icon="search" label="Custom screener" current={activeNav === "screener"} collapsed={sidebarCollapsed} onClick={() => selectNav("screener")} />
-                <SideItem icon="setups" label="Setup library" current={activeNav === "screens"} collapsed={sidebarCollapsed} onClick={() => selectNav("screens")} />
-                <SideItem icon="setups" label="Monthly bases" current={activeNav === "monthly"} collapsed={sidebarCollapsed} onClick={() => selectNav("monthly")} />
-                <SideItem icon="setups" label="Breakout bases" current={activeNav === "bases"} collapsed={sidebarCollapsed} onClick={() => selectNav("bases")} />
-                <SideItem icon="signals" label="Swing stages" current={activeNav === "swingStages"} collapsed={sidebarCollapsed} onClick={() => selectNav("swingStages")} />
-                <SideItem icon="picks" label="Archived picks" current={activeNav === "picks"} collapsed={sidebarCollapsed} onClick={() => selectNav("picks")} />
-                <SideItem icon="setups" label="Reversal watch" current={activeNav === "bottomed"} collapsed={sidebarCollapsed} onClick={() => selectNav("bottomed")} />
-                <SideItem icon="setups" label="Sector trend scan" current={activeNav === "sectorStage2"} collapsed={sidebarCollapsed} onClick={() => selectNav("sectorStage2")} />
                 <SideItem icon="setups" label="What changed" current={activeNav === "dailyChanges"} collapsed={sidebarCollapsed} onClick={() => selectNav("dailyChanges")} />
-                <SideItem icon="setups" label="Pattern lab" current={activeNav === "setupLab"} collapsed={sidebarCollapsed} onClick={() => selectNav("setupLab")} />
-                <SideItem icon="rsi" label="RSI scans" current={activeNav === "rsi-edge"} collapsed={sidebarCollapsed} onClick={() => selectNav("rsi-edge")} />
+                <SideItem icon="setups" label="Sector trend scan" current={activeNav === "sectorStage2"} collapsed={sidebarCollapsed} onClick={() => selectNav("sectorStage2")} />
               </ToolSection>
-              <ToolSection label="Practice journal" collapsed={sidebarCollapsed}>
-                <SideItem icon="signals" label="Strategy tracker" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/positions#strategy-check")} />
+              <ToolSection label="Setup finders" collapsed={sidebarCollapsed}>
+                <SideItem icon="signals" label="Swing stages (weekly)" current={activeNav === "swingStages"} collapsed={sidebarCollapsed} onClick={() => selectNav("swingStages")} />
+                <SideItem icon="setups" label="Breakout bases (daily)" current={activeNav === "bases"} collapsed={sidebarCollapsed} onClick={() => selectNav("bases")} />
+                <SideItem icon="setups" label="Monthly bases" current={activeNav === "monthly"} collapsed={sidebarCollapsed} onClick={() => selectNav("monthly")} />
+                <SideItem icon="setups" label="Reversal watch" current={activeNav === "bottomed"} collapsed={sidebarCollapsed} onClick={() => selectNav("bottomed")} />
+                <SideItem icon="picks" label="Archived picks" current={activeNav === "picks"} collapsed={sidebarCollapsed} onClick={() => selectNav("picks")} />
+              </ToolSection>
+              <ToolSection label="Scanners" collapsed={sidebarCollapsed}>
+                <SideItem icon="search" label="Custom screener" current={activeNav === "screener"} collapsed={sidebarCollapsed} onClick={() => selectNav("screener")} />
+                <SideItem icon="triggers" label="Trigger scans" current={scannersView} collapsed={sidebarCollapsed} onClick={() => selectScanner(activeScanner)} />
+                <SideItem icon="rsi" label="RSI scans" current={activeNav === "rsi-edge"} collapsed={sidebarCollapsed} onClick={() => selectNav("rsi-edge")} />
+                <SideItem icon="search" label="All scanners" current={activeNav === "directory"} collapsed={sidebarCollapsed} onClick={() => selectNav("directory")} />
+                <SideItem icon="signals" label="Idea board" current={activeNav === "research"} collapsed={sidebarCollapsed} onClick={() => selectNav("research")} />
+              </ToolSection>
+              <ToolSection label="Advanced" collapsed={sidebarCollapsed}>
+                <SideItem icon="setups" label="Setup library" current={activeNav === "screens"} collapsed={sidebarCollapsed} onClick={() => selectNav("screens")} />
+                <SideItem icon="signals" label="Momentum checks" current={signalsView} collapsed={sidebarCollapsed} onClick={() => selectNav("signals")} />
+                <SideItem icon="setups" label="Pattern lab" current={activeNav === "setupLab"} collapsed={sidebarCollapsed} onClick={() => selectNav("setupLab")} />
+              </ToolSection>
+              <ToolSection label="Practice & help" collapsed={sidebarCollapsed}>
                 <SideItem icon="journal" label="Paper journal" current={journalView} collapsed={sidebarCollapsed} onClick={() => selectNav("journal")} />
+                <SideItem icon="signals" label="Strategy tracker" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/positions#strategy-check")} />
                 <SideItem icon="signals" label="Rule tester" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/backtest")} />
                 <SideItem icon="about" label="User guide" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/playbook")} />
                 <SideItem icon="search" label="Ask Adda" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/assistant")} />
@@ -678,7 +682,7 @@ export function Dashboard() {
       <div key={activeNav} className="page-enter">
       {activeNav !== "today" && activeNav !== "metrics" && activeNav !== "directory" && (
         <button type="button" onClick={() => selectNav("directory")} className="mb-3 rounded-lg border border-border bg-surface px-3 py-2 text-sm font-bold text-foreground">
-          Back to Research
+          Back to Find ideas
         </button>
       )}
       {activeNav === "today" || activeNav === "metrics" || activeNav === "research" || activeNav === "directory" ? (

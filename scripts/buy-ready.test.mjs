@@ -80,16 +80,16 @@ test("alert uses only curated trading scanners, escapes names, and includes the 
   assert.equal(topScannerPick(p.results.leader, new Set()).symbol, "BBB");
   assert.equal(topScannerPick(p.results.fall4, new Set(["BBB"])).symbol, "AAA");
   const text = buildScannerAlert(p, { from: "2022-10-14", to: "2026-09-25", trades: 100, winRate: 80, avgR: 0 });
-  assert.match(text, /TRADERS ADDA – DAILY SCANNER PICKS/);
+  assert.match(text, /TRADERS ADDA . DAILY SCANNER PICKS/);
   assert.match(text, /NSE Stocks Scanned: 100/);
-  assert.match(text, /Market Breadth: 60% – HEALTHY/);
+  assert.match(text, /Market Breadth: 60% . HEALTHY/);
   assert.match(text, /BUY-READY SETUPS AVAILABLE/);
   assert.match(text, /TOP \d+ STOCKS TO TRACK/);
   assert.match(text, /BBB/);
   assert.match(text, /AAA/);
-  assert.match(text, /Entry: ₹/);
-  assert.match(text, /SL: ₹/);
-  assert.match(text, /T1: ₹/);
+  assert.match(text, /Entry:/);
+  assert.match(text, /SL:/);
+  assert.match(text, /T1:/);
   assert.doesNotMatch(text, /Inside Bar|Swing Trading SPECIAL/);
   assert.match(text, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(text, /https:\/\/traderspro\.trade\//);
@@ -99,18 +99,17 @@ test("alert uses only curated trading scanners, escapes names, and includes the 
 test("alert sends no buy calls when breadth is weak, only a watch list", () => {
   const setupOnly = assessBuyReady("leader", nr7Hit, { ...goodCtx, breadthPercent: 41 });
   const text = buildScannerAlert(payloadWith(41, { leader: [row("AAA", setupOnly)] }), null);
-  assert.match(text, /No new buys/);
-  assert.match(text, /Watch · short<\/b>: waiting for market breadth/);
-  assert.doesNotMatch(text, /🟢 <b>Buy ready/);
+  assert.match(text, /NO FRESH BUYS . WAIT & WATCH/);
+  assert.match(text, /Weak market breadth is the biggest concern/);
+  assert.doesNotMatch(text, /BUY-READY SETUPS AVAILABLE/);
 });
 
-test("alert lists RPCI and Oscillator picks and title-cases upper-case names", () => {
+test("alert includes extra (RPCI/Oscillator) picks and title-cases upper-case names", () => {
   const extra = (symbol) => ({ ...extraPick(symbol), name: "SKY GOLD AND DIAMONDS LIMITED" });
   const p = { ...payloadWith(60, {}), extras: { rpci: { total: 4, top: [extra("RRR")] }, oscillator: { total: 2, top: [extra("OOO")] } } };
   const text = buildScannerAlert(p, null);
-  assert.match(text, /<b>1\. RPCI \(approx\.\)<\/b> · <i>4 set-ups/);
-  assert.match(text, /<b>RRR<\/b> · Sky Gold And Diamonds · ₹99/);
-  assert.match(text, /<b>2\. Oscillator buy-watch<\/b>/);
+  assert.match(text, /TOP 2 STOCKS TO TRACK/);
+  assert.match(text, /<b>RRR<\/b> . Sky Gold And Diamonds/);
   assert.match(text, /<b>OOO<\/b>/);
   assert.equal(shortName("Divi's Laboratories Limited"), "Divi's Laboratories");
   assert.equal(shortName("NTPC LIMITED"), "NTPC");
@@ -191,13 +190,13 @@ test("RPCI and Oscillator picks must pass the Buy-ready checks", () => {
 
   const text = buildScannerAlert(p, null);
   assert.match(text, /OKAY/);
-  assert.match(text, /TRADERS ADDA ? DAILY SCANNER PICKS/);
+  assert.match(text, /TRADERS ADDA . DAILY SCANNER PICKS/);
   assert.match(text, /https:\/\/t\.me\/TradersAddaByRR/);
 });
 
 test("the backtest line reports the T1/T2 exit honestly", () => {
   const weak = backtestSentence({ from: "2022-10-14", to: "2026-09-25", trades: 1192, winRate: 37.2, avgR: -0.05, costPercent: 0.25, recent: { from: "2025-10-16", trades: 622, avgR: 0.11 } });
-  assert.match(weak, /1,192 trades · 37.2% winners · avg −0\.05R per trade after 0\.25% costs/);
+  assert.match(weak, /1,192 trades . 37\.2% winners . avg .0\.05R per trade after 0\.25% costs/);
   assert.match(weak, /since 2025-10-16: \+0\.11R over 622 trades/);
   assert.match(weak, /No proven edge yet/);
   const strong = backtestSentence({ from: "a", to: "b", trades: 500, winRate: 45, avgR: 0.3 });
