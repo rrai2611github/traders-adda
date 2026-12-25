@@ -554,6 +554,7 @@ export function Dashboard() {
                 <SideItem icon="setups" label="Setup library" current={activeNav === "screens"} collapsed={sidebarCollapsed} onClick={() => selectNav("screens")} />
                 <SideItem icon="setups" label="Monthly bases" current={activeNav === "monthly"} collapsed={sidebarCollapsed} onClick={() => selectNav("monthly")} />
                 <SideItem icon="setups" label="Breakout bases" current={activeNav === "bases"} collapsed={sidebarCollapsed} onClick={() => selectNav("bases")} />
+                <SideItem icon="signals" label="Swing stages" current={activeNav === "swingStages"} collapsed={sidebarCollapsed} onClick={() => selectNav("swingStages")} />
                 <SideItem icon="picks" label="Archived picks" current={activeNav === "picks"} collapsed={sidebarCollapsed} onClick={() => selectNav("picks")} />
                 <SideItem icon="setups" label="Reversal watch" current={activeNav === "bottomed"} collapsed={sidebarCollapsed} onClick={() => selectNav("bottomed")} />
                 <SideItem icon="setups" label="Sector trend scan" current={activeNav === "sectorStage2"} collapsed={sidebarCollapsed} onClick={() => selectNav("sectorStage2")} />
@@ -704,6 +705,8 @@ export function Dashboard() {
         <BottomedOutScreener keep={universeKeep} />
       ) : activeNav === "bases" ? (
         <Stage2Bases keep={universeKeep} />
+      ) : activeNav === "swingStages" ? (
+        <SwingStages keep={universeKeep} />
       ) : activeNav === "setupLab" ? (
         <SetupLab />
       ) : activeNav === "dailyChanges" ? (
