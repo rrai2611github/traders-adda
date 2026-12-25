@@ -1,4 +1,4 @@
-import test from "node:test";
+﻿import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStockAnalysisTelegramMessage } from "../src/lib/alerts/stockTelegram.ts";
 import { buildAlertTable, buildScannerAlert } from "../src/lib/alerts/scannerAlert.ts";
@@ -93,7 +93,7 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   assert.ok(sameStockStatus(canonical, direct));
   assert.ok(sameStockStatus(canonical, viaStockStatus));
   assert.ok(sameStockPlan(canonical.plan, direct.plan));
-  assert.equal(canonical.displayLabel, "Buy ready · short");
+  assert.equal(canonical.displayLabel, `Buy ready · short`);
   assert.equal(canonical.breadthPercent, BREADTH);
   assert.equal(canonical.dataAsOf, direct.dataAsOf);
   assert.ok(canonical.plan);
@@ -115,11 +115,13 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   assert.equal(shortCall.target2, canonical.plan.target2);
 
   const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA");
-  assert.match(brief, /Buy ready · short/);
-  assert.match(brief, new RegExp(`₹${canonical.plan.entry.toFixed(2)}`));
-  assert.match(brief, new RegExp(`₹${canonical.plan.stop.toFixed(2)}`));
-  assert.match(brief, new RegExp(`₹${canonical.plan.target1.toFixed(2)}`));
-  assert.match(brief, new RegExp(`₹${canonical.plan.target2.toFixed(2)}`));
+  assert.match(brief, /MARKET STATUS: 🟢 BUY READY/);
+  assert.match(brief, new RegExp(`Entry Trigger: ₹${canonical.plan.entry.toFixed(2)}`));
+  assert.match(brief, new RegExp(`Stop Loss: ₹${canonical.plan.stop.toFixed(2)}`));
+  assert.match(brief, new RegExp(`Target 1: ₹${canonical.plan.target1.toFixed(2)}`));
+  assert.match(brief, new RegExp(`Target 2: ₹${canonical.plan.target2.toFixed(2)}`));
+  assert.match(brief, /https:\/\/t\.me\/TradersAddaByRR/);
+  assert.match(brief, /https:\/\/traderspro\.trade\//);
 });
 
 test("horizon and side differences are explicit, not silently conflated", () => {
@@ -146,8 +148,9 @@ test("stale rows suppress the plan everywhere and cannot be saved as frozen call
   assert.equal(sameStockStatus(status, resolveBuyStatus(row(), BREADTH, HEADLINE_HORIZON, AT)), false);
   assert.deepEqual(buildDashboardCalls({ rows: [serverRow], breadthPercent: BREADTH, sessionDateKey: DAY, calledAt: AT, isLive: false }), []);
   const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA");
-  assert.match(brief, /No short-term reference plan/);
-  assert.doesNotMatch(brief, /Trigger ₹/);
+  assert.match(brief, /No reference plan available/);
+  assert.match(brief, /Data not fresh/);
+  assert.doesNotMatch(brief, /Entry Trigger:/);
 });
 
 test("a stale server-resolved status is ignored in favour of a fresh local resolution", () => {
