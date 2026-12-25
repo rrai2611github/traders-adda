@@ -43,6 +43,7 @@ const SIMPLE_HASHES: Partial<Record<ActiveNavKey, string>> = {
   monthly: "monthly-setups",
   bottomed: "bottomed-out",
   bases: "stage-2-bases",
+  swingStages: "swing-stages",
   screener: "stock-screener",
   sectorStage2: "sector-stage-2",
   dailyChanges: "daily-changes",

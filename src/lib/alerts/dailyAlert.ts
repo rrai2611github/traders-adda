@@ -103,6 +103,7 @@ async function autoSendTick() {
     }
   }
   await checkStateChangeAlerts();
+  await checkSwingStageAlerts();
 }
 
 export function startAlertScheduler() {
