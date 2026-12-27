@@ -34,23 +34,23 @@ try {
     await goto("/");
     if (width === 1280) {
       const nav = page.getByRole("navigation", { name: "Primary navigation" });
-      for (const label of ["Today", "Watchlist", "Portfolio", "Research"]) {
+      for (const label of ["Today", "Watchlist", "Portfolio", "Find ideas"]) {
         assert.ok(await nav.locator(`button[aria-label="${label}"]`).count(), `${label} appears in the workspace menu`);
       }
       const tools = nav.locator("details.sidenav-tools");
       await closed(tools);
-      for (const label of ["Market pulse", "Idea board", "All scanners", "Setup library", "Monthly bases", "Trigger scans"]) {
-        assert.equal(await tools.locator(`button[aria-label="${label}"]`).count(), 0, `${label} is not hidden under More tools`);
+      for (const label of ["Swing stages (weekly)", "Breakout bases (daily)", "Custom screener", "All scanners", "Setup library", "Monthly bases", "Trigger scans"]) {
+        assert.equal(await tools.locator(`button[aria-label="${label}"]`).count(), 0, `${label} is hidden under More tools`);
       }
       await opened(tools);
-      for (const label of ["Archived picks", "Reversal watch", "RSI scans", "Momentum checks", "Paper journal", "Scalp desk"]) {
-        assert.ok(await tools.locator(`button[aria-label="${label}"]`).count(), `${label} appears in More tools`);
+      for (const label of ["Market context", "Setup finders", "Scanners", "Advanced", "Practice & help", "Swing stages (weekly)", "Breakout bases (daily)", "What changed", "Archived picks", "Reversal watch", "RSI scans", "Momentum checks", "Paper journal"]) {
+        assert.ok(await tools.locator(`[aria-label="${label}"]`).count(), `${label} appears in More tools`);
       }
       await nav.locator('button[aria-label="All scanners"]').click();
       await page.waitForURL(/#scanner-directory$/);
     } else {
       const tabs = page.getByRole("navigation", { name: "Main tabs" });
-      assert.deepEqual(await tabs.locator("a").allTextContents(), ["Today", "Watchlist", "Portfolio", "Research"]);
+      assert.deepEqual(await tabs.locator("a").allTextContents(), ["Today", "Watchlist", "Portfolio", "Find ideas"]);
       assert.equal(await tabs.locator('a[aria-current="page"]').getAttribute("href"), "/");
       await tabs.getByRole("link", { name: "Portfolio", exact: true }).click();
       await page.waitForURL(/\/positions$/);

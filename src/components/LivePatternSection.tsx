@@ -35,10 +35,10 @@ const compactInr = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
 type SetupFilter = ScreenName;
 type ViewMode = "cards" | "list";
 const SETUP_FILTERS: { label: SetupFilter; value: string; icon: string; description: string; category: string }[] = [
-  { label: "VCP", value: "vcp", icon: "〽", description: "Tightening price and volume", category: "Primary" },
-  { label: "Blue sky", value: "blue-sky", icon: "↗", description: "Near an all-time high", category: "Confirmation" },
-  { label: "Multi-year breakouts", value: "multi-year", icon: "↑", description: "Long-term base breakout", category: "Position" },
-  { label: "IPO base", value: "ipo", icon: "◈", description: "Recent listing consolidation", category: "Special" },
+  { label: "VCP", value: "vcp", icon: "?", description: "Tightening price and volume", category: "Primary" },
+  { label: "Blue sky", value: "blue-sky", icon: "?", description: "Near an all-time high", category: "Confirmation" },
+  { label: "Multi-year breakouts", value: "multi-year", icon: "?", description: "Long-term base breakout", category: "Position" },
+  { label: "IPO base", value: "ipo", icon: "?", description: "Recent listing consolidation", category: "Special" },
 ];
 /** From the 10-year backtest, each screen alone (Dec 2016 to Oct 2026, scripts/backtest-trail.mjs, after the sliver-trade fix); update when the history is refreshed. */
 const SETUP_EVIDENCE: Record<SetupFilter, string> = {
@@ -71,7 +71,7 @@ const PATTERN_ITEMS = [
     value: "25",
     label: "Forming",
     detail: "resting before a breakout",
-    title: "Forming — on watch",
+    title: "Forming Ã¢â‚¬â€ on watch",
     description:
       "Stocks that match the selected screen and have not yet closed above their base's pivot (the high that has capped them).",
     badge: "RS rating 82",
@@ -91,7 +91,7 @@ const PATTERN_ITEMS = [
     value: "40",
     label: "Climbing",
     detail: "broke out earlier, still rising",
-    title: "Climbing — the move underway",
+    title: "Climbing Ã¢â‚¬â€ the move underway",
     description:
       "Broke out 5 or more sessions ago and has not closed below its 50-day average or 8% under the breakout close. Screened on its breakout-day facts.",
     badge: "RS rating 90",
@@ -101,7 +101,7 @@ const PATTERN_ITEMS = [
     value: "95",
     label: "Played out",
     detail: "the last 12 months' breakouts, stopped or trailed out",
-    title: "Played out — the record",
+    title: "Played out Ã¢â‚¬â€ the record",
     description:
       "Every breakout this calendar year that has since ended: a close 8% under the breakout close (the stop) or a close below the 50-day average (the trail). Dated exits and results, screened on breakout-day facts. A stock can appear more than once.",
     badge: "RS rating 52",
@@ -121,7 +121,7 @@ type StockRow = {
   pivot: number;
   tightening: number;
   volumeDryUp: number;
-  /** Up/down volume, net, across the base (−1..1). */
+  /** Up/down volume, net, across the base (Ã¢Ë†â€™1..1). */
   obv?: number;
   /** Squats (pokes above the pivot that closed back under) in the base. */
   squats?: number;
@@ -201,7 +201,7 @@ const SORT_OPTIONS: Record<PatternKey, string[]> = {
     "Now vs pivot (%)",
     "Relative volume (RVOL)",
     "Breakout volume (vs normal day)",
-    "Breakout close-in-range (0–1)",
+    "Breakout close-in-range (0Ã¢â‚¬â€œ1)",
     "1-day gain (%)",
     "Median turnover",
   ],
@@ -250,7 +250,7 @@ const SORT_VALUE_BY_LABEL: Record<string, string> = {
   "Base age": "baseWk",
   "From 52-week high": "nearHigh",
   "Breakout volume (vs normal day)": "boVolX",
-  "Breakout close-in-range (0–1)": "boRange",
+  "Breakout close-in-range (0Ã¢â‚¬â€œ1)": "boRange",
   "Price vs 50-MA": "vs50",
   "Result of the breakout (%)": "bc.result",
   "Exit date": "bc.exitDate",
@@ -278,7 +278,7 @@ const DEFAULT_SELECTED_MEASURES: Record<PatternKey, string[]> = {
     "Now vs pivot (%)",
     "Relative volume (RVOL)",
     "Breakout volume (vs normal day)",
-    "Breakout close-in-range (0–1)",
+    "Breakout close-in-range (0Ã¢â‚¬â€œ1)",
     "RS rating",
   ],
   climbing: ["Breakout date", "Now vs pivot (%)", "Relative volume (RVOL)", "Price vs 50-MA", "RS rating"],
@@ -395,7 +395,7 @@ function getSortValue(stock: StockRow, sortBy: string): number | string | null {
       return stock.breakoutTimestamp ?? null;
     case "Breakout volume (vs normal day)":
       return stock.breakoutVolume ?? null;
-    case "Breakout close-in-range (0–1)":
+    case "Breakout close-in-range (0Ã¢â‚¬â€œ1)":
       return stock.closeInRange ?? null;
     case "Price vs 50-MA":
       return stock.priceVs50Ma ?? null;
@@ -468,7 +468,7 @@ function toCsv(rows: StockRow[]): string {
 }
 
 function getVolumeLabel(volume: number | undefined): string {
-  if (volume == null) return "Vol —";
+  if (volume == null) return "Vol Ã¢â‚¬â€";
   if (volume >= 1_000_000) return `Vol ${(volume / 1_000_000).toFixed(volume >= 10_000_000 ? 0 : 2)}M`;
   if (volume >= 1_000) return `Vol ${(volume / 1_000).toFixed(volume >= 100_000 ? 0 : 1)}K`;
   return `Vol ${volume}`;
@@ -477,28 +477,28 @@ function getVolumeLabel(volume: number | undefined): string {
 function getCardMeasures(stock: StockRow, key: PatternKey): { label: string; value: string }[] {
   if (key === "played-out") {
     return [
-      { label: "Breakout date", value: stock.breakoutDate ?? "—" },
-      { label: "Exit date", value: stock.exitDate ?? "—" },
-      { label: "Result of the breakout (%)", value: stock.resultPercent == null ? "—" : formatPatternPercent(stock.resultPercent) },
-      { label: "How it ended", value: stock.exitReason ?? "—" },
+      { label: "Breakout date", value: stock.breakoutDate ?? "Ã¢â‚¬â€" },
+      { label: "Exit date", value: stock.exitDate ?? "Ã¢â‚¬â€" },
+      { label: "Result of the breakout (%)", value: stock.resultPercent == null ? "Ã¢â‚¬â€" : formatPatternPercent(stock.resultPercent) },
+      { label: "How it ended", value: stock.exitReason ?? "Ã¢â‚¬â€" },
     ];
   }
 
   if (key === "climbing") {
     return [
-      { label: "Breakout date", value: stock.breakoutDate ?? "—" },
+      { label: "Breakout date", value: stock.breakoutDate ?? "Ã¢â‚¬â€" },
       { label: "Now vs pivot (%)", value: formatPatternPercent(stock.pivot) },
-      { label: "Price vs 50-MA", value: stock.priceVs50Ma == null ? "—" : formatPatternPercent(stock.priceVs50Ma) },
+      { label: "Price vs 50-MA", value: stock.priceVs50Ma == null ? "Ã¢â‚¬â€" : formatPatternPercent(stock.priceVs50Ma) },
       { label: "RS rating", value: String(stock.rs) },
     ];
   }
 
   if (key === "breakouts") {
     return [
-      { label: "Breakout date", value: stock.breakoutDate ?? "—" },
+      { label: "Breakout date", value: stock.breakoutDate ?? "Ã¢â‚¬â€" },
       { label: "Now vs pivot (%)", value: formatPatternPercent(stock.pivot) },
-      { label: "Breakout volume (vs normal day)", value: stock.breakoutVolume?.toFixed(2) ?? "—" },
-      { label: "Breakout close-in-range (0–1)", value: stock.closeInRange?.toFixed(stock.closeInRange === 0.9 ? 1 : 2) ?? "—" },
+      { label: "Breakout volume (vs normal day)", value: stock.breakoutVolume?.toFixed(2) ?? "Ã¢â‚¬â€" },
+      { label: "Breakout close-in-range (0Ã¢â‚¬â€œ1)", value: stock.closeInRange?.toFixed(stock.closeInRange === 0.9 ? 1 : 2) ?? "Ã¢â‚¬â€" },
       { label: "RS rating", value: String(stock.rs) },
     ];
   }
@@ -516,7 +516,7 @@ function getCardMeasures(stock: StockRow, key: PatternKey): { label: string; val
 function getMeasureValue(stock: StockRow, measure: string): string {
   switch (measure) {
     case "RS rating":
-      return stock.rs ? String(stock.rs) : "—";
+      return stock.rs ? String(stock.rs) : "Ã¢â‚¬â€";
     case "Now vs pivot (%)":
       return formatPatternPercent(stock.pivot);
     case "Tightening (ATR ratio)":
@@ -528,31 +528,31 @@ function getMeasureValue(stock: StockRow, measure: string): string {
     case "From 52-week high":
       return `${Math.round(stock.from52wHigh)}%`;
     case "Base age":
-      return stock.baseAgeWeeks == null ? "—" : `${Math.max(1, Math.round(stock.baseAgeWeeks))} wk`;
+      return stock.baseAgeWeeks == null ? "Ã¢â‚¬â€" : `${Math.max(1, Math.round(stock.baseAgeWeeks))} wk`;
     case "Breakout date":
-      return stock.breakoutDate ?? "—";
+      return stock.breakoutDate ?? "Ã¢â‚¬â€";
     case "Breakout volume (vs normal day)":
-      return stock.breakoutVolume?.toFixed(2) ?? "—";
-    case "Breakout close-in-range (0–1)":
-      return stock.closeInRange?.toFixed(stock.closeInRange === 0.9 ? 1 : 2) ?? "—";
+      return stock.breakoutVolume?.toFixed(2) ?? "Ã¢â‚¬â€";
+    case "Breakout close-in-range (0Ã¢â‚¬â€œ1)":
+      return stock.closeInRange?.toFixed(stock.closeInRange === 0.9 ? 1 : 2) ?? "Ã¢â‚¬â€";
     case "Price vs 50-MA":
-      return stock.priceVs50Ma == null ? "—" : formatPatternPercent(stock.priceVs50Ma);
+      return stock.priceVs50Ma == null ? "Ã¢â‚¬â€" : formatPatternPercent(stock.priceVs50Ma);
     case "Result of the breakout (%)":
-      return stock.resultPercent == null ? "—" : formatPatternPercent(stock.resultPercent);
+      return stock.resultPercent == null ? "Ã¢â‚¬â€" : formatPatternPercent(stock.resultPercent);
     case "How it ended":
-      return stock.exitReason ?? "—";
+      return stock.exitReason ?? "Ã¢â‚¬â€";
     case "Exit date":
-      return stock.exitDate ?? "—";
+      return stock.exitDate ?? "Ã¢â‚¬â€";
     case "1-day gain (%)":
-      return stock.changePercent == null ? "—" : formatPatternPercent(stock.changePercent);
+      return stock.changePercent == null ? "Ã¢â‚¬â€" : formatPatternPercent(stock.changePercent);
     case "Median turnover":
-      return stock.turnoverCr == null ? "—" : `₹${compactInr.format(stock.turnoverCr)} cr`;
+      return stock.turnoverCr == null ? "Ã¢â‚¬â€" : `Ã¢â€šÂ¹${compactInr.format(stock.turnoverCr)} cr`;
     case "Market cap":
-      return stock.marketCapCr == null ? "—" : `₹${compactInr.format(stock.marketCapCr)} cr`;
+      return stock.marketCapCr == null ? "Ã¢â‚¬â€" : `Ã¢â€šÂ¹${compactInr.format(stock.marketCapCr)} cr`;
     case "Relative volume (RVOL)":
-      return stock.rvol ? `${stock.rvol.projected ? "~" : ""}${stock.rvol.ratio.toFixed(1)}×` : "—";
+      return stock.rvol ? `${stock.rvol.projected ? "~" : ""}${stock.rvol.ratio.toFixed(1)}Ãƒâ€”` : "Ã¢â‚¬â€";
     default:
-      return "—";
+      return "Ã¢â‚¬â€";
   }
 }
 
@@ -591,7 +591,7 @@ function BreakoutStateBadge({ state }: { state: BreakoutState }) {
   );
 }
 
-const SQUAT_TIP = "A day whose high poked above the pivot but closed back under it — an intraday test that couldn't hold. Usually harmless.";
+const SQUAT_TIP = "A day whose high poked above the pivot but closed back under it Ã¢â‚¬â€ an intraday test that couldn't hold. Usually harmless.";
 const FAILED_POKE_TIP = "Closed above the base's highest close but never above its highest high, then closed back inside within 10 sessions.";
 
 function getCardFlags(stock: StockRow, key: PatternKey): { icon: string; label: string; tip: string }[] {
@@ -599,14 +599,14 @@ function getCardFlags(stock: StockRow, key: PatternKey): { icon: string; label: 
   const flags: { icon: string; label: string; tip: string }[] = [];
   const squats = stock.squats ?? 0;
   const pokes = stock.failedPokes ?? 0;
-  if (squats) flags.push({ icon: "⚑", label: squats === 1 ? "squat" : `${squats} squats`, tip: SQUAT_TIP });
-  if (pokes) flags.push({ icon: "✕", label: pokes === 1 ? "failed poke" : `${pokes} failed pokes`, tip: FAILED_POKE_TIP });
+  if (squats) flags.push({ icon: "Ã¢Å¡â€˜", label: squats === 1 ? "squat" : `${squats} squats`, tip: SQUAT_TIP });
+  if (pokes) flags.push({ icon: "Ã¢Å“â€¢", label: pokes === 1 ? "failed poke" : `${pokes} failed pokes`, tip: FAILED_POKE_TIP });
   return flags;
 }
 
 function formatNet(value: number | undefined): string {
-  if (value == null) return "—";
-  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(2)}`;
+  if (value == null) return "Ã¢â‚¬â€";
+  return `${value > 0 ? "+" : value < 0 ? "Ã¢Ë†â€™" : ""}${Math.abs(value).toFixed(2)}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -628,7 +628,7 @@ function getHistoryLine(stock: StockRow, key: PatternKey, screen: SetupFilter): 
     const verb = key === "forming" ? "Building" : key === "breakouts" ? "Broke out of" : "Climbing from";
     const gain = Math.round(gainPct * 10) / 10;
     const move = `${gain >= 0 ? "up" : "down"} ${Math.abs(gain).toFixed(1)}%`;
-    return `${verb} ${nth} — ${move} since the 1st breakout (${formatScanDate(firstTimestamp)})`;
+    return `${verb} ${nth} Ã¢â‚¬â€ ${move} since the 1st breakout (${formatScanDate(firstTimestamp)})`;
   }
   if (history.previous) {
     const ret = formatPatternPercent(Math.round(history.previous.retPct * 10) / 10);
@@ -645,25 +645,25 @@ function ordinal(value: number): string {
 
 /** One plain sentence per feed event, in the reference's voice. */
 function describeFeedEvent(event: FeedEvent): string {
-  const pivot = `₹${formatPatternPrice(event.pivot)}`;
+  const pivot = `Ã¢â€šÂ¹${formatPatternPrice(event.pivot)}`;
   switch (event.type) {
     case "breakout":
     case "inner_breakout": {
-      const volume = event.volumeRatio == null ? "" : `, on ${event.volumeRatio.toFixed(1)}× its usual trading`;
+      const volume = event.volumeRatio == null ? "" : `, on ${event.volumeRatio.toFixed(1)}Ãƒâ€” its usual trading`;
       const what = event.type === "inner_breakout" ? `broke out of an inner (L${event.level ?? 2}) base` : "broke out";
-      return `${what}. Closed ₹${formatPatternPrice(event.price)} — ${(event.ext ?? 0).toFixed(1)}% above the ${pivot} pivot${volume}.`;
+      return `${what}. Closed Ã¢â€šÂ¹${formatPatternPrice(event.price)} Ã¢â‚¬â€ ${(event.ext ?? 0).toFixed(1)}% above the ${pivot} pivot${volume}.`;
     }
     case "milestone_10":
     case "milestone_20":
-      return `closed ${event.type === "milestone_20" ? 20 : 10}% above its pivot — first time since its ${formatScanDate(event.breakoutTimestamp ?? null)} breakout.`;
+      return `closed ${event.type === "milestone_20" ? 20 : 10}% above its pivot Ã¢â‚¬â€ first time since its ${formatScanDate(event.breakoutTimestamp ?? null)} breakout.`;
     case "now_climbing":
-      return `held its breakout for 5 sessions — now climbing.`;
+      return `held its breakout for 5 sessions Ã¢â‚¬â€ now climbing.`;
     case "played_out":
-      return `played out: ${event.why ?? "exited"} — ${formatPatternPercent(Math.round((event.retPct ?? 0) * 10) / 10)} from its ${formatScanDate(event.breakoutTimestamp ?? null)} breakout.`;
+      return `played out: ${event.why ?? "exited"} Ã¢â‚¬â€ ${formatPatternPercent(Math.round((event.retPct ?? 0) * 10) / 10)} from its ${formatScanDate(event.breakoutTimestamp ?? null)} breakout.`;
     case "failed_poke":
-      return `closed back inside its base — the ${formatScanDate(event.breakoutTimestamp ?? null)} poke above ${pivot} failed.`;
+      return `closed back inside its base Ã¢â‚¬â€ the ${formatScanDate(event.breakoutTimestamp ?? null)} poke above ${pivot} failed.`;
     case "squat":
-      return `poked above ${pivot} and closed back under — its ${ordinal(event.nth ?? 1)} test of the lid since ${formatScanDate(event.sinceTimestamp ?? null)}.`;
+      return `poked above ${pivot} and closed back under Ã¢â‚¬â€ its ${ordinal(event.nth ?? 1)} test of the lid since ${formatScanDate(event.sinceTimestamp ?? null)}.`;
     case "base_born":
       return `started a new base: ${(event.baseWk ?? 0).toFixed(0)} weeks old, ${(event.baseDepth ?? 0).toFixed(1)}% deep, lid at ${pivot}.`;
   }
@@ -836,7 +836,7 @@ function dashboardBuyingStatus(stock: StockRow, breadthPercent: number | null): 
   const stageValid = stock.exitReason == null;
   const status = withRiskFlags(classifyBuyingStatus([
     { key: "breadth", label: `Breadth at least ${HEALTHY_BREADTH_PERCENT}%`, pass: breadthPercent != null && breadthPercent >= HEALTHY_BREADTH_PERCENT },
-    { key: "liquid", label: "Liquidity at least ₹5 cr/day", pass: stock.turnoverCr != null && stock.turnoverCr >= 5 },
+    { key: "liquid", label: "Liquidity at least Ã¢â€šÂ¹5 cr/day", pass: stock.turnoverCr != null && stock.turnoverCr >= 5 },
     { key: "rs", label: `RS at least ${BUY_READY_RULES.minRs}`, pass: stock.rs >= BUY_READY_RULES.minRs },
     { key: "trend", label: "Above 50-day and 200-day averages", pass: (stock.priceVs50Ma ?? -Infinity) > 0 && (stock.priceVs200Ma ?? -Infinity) > 0 },
     { key: "score", label: `Oscillator score at least ${BUY_READY_RULES.minScore}/15`, pass: (stock.oscillatorScore ?? -Infinity) >= BUY_READY_RULES.minScore },
@@ -1019,7 +1019,7 @@ export function LivePatternSection({
     [dashboardBreadth, rows],
   );
   /**
-   * Most rows in "Forming" are Avoid (a stock check fails) — on a 36-row stage
+   * Most rows in "Forming" are Avoid (a stock check fails) Ã¢â‚¬â€ on a 36-row stage
    * that buries the 0-5 that are actually actionable today. Default to hiding
    * them; a toggle reveals the full list.
    */
@@ -1053,7 +1053,7 @@ export function LivePatternSection({
   const watchlistSet = useMemo(() => new Set(watchlistSymbols.map((symbol) => symbol.toUpperCase())), [watchlistSymbols]);
 
   // Market-wide, so it deliberately ignores the selected screen and every
-  // other filter on this page — it counts what broke out across the market.
+  // other filter on this page Ã¢â‚¬â€ it counts what broke out across the market.
   const breakoutFeed = useBreakoutFeed();
   const marketWide = latestSession(breakoutFeed);
   // The feed follows the selected screen, like the stage counts beside it.
@@ -1133,7 +1133,7 @@ export function LivePatternSection({
                 <span className="text-[#178d52]" aria-hidden>{selectedSetup.icon}</span>
                 <span>{displayScreenName(selectedSetup.label)}</span>
               </span>
-              <span className="text-xs text-slate-400" aria-hidden>▾</span>
+              <span className="text-xs text-slate-400" aria-hidden>Ã¢â€“Â¾</span>
             </button>
             {showSetupMenu && (
               <div
@@ -1170,7 +1170,7 @@ export function LivePatternSection({
                           <span className="mt-0.5 block text-[10.5px] font-bold uppercase tracking-wide text-slate-400">{setup.category}</span>
                         </span>
                       </span>
-                      <span className="text-slate-400" aria-hidden>›</span>
+                      <span className="text-slate-400" aria-hidden>Ã¢â‚¬Âº</span>
                     </button>
                   );
                 })}
@@ -1187,10 +1187,10 @@ export function LivePatternSection({
                   className="flex w-full items-center justify-between rounded-lg px-4 py-3 text-left font-black text-foreground hover:bg-slate-50"
                 >
                   <span className="inline-flex items-center gap-3">
-                    <span className="text-slate-500" aria-hidden>▧</span>
+                    <span className="text-slate-500" aria-hidden>Ã¢â€“Â§</span>
                     <span>Multiple screens</span>
                   </span>
-                  <span className="text-slate-400" aria-hidden>›</span>
+                  <span className="text-slate-400" aria-hidden>Ã¢â‚¬Âº</span>
                 </button>
                 <div className="px-4 pb-2 pt-3 text-[11px] font-black uppercase tracking-wide text-slate-400">
                   Create
@@ -1205,10 +1205,10 @@ export function LivePatternSection({
                   className="flex w-full items-center justify-between rounded-lg px-4 py-3 text-left font-black text-foreground hover:bg-slate-50"
                 >
                   <span className="inline-flex items-center gap-3">
-                    <span className="text-slate-500" aria-hidden>⊕</span>
+                    <span className="text-slate-500" aria-hidden>Ã¢Å â€¢</span>
                     <span>Create your own screen</span>
                   </span>
-                  <span className="text-slate-400" aria-hidden>›</span>
+                  <span className="text-slate-400" aria-hidden>Ã¢â‚¬Âº</span>
                 </button>
               </div>
             )}
@@ -1221,7 +1221,7 @@ export function LivePatternSection({
             onClick={() => setShowFiltersPanel((show) => !show)}
             className="rounded-xl bg-[#178d52] px-4 py-2.5 text-sm font-black text-white shadow-sm"
           >
-            Filters ⚙
+            Filters Ã¢Å¡â„¢
           </button>
           <IndustryFilterPopovers
             idPrefix="lv"
@@ -1249,12 +1249,12 @@ export function LivePatternSection({
                 </svg>
               </span>
               <span>{marketWide.count} broke out market-wide</span>
-              <span className="ml-px font-bold opacity-75" aria-hidden>›</span>
+              <span className="ml-px font-bold opacity-75" aria-hidden>Ã¢â‚¬Âº</span>
             </button>
           )}
           <div className="inline-flex items-center gap-2 text-sm font-semibold text-muted">
             <span className="h-2.5 w-2.5 rounded-full bg-up" />
-            <span>Updated • {lastUpdate ? formatUpdateDate(lastUpdate) : formatUpdateDate(null)}</span>
+            <span>Updated Ã¢â‚¬Â¢ {lastUpdate ? formatUpdateDate(lastUpdate) : formatUpdateDate(null)}</span>
           </div>
         </div>
       </div>
@@ -1335,7 +1335,7 @@ export function LivePatternSection({
           {getStageHeadline(active, activeCount)}
         </h2>
         <p className="mt-2 text-sm leading-6 text-muted">
-          Every setup this screen finds, at the stage it has reached — tap a stage to see the names.
+          Every setup this screen finds, at the stage it has reached Ã¢â‚¬â€ tap a stage to see the names.
         </p>
 
         <div className="mt-4 grid items-stretch gap-4 md:grid-cols-[0.9fr_1.1fr]">
@@ -1355,7 +1355,7 @@ export function LivePatternSection({
                     }`}
                   >
                     <div className="text-right text-xs font-bold text-[#16894f]">
-                      tap to view ›
+                      tap to view Ã¢â‚¬Âº
                     </div>
                     <div className="mt-5 text-3xl font-black tracking-[-0.06em]">
                       {filteredStocks[item.key].length}
@@ -1371,7 +1371,7 @@ export function LivePatternSection({
           <div className="rounded-2xl border border-border bg-[#f7f9fa] p-4">
             <div className="flex items-center justify-between gap-2 border-b border-border pb-3 text-sm font-black text-foreground">
               <span className="inline-flex items-center gap-2">
-                <span aria-hidden>↺</span>
+                <span aria-hidden>Ã¢â€ Âº</span>
                 <span>What changed since last close?</span>
               </span>
               {scan?.feedDay && <span className="text-xs font-bold text-muted">{formatSessionLabel(scan.feedDay)}</span>}
@@ -1395,20 +1395,20 @@ export function LivePatternSection({
                 onClick={() => setShowFullFeed((show) => !show)}
                 className="mt-4 text-sm font-black text-[#16894f]"
               >
-                {showFullFeed ? "Show less ↑" : `Show the full feed (${screenFeed.length}) ›`}
+                {showFullFeed ? "Show less Ã¢â€ â€˜" : `Show the full feed (${screenFeed.length}) Ã¢â‚¬Âº`}
               </button>
             )}
           </div>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-5">
           <p className="text-sm text-muted">
-            Eligible equities in the configured universe, based on the latest available scan ·{" "}
+            Eligible equities in the configured universe, based on the latest available scan Ã‚Â·{" "}
             <button
               type="button"
               onClick={() => setShowMethod((show) => !show)}
               className="font-black text-[#16894f]"
             >
-              how we find these →
+              how we find these Ã¢â€ â€™
             </button>
           </p>
           <button
@@ -1416,14 +1416,14 @@ export function LivePatternSection({
             onClick={() => setShowSummary((show) => !show)}
             className="rounded-xl border border-border bg-white px-4 py-2.5 text-sm font-black text-[#16894f] shadow-sm transition-colors hover:border-accent"
           >
-            Setup summary ›
+            Setup summary Ã¢â‚¬Âº
           </button>
         </div>
         {showMethod && (
           <div id="method" className="mt-4 grid gap-3 rounded-2xl border border-[#cbe9d8] bg-[#f4fbf7] p-4 text-sm text-slate-700 md:grid-cols-4">
             <div>
               <div className="font-black text-foreground">1. Forming</div>
-              <p className="mt-1">A base starts at a peak and needs 2+ weeks. Its pivot is the highest close since — a high that pokes above it and closes back under is a squat. Screened on today&apos;s facts.</p>
+              <p className="mt-1">A base starts at a peak and needs 2+ weeks. Its pivot is the highest close since Ã¢â‚¬â€ a high that pokes above it and closes back under is a squat. Screened on today&apos;s facts.</p>
             </div>
             <div>
               <div className="font-black text-foreground">2. Fresh breakouts</div>
@@ -1474,7 +1474,7 @@ export function LivePatternSection({
                 onClick={() => togglePopover("download")}
                 className="rounded-xl border border-border bg-white px-4 py-2 text-sm font-bold text-muted shadow-sm"
               >
-                {copyStatus ?? "↓ Download / Copy"}
+                {copyStatus ?? "Ã¢â€ â€œ Download / Copy"}
               </button>
               {showDownloadMenu && (
                 <div className="absolute left-0 z-20 mt-2 w-52 overflow-hidden rounded-xl border border-border bg-white text-sm shadow-xl">
@@ -1507,7 +1507,7 @@ export function LivePatternSection({
                 viewMode === "cards" ? "border-[#16894f] bg-[#e7f6ee] font-black text-[#16894f]" : "border-border bg-white text-muted"
               }`}
             >
-              ▦ Chart cards
+              Ã¢â€“Â¦ Chart cards
             </button>
             <button
               type="button"
@@ -1516,7 +1516,7 @@ export function LivePatternSection({
                 viewMode === "list" ? "bg-[#16894f] font-black text-white" : "border border-border bg-white text-muted"
               }`}
             >
-              ☰ Data table
+              Ã¢ËœÂ° Data table
             </button>
             <div className="relative" data-popover>
               <button
@@ -1524,7 +1524,7 @@ export function LivePatternSection({
                 onClick={() => togglePopover("measures")}
                 className="rounded-xl border border-border bg-white px-3 py-2 text-sm text-muted shadow-sm"
               >
-                ◉ Measures: {selectedMeasures[active].length}
+                Ã¢â€”â€° Measures: {selectedMeasures[active].length}
               </button>
               {showMeasurePanel && (
                 <div className="absolute right-0 z-20 mt-2 w-72 rounded-xl border border-border bg-white p-3 text-sm shadow-xl">
@@ -1560,7 +1560,7 @@ export function LivePatternSection({
                 onClick={() => togglePopover("chart")}
                 className="rounded-xl border border-border bg-white px-3 py-2 text-sm text-muted shadow-sm"
               >
-                ◉ Chart: daily
+                Ã¢â€”â€° Chart: daily
               </button>
               {showChartPanel && (
                 <div className="absolute right-0 z-20 mt-2 w-64 rounded-xl border border-border bg-white p-3 text-sm shadow-xl">
@@ -1640,8 +1640,8 @@ export function LivePatternSection({
                 {SORT_OPTIONS[active].map((option) => (
                   <option key={option} value={SORT_VALUE_BY_LABEL[option] ?? option}>{option}</option>
                 ))}
-                <option value="──────────" disabled>──────────</option>
-                <option value="__custom">Customise this list…</option>
+                <option value="Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬" disabled>Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬Ã¢â€â‚¬</option>
+                <option value="__custom">Customise this listÃ¢â‚¬Â¦</option>
               </select>
             </label>
             <button
@@ -1650,7 +1650,7 @@ export function LivePatternSection({
               className="rounded-xl border border-border bg-white px-3 py-2 text-sm font-bold text-muted shadow-sm"
               aria-label={sortDescending ? "Sorting largest first" : "Sorting smallest first"}
             >
-              {sortDescending ? "↓" : "↑"}
+              {sortDescending ? "Ã¢â€ â€œ" : "Ã¢â€ â€˜"}
             </button>
           </div>
         </div>
@@ -1724,7 +1724,7 @@ export function LivePatternSection({
               if (!history || history.length < 2) {
                 return (
                   <article key={stock.syntheticId ?? stock.symbol} className="rounded-2xl border border-border bg-white p-4">
-                    <p className="font-black">{stock.name} · {ticker}</p>
+                    <p className="font-black">{stock.name} Ã‚Â· {ticker}</p>
                     <p className="mt-2 text-sm text-muted">Daily chart unavailable; no chart is inferred from quotes.</p>
                   </article>
                 );
@@ -1783,10 +1783,10 @@ export function LivePatternSection({
                           isAdded ? "bg-[#e7f6ee] text-[#16894f]" : "bg-slate-100 text-slate-500 hover:bg-[#e7f6ee] hover:text-[#16894f]"
                         }`}
                       >
-                        {isAdded ? "Added" : "☆"}
+                        {isAdded ? "Added" : "Ã¢Ëœâ€ "}
                       </button>
                       <div className="whitespace-nowrap font-mono text-sm font-black text-slate-700">
-                        {price == null ? "—" : `₹${formatPatternPrice(price)}`}
+                        {price == null ? "Ã¢â‚¬â€" : `Ã¢â€šÂ¹${formatPatternPrice(price)}`}
                         {changePercent == null ? null : (
                           <span className={`ml-1 text-[11px] ${toneClass(changePercent)}`}>
                             ({formatCompactPercent(changePercent)})
@@ -1805,12 +1805,12 @@ export function LivePatternSection({
                         <span>L {formatPatternPrice(lastCandle.low)}</span>
                         <span>C {formatPatternPrice(lastCandle.close)}</span>
                         <span className={toneClass(changePercent ?? 0)}>
-                          {changePercent == null ? "—" : `(${formatCompactPercent(changePercent)})`}
+                          {changePercent == null ? "Ã¢â‚¬â€" : `(${formatCompactPercent(changePercent)})`}
                         </span>
                       </div>
                       <div className="text-right font-mono">
                         <div>{getVolumeLabel(quote?.volume ?? candles[candles.length - 1]?.volume)}</div>
-                        <div>RS {stock.rs || "—"}</div>
+                        <div>RS {stock.rs || "Ã¢â‚¬â€"}</div>
                       </div>
                     </div>
 
@@ -1982,7 +1982,7 @@ export function LivePatternSection({
             </div>
             <div className="text-right">
               <div className="text-[11px] font-black uppercase tracking-[0.13em] text-slate-400">Sorted by</div>
-              <div className="mt-0.5 text-xs font-bold text-slate-700">{activeSortBy} {sortDescending ? "↓" : "↑"}</div>
+              <div className="mt-0.5 text-xs font-bold text-slate-700">{activeSortBy} {sortDescending ? "Ã¢â€ â€œ" : "Ã¢â€ â€˜"}</div>
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-5 border-b border-slate-100 bg-white px-4 py-2 text-[11px] font-semibold text-slate-500">
@@ -2036,7 +2036,7 @@ export function LivePatternSection({
                         className="inline-flex items-center justify-end gap-1"
                       >
                         {measure}
-                        {activeSortBy === measure && <span>{sortDescending ? "↓" : "↑"}</span>}
+                        {activeSortBy === measure && <span>{sortDescending ? "Ã¢â€ â€œ" : "Ã¢â€ â€˜"}</span>}
                       </button>
                     </th>
                   ))}
@@ -2088,7 +2088,7 @@ export function LivePatternSection({
                       </td>
                       <td className="border-b border-slate-100 px-3 py-3 text-right">
                         <div className="whitespace-nowrap font-mono text-sm font-black text-slate-900">
-                          {price == null ? "—" : `₹${formatPatternPrice(price)}`}
+                          {price == null ? "Ã¢â‚¬â€" : `Ã¢â€šÂ¹${formatPatternPrice(price)}`}
                         </div>
                         {changePercent == null ? null : (
                           <div className={`mt-1 inline-flex rounded-md px-1.5 py-0.5 font-mono text-[11px] font-black ${
@@ -2149,7 +2149,7 @@ export function LivePatternSection({
                             }`}
                             aria-label={isAdded ? `${ticker} is in your watchlist` : `Add ${ticker} to watchlist`}
                           >
-                            {isAdded ? "★ Added" : "☆ Watch"}
+                            {isAdded ? "Ã¢Ëœâ€¦ Added" : "Ã¢Ëœâ€  Watch"}
                           </button>
                         </div>
                       </td>

@@ -111,7 +111,7 @@ const QUESTIONS: [string, string, string][] = [
 ];
 
 const EVIDENCE: [string, string, "tested" | "thin" | "none"][] = [
-  ["The tested strategy (Blue sky + Multi-year breakouts, 12% stop, exit under the 50-day average)", "Backtested over ten years and followed live on paper. The history only holds stocks listed today, so the backtest is optimistic.", "tested"],
+  [`The tested strategy (${displayScreenName("Blue sky")} + ${displayScreenName("Multi-year breakouts")}, 12% stop, exit under the 50-day average)`, "Backtested over ten years and followed live on paper. The history only holds stocks listed today, so the backtest is optimistic.", "tested"],
   ["The market check (at least 35% of stocks above their 50-day average)", "The gate the ten-year backtest used. A Nifty 200-day filter was dropped after it proved fragile.", "tested"],
   ["Supported historical backtests", "Members can compare fixed strategy presets. They do not backtest personal saved-scan thresholds, predict future results, or include delisted stocks.", "none"],
   ["Breakout bases (Stage 2 bases)", "Backtested in this project: breakouts on thin volume lost money in both halves of the period; volume-confirmed breakouts were close to breakeven. No proven edge. A watch list.", "thin"],
@@ -331,7 +331,7 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
               <div className="space-y-5">
                 <div className="grid gap-3 lg:grid-cols-3">
                   {[
-                    ["1", "Discover", "Start with Core Setups, Trade Triggers or RSI Edge. A scanner match is only a candidate."],
+                    ["1", "Discover", "Start with Find ideas, Swing stages (weekly) or Breakout bases (daily). A scanner match is only a candidate."],
                     ["2", "Confirm", "Check status, market breadth, liquidity and trend before considering a setup."],
                     ["3", "Plan risk", "Review the entry, stop and position size. A rating is not a probability of success."],
                   ].map(([number, title, text]) => (

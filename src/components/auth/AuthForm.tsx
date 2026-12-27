@@ -201,7 +201,7 @@ export function AuthForm({ googleEnabled }: { googleEnabled: boolean }) {
 
           <span className="mt-8 inline-flex items-center gap-2 rounded-full border border-[#2b3f61] bg-[#0a1527]/80 px-3 py-1.5 text-[10.5px] font-bold uppercase tracking-[0.16em] text-[#a9bcdd]">
             <span className="pulse-dot h-1.5 w-1.5 rounded-full bg-[#22c55e]" aria-hidden="true" />
-            Plan first · Research only
+            NSE research workspace · Research only
           </span>
 
           <h1 className="mt-5 max-w-xl text-4xl font-black leading-[1.08] tracking-tight text-[#f4f7ff] sm:text-5xl">
@@ -211,36 +211,43 @@ export function AuthForm({ googleEnabled }: { googleEnabled: boolean }) {
             </span>
           </h1>
           <p className="mt-5 max-w-lg text-sm leading-7 text-[#9db0d0]">
-            One disciplined desk for the Indian market: scan the NSE universe, grade the setup, size the risk and
-            know exactly why a stock is — or is not — buy-ready.
+            Traders Adda brings market breadth, setup scanners, trade plans, and tracking into one calm daily workspace for NSE research.
           </p>
 
-          <ul className="auth-features mt-8 grid max-w-xl gap-4 sm:grid-cols-3">
+          <ul className="auth-features mt-8 grid max-w-xl gap-4 sm:grid-cols-2">
+            <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
+              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M4 19h16M6 16V9m6 7V5m6 11v-7" strokeLinecap="round" />
+              </svg>
+              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Today at a glance</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Market breadth and curated Traders Adda Picks in one daily view.</p>
+            </li>
             <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" />
                 <path d="m16 16 4.5 4.5M8 12l2-2.5 2 2L15 8" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Scan the market</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">The NSE universe ranked on trend, relative strength and liquidity.</p>
+              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Find setups faster</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Swing stages, breakout bases, and custom screeners across the NSE universe.</p>
             </li>
             <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H9l-5 4V5.5Z" strokeLinejoin="round" />
-                <path d="M8 8h8M8 11.5h5" strokeLinecap="round" />
+                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" strokeLinecap="round" />
+                <path d="m9 14 2 2 4-5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Check the setup</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">The app&apos;s buy-ready checklist and trade plan, explained in plain language.</p>
+              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Plan &amp; track</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Trade plans, watchlist, positions, and a paper journal to stay disciplined.</p>
             </li>
             <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
               <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M12 3 5 6v5.5c0 4.2 2.9 7.5 7 9.5 4.1-2 7-5.3 7-9.5V6l-7-3Z" strokeLinejoin="round" />
-                <path d="m8.8 11.8 2.2 2.2 4.2-4.4" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M12 8v4l2.5 1.5" strokeLinecap="round" />
               </svg>
-              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Keep the discipline</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Source and freshness on every answer. No predictions, no guarantees.</p>
+              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Timely alerts</p>
+              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Optional Telegram updates when key setup conditions change.</p>
             </li>
           </ul>
+          <p className="mt-4 max-w-xl text-[11px] leading-5 text-[#7f93b8]">Built for NSE research. Research only — not investment advice.</p>
 
           <PreviewChart />
         </section>
@@ -269,6 +276,14 @@ export function AuthForm({ googleEnabled }: { googleEnabled: boolean }) {
             <p className="mt-2 text-sm leading-6 text-[#9db0d0]">
               Pick up your watchlist, scan results and trade plans where you left them.
             </p>
+            <ul className="mt-4 grid grid-cols-2 gap-2 lg:hidden" aria-label="Workspace highlights">
+              {["Market breadth & picks", "Swing & breakout scanners", "Trade plans & tracking", "Optional Telegram alerts"].map((item) => (
+                <li key={item} className="flex items-start gap-2 rounded-lg border border-[#1b2a42] bg-[#081225]/70 px-2.5 py-2 text-[10.5px] font-semibold leading-4 text-[#b8c9e6]">
+                  <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#e6b53c]" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
 
             {googleEnabled ? (
               <button

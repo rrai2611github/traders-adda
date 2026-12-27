@@ -13,7 +13,7 @@ const TABS: ReadonlyArray<Tab> = [
   { key: "today", href: "/", label: "Today", icon: "today" },
   { key: "watchlist", href: "/#watchlist", label: "Watchlist", icon: "watchlist" },
   { key: "portfolio", href: "/positions", label: "Portfolio", icon: "journal" },
-  { key: "research", href: "/#scanner-directory", label: "Research", icon: "search" },
+  { key: "research", href: "/#scanner-directory", label: "Find ideas", icon: "search" },
 ];
 
 const NAV_PATHS = new Set([
@@ -40,32 +40,43 @@ function getServerHashSnapshot() {
 
 const MORE_LINKS: ReadonlyArray<{ label: string; links: ReadonlyArray<SheetLink> }> = [
   {
-    label: "Market & timing",
+    label: "Market context",
     links: [
       { href: "/#market", label: "Market pulse", icon: "breadth", detail: "Breadth, rotation, sectors and breakouts in one view" },
-      { href: "/#scanner-range", label: "Trigger scans", icon: "triggers", detail: "Range and trigger-based scanners" },
-      { href: "/#signals", label: "Momentum checks", icon: "signals", detail: "RPCI and oscillator context, not entry calls" },
-    ],
-  },
-  {
-    label: "Idea finders",
-    links: [
-      { href: "/#research", label: "Idea board", icon: "signals", detail: "Ideas, chart checks and technical context" },
-      { href: "/#scanner-directory", label: "All scanners", icon: "setups", detail: "Browse every scanner in one place" },
-      { href: "/#stock-screener", label: "Custom screener", icon: "search", detail: "Filter stocks and save scans" },
-      { href: "/#setups", label: "Setup library", icon: "setups", detail: "Main technical setup scans" },
-      { href: "/#monthly-setups", label: "Monthly bases", icon: "setups", detail: "Higher-timeframe base patterns" },
-      { href: "/#stage-2-bases", label: "Breakout bases", icon: "setups", detail: "Stocks in or near Stage 2 bases" },
-      { href: "/#picks", label: "Archived picks", icon: "picks", detail: "Earlier experimental pick lists" },
-      { href: "/#bottomed-out", label: "Reversal watch", icon: "setups", detail: "Stocks showing possible base recovery" },
-      { href: "/#sector-stage-2", label: "Sector trend scan", icon: "setups", detail: "Sector strength and Stage 2 view" },
       { href: "/#daily-changes", label: "What changed", icon: "setups", detail: "Setup changes in the latest scan" },
-      { href: "/#setup-lab", label: "Pattern lab", icon: "setups", detail: "Compare how setups behaved in past data" },
-      { href: "/#rsi-edge", label: "RSI scans", icon: "rsi", detail: "Daily and weekly RSI Edge results" },
+      { href: "/#sector-stage-2", label: "Sector trend scan", icon: "setups", detail: "Sector strength and Stage 2 view" },
     ],
   },
   {
-    label: "Practice journal",
+    label: "Setup finders",
+    links: [
+      { href: "/#swing-stages", label: "Swing stages (weekly)", icon: "signals", detail: "Weekly Stage 2, near-pivot and Mansfield RS view" },
+      { href: "/#stage-2-bases", label: "Breakout bases (daily)", icon: "setups", detail: "Stocks in or near Stage 2 bases" },
+      { href: "/#monthly-setups", label: "Monthly bases", icon: "setups", detail: "Higher-timeframe base patterns" },
+      { href: "/#bottomed-out", label: "Reversal watch", icon: "setups", detail: "Stocks showing possible base recovery" },
+      { href: "/#picks", label: "Archived picks", icon: "picks", detail: "Earlier experimental pick lists" },
+    ],
+  },
+  {
+    label: "Scanners",
+    links: [
+      { href: "/#stock-screener", label: "Custom screener", icon: "search", detail: "Filter stocks and save scans" },
+      { href: "/#scanner-range", label: "Trigger scans", icon: "triggers", detail: "Range and trigger-based scanners" },
+      { href: "/#rsi-edge", label: "RSI scans", icon: "rsi", detail: "Daily and weekly RSI Edge results" },
+      { href: "/#scanner-directory", label: "All scanners", icon: "setups", detail: "Browse every scanner in one place" },
+      { href: "/#research", label: "Idea board", icon: "signals", detail: "Ideas, chart checks and technical context" },
+    ],
+  },
+  {
+    label: "Advanced",
+    links: [
+      { href: "/#setups", label: "Setup library", icon: "setups", detail: "Main technical setup scans" },
+      { href: "/#signals", label: "Momentum checks", icon: "signals", detail: "RPCI and oscillator context, not entry calls" },
+      { href: "/#setup-lab", label: "Pattern lab", icon: "setups", detail: "Compare how setups behaved in past data" },
+    ],
+  },
+  {
+    label: "Practice & help",
     links: [
       { href: "/positions#strategy-check", label: "Strategy tracker", icon: "signals", detail: "Track paper-trading strategy progress" },
       { href: "/#journal", label: "Paper journal", icon: "journal", detail: "Practice trades and keep notes" },

@@ -54,7 +54,7 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
             <SideItem icon="today" label="Today" current={false} collapsed={false} onClick={go("/")} />
             <SideItem icon="watchlist" label="Watchlist" current={false} collapsed={false} onClick={go("/#watchlist")} />
             <SideItem icon="journal" label="Portfolio" current={current === "positions"} collapsed={false} onClick={go("/positions")} />
-            <SideItem icon="search" label="Research" current={current !== "positions"} collapsed={false} onClick={go("/#scanner-directory")} />
+            <SideItem icon="search" label="Find ideas" current={current !== "positions"} collapsed={false} onClick={go("/#scanner-directory")} />
           </SideGroup>
 
           <details className="sidenav-tools">
@@ -64,28 +64,33 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
               <NavIcon name="chevron-down" size={14} className="sidenav-text sidenav-disclosure" />
             </summary>
             <div className="mt-2 space-y-3">
-              <ToolSection label="Market & timing" collapsed={false}>
+              <ToolSection label="Market context" collapsed={false}>
                 <SideItem icon="breadth" label="Market pulse" current={false} collapsed={false} onClick={go("/#market")} />
-                <SideItem icon="triggers" label="Trigger scans" current={false} collapsed={false} onClick={go("/#scanner-range")} />
-                <SideItem icon="signals" label="Momentum checks" current={false} collapsed={false} onClick={go("/#signals")} />
-              </ToolSection>
-              <ToolSection label="Idea finders" collapsed={false}>
-                <SideItem icon="signals" label="Idea board" current={false} collapsed={false} onClick={go("/#research")} />
-                <SideItem icon="search" label="All scanners" current={false} collapsed={false} onClick={go("/#scanner-directory")} />
-                <SideItem icon="search" label="Custom screener" current={false} collapsed={false} onClick={go("/#stock-screener")} />
-                <SideItem icon="setups" label="Setup library" current={false} collapsed={false} onClick={go("/#setups")} />
-                <SideItem icon="setups" label="Monthly bases" current={false} collapsed={false} onClick={go("/#monthly-setups")} />
-                <SideItem icon="setups" label="Breakout bases" current={false} collapsed={false} onClick={go("/#stage-2-bases")} />
-                <SideItem icon="picks" label="Archived picks" current={false} collapsed={false} onClick={go("/#picks")} />
-                <SideItem icon="setups" label="Reversal watch" current={false} collapsed={false} onClick={go("/#bottomed-out")} />
-                <SideItem icon="setups" label="Sector trend scan" current={false} collapsed={false} onClick={go("/#sector-stage-2")} />
                 <SideItem icon="setups" label="What changed" current={false} collapsed={false} onClick={go("/#daily-changes")} />
-                <SideItem icon="setups" label="Pattern lab" current={false} collapsed={false} onClick={go("/#setup-lab")} />
-                <SideItem icon="rsi" label="RSI scans" current={false} collapsed={false} onClick={go("/#rsi-edge")} />
+                <SideItem icon="setups" label="Sector trend scan" current={false} collapsed={false} onClick={go("/#sector-stage-2")} />
               </ToolSection>
-              <ToolSection label="Practice journal" collapsed={false}>
-                <SideItem icon="signals" label="Strategy tracker" current={false} collapsed={false} onClick={go("/positions#strategy-check")} />
+              <ToolSection label="Setup finders" collapsed={false}>
+                <SideItem icon="signals" label="Swing stages (weekly)" current={false} collapsed={false} onClick={go("/#swing-stages")} />
+                <SideItem icon="setups" label="Breakout bases (daily)" current={false} collapsed={false} onClick={go("/#stage-2-bases")} />
+                <SideItem icon="setups" label="Monthly bases" current={false} collapsed={false} onClick={go("/#monthly-setups")} />
+                <SideItem icon="setups" label="Reversal watch" current={false} collapsed={false} onClick={go("/#bottomed-out")} />
+                <SideItem icon="picks" label="Archived picks" current={false} collapsed={false} onClick={go("/#picks")} />
+              </ToolSection>
+              <ToolSection label="Scanners" collapsed={false}>
+                <SideItem icon="search" label="Custom screener" current={false} collapsed={false} onClick={go("/#stock-screener")} />
+                <SideItem icon="triggers" label="Trigger scans" current={false} collapsed={false} onClick={go("/#scanner-range")} />
+                <SideItem icon="rsi" label="RSI scans" current={false} collapsed={false} onClick={go("/#rsi-edge")} />
+                <SideItem icon="search" label="All scanners" current={false} collapsed={false} onClick={go("/#scanner-directory")} />
+                <SideItem icon="signals" label="Idea board" current={false} collapsed={false} onClick={go("/#research")} />
+              </ToolSection>
+              <ToolSection label="Advanced" collapsed={false}>
+                <SideItem icon="setups" label="Setup library" current={false} collapsed={false} onClick={go("/#setups")} />
+                <SideItem icon="signals" label="Momentum checks" current={false} collapsed={false} onClick={go("/#signals")} />
+                <SideItem icon="setups" label="Pattern lab" current={false} collapsed={false} onClick={go("/#setup-lab")} />
+              </ToolSection>
+              <ToolSection label="Practice & help" collapsed={false}>
                 <SideItem icon="journal" label="Paper journal" current={false} collapsed={false} onClick={go("/#journal")} />
+                <SideItem icon="signals" label="Strategy tracker" current={false} collapsed={false} onClick={go("/positions#strategy-check")} />
                 <SideItem icon="signals" label="Rule tester" current={current === "backtest"} collapsed={false} onClick={go("/backtest")} />
                 <SideItem icon="about" label="User guide" current={current === "playbook"} collapsed={false} onClick={go("/playbook")} />
                 <SideItem icon="search" label="Ask Adda" current={current === "assistant"} collapsed={false} onClick={go("/assistant")} />

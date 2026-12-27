@@ -2,6 +2,8 @@
  * Plain-language meanings for the words the app and its emails use. The numbers match the tested plan (12% stop, 35% market check,
  * 2% of the account at risk, about 45% of trades winning, worst drop about 21%): change them here when a rule changes.
  */
+import { displayScreenName } from "./screen/screenDisplayNames.ts";
+
 export type TermKey =
   | "r" | "stop" | "exit50" | "marketCheck" | "rs" | "breakout" | "blueSky" | "multiYear"
   | "positionSize" | "winRate" | "drawdown" | "backtest" | "vsNifty" | "paper" | "target";
@@ -38,11 +40,11 @@ export const GLOSSARY: Record<TermKey, GlossaryTerm> = {
     text: "A stock closing above the highest price it has reached for a long time. The idea is that nobody is left holding it at a loss above that level, waiting to sell, so it can keep rising.",
   },
   blueSky: {
-    name: "Blue sky",
+    name: displayScreenName("Blue sky"),
     text: "A stock at or near its highest price in years. There are no old, higher prices above it where holders are waiting to get out.",
   },
   multiYear: {
-    name: "Multi-year breakout",
+    name: displayScreenName("Multi-year breakouts"),
     text: "A stock breaking out of a price range that took one to six years to build, while still above its 200-day average.",
   },
   positionSize: {

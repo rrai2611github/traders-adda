@@ -35,7 +35,7 @@ export function applicationAnswer(intent: ResearchIntent, now: number, report?: 
   const answer = researchAnswer(intent, [], null, now);
   const base = { ...answer, sections: [], sources: [{ label: "Performance & reliability", href: "/performance" }, { label: "Today / Top Picks", href: "/" }, { label: "Live strategy check", href: "/positions#strategy-check" }, { label: "Historical backtest", href: "/backtest" }] };
   if (intent === "strategy") return {
-    ...base, title: "The application's strategy", summary: "The main tested strategy is Blue Sky + Multi-year Breakouts. This describes existing rules; it does not change them.",
+    ...base, title: "The application's strategy", summary: "The main tested strategy is TA Zenith + TA Horizon. This describes existing rules; it does not change them.",
     sections: [
       { title: "Rules", lines: [
         "Breakout signal, next-open entries; breadth50 at least 35%. Nifty200 is informational, not an entry gate.",

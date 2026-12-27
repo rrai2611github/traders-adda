@@ -371,27 +371,42 @@ export function CommandCenter({
     <WorkspaceFrame id={view} bare={view === "today"} className="scroll-mt-28">
       {view !== "today" && <WorkspaceHero
         eyebrow={`Daily briefing${session ? ` · ${session}` : ""}`}
-        title={view === "metrics" ? METRIC_LABELS[metric] : research ? "Stock research & session changes" : "Research"}
+        title={view === "metrics" ? METRIC_LABELS[metric] : research ? "Stock research & session changes" : "Find ideas"}
         icon="today"
         description="Watchlists and screening context, not investment advice or the tested Top Picks list."
         action={<button type="button" onClick={() => onNavigate("today")} className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-bold text-foreground">Back to Today</button>}
       />}
 
-      <div className={view === "today" ? "space-y-4" : "space-y-4 bg-slate-50/60 p-3 sm:p-5"}>
+      <div className={view === "today" ? "space-y-5" : "space-y-4 bg-slate-50/60 p-3 sm:p-5"}>
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-800">Scan refresh failed; figures may be stale. Retrying automatically.</p>}
         <DataQualityNotice health={scan} updatedAt={scan?.updatedAt} />
         {loading && view !== "today" && <p className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-500">{loadingMessage ?? "Loading the NSE universe scan…"}</p>}
 
         {view === "today" && (
-          <QualifiesTodayCard
-            ideas={briefIdeas}
-            horizon={horizon}
-            onHorizonChange={onHorizonChange}
-            loading={loading}
-            onViewAll={() => onNavigate("research")}
-            dataIssue={scanIssue}
-            updatedAt={scan?.updatedAt ?? null}
-          />
+          <div className="today-two-col">
+            <QualifiesTodayCard
+              ideas={briefIdeas}
+              horizon={horizon}
+              onHorizonChange={onHorizonChange}
+              loading={loading}
+              onViewAll={() => onNavigate("research")}
+              dataIssue={scanIssue}
+              updatedAt={scan?.updatedAt ?? null}
+            />
+            <details className="board-card overflow-hidden">
+              <summary className="flex cursor-pointer items-start justify-between gap-3 px-4 py-4 hover:bg-raised">
+                <span className="min-w-0 flex-1">
+                  <span className="board-eyebrow block">Overnight tape</span>
+                  <span className="mt-1 block text-sm font-bold text-foreground">Morning brief &amp; global cues</span>
+                  <span className="mt-1 block text-xs leading-5 text-muted">Opening context, overseas markets and reference levels</span>
+                </span>
+                <NavIcon name="chevron-down" />
+              </summary>
+              <div className="border-t border-border p-3 sm:p-4">
+                <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} />
+              </div>
+            </details>
+          </div>
         )}
 
         {view === "today" && (
@@ -477,13 +492,6 @@ export function CommandCenter({
             </>
           )}
         </section>}
-
-        {view === "today" && <details className="dashboard-details">
-          <summary><span className="dashboard-detail-icon"><NavIcon name="sun" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Morning brief & global cues</span><span className="mt-1 block text-xs font-normal text-muted">Opening context, overseas markets and reference levels</span></span><NavIcon name="chevron-down" /></summary>
-          <div className="border-t border-border p-3 sm:p-4">
-            <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} />
-          </div>
-        </details>}
 
         {research && <details open className="dashboard-details">
           <summary><span className="dashboard-detail-icon"><NavIcon name="signals" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Stock research & session changes</span><span className="mt-1 block text-xs font-normal text-muted">Long / short ideas, confluence, sectors and breakout activity · not a recommendation list</span></span><NavIcon name="chevron-down" /></summary>

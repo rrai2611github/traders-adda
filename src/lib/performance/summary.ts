@@ -33,7 +33,7 @@ export interface PerformanceCard {
 
 export function trackerCard(state: TrackerState): PerformanceCard {
   const base: PerformanceCard = {
-    id: "strategy", title: "Blue Sky + Multi-year Breakouts", href: "/positions#strategy-check", evidence: "Daily-price replay",
+    id: "strategy", title: "TA Zenith + TA Horizon", href: "/positions#strategy-check", evidence: "Daily-price replay",
     capital: state.config?.capital ?? null, deployed: null, closedPnl: null, openPnl: null, totalPnl: null,
     closed: 0, open: 0, unit: "trades", winRate: null, expectancyR: null, drawdownRs: null,
     drawdownPct: null, returnPct: null, benchmarkPct: null, asOf: state.history.lastCandleDay,
@@ -156,7 +156,7 @@ export interface AutomationStatus {
 export function trackerAutomation(s: TrackerState): AutomationStatus {
   const done = s.job.status === "done";
   return {
-    id: "strategy", title: "Blue Sky + Multi-year Breakouts", href: "/positions#strategy-check",
+    id: "strategy", title: "TA Zenith + TA Horizon", href: "/positions#strategy-check",
     mode: "Daily paper replay", state: s.job.status === "failed" ? "error" : done ? "ok" : "watch",
     status: !s.config ? "Not started" : done ? "Waiting for completed daily prices" : s.job.status === "failed" ? "Replay failed" : "Preparing replay",
     cadence: "After completed daily history refresh; not intraday",

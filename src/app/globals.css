@@ -644,6 +644,46 @@ a {
 .index-snapshot-card { background-image: linear-gradient(135deg, color-mix(in srgb, var(--accent) 4%, transparent), transparent 65%); }
 .dashboard-header { box-shadow: 0 4px 20px color-mix(in srgb, var(--foreground) 3%, transparent); }
 
+/* ---------- Today composition ----------
+   A single featured brand banner, a balanced primary/secondary row, then evenly spaced modules. */
+.today-hero {
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: radial-gradient(ellipse at 88% 0%, #24488a, transparent 62%), linear-gradient(120deg, #0c1932, #12294f);
+  color: #f4f7fd;
+}
+.today-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0.13; pointer-events: none;
+  background-image: linear-gradient(#8fa8d6 1px, transparent 1px), linear-gradient(90deg, #8fa8d6 1px, transparent 1px);
+  background-size: 36px 36px;
+  mask-image: linear-gradient(90deg, transparent 25%, black);
+}
+.today-hero .section-eyebrow { color: #f0c14b; }
+.today-hero .section-copy { color: #b8c7e3; }
+.today-hero .hero-icon { border-color: rgba(240, 193, 75, 0.3); background: rgba(240, 193, 75, 0.12); color: #f0c14b; }
+.today-two-col { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; align-items: start; }
+@media (min-width: 1280px) {
+  .today-two-col { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+}
+.board-eyebrow {
+  font-size: 10.5px; line-height: 15px; font-weight: 800; letter-spacing: 0.14em;
+  text-transform: uppercase; color: var(--accent);
+}
+.board-card {
+  border: 1px solid var(--border); border-radius: 18px; background: var(--surface);
+  box-shadow: var(--shadow-sm); transition: border-color 180ms, box-shadow 180ms;
+}
+.board-card:hover { border-color: color-mix(in srgb, var(--accent) 30%, var(--border)); box-shadow: var(--shadow-md); }
+.stat-tile {
+  border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  border-radius: 12px; background: var(--surface-raised);
+  transition: border-color 160ms, box-shadow 160ms, background-color 160ms;
+}
+.stat-tile:hover { background: var(--surface); border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); box-shadow: var(--shadow-xs); }
+.stat-tile[aria-pressed="true"] { background: var(--surface); border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+
 @media (min-width: 1024px) {
   .dashboard-shell > .sidenav { top: 12px; height: calc(100dvh - 24px); margin: 12px 0 12px 12px; border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; box-shadow: 0 18px 44px rgba(7, 16, 38, 0.28); }
 }
@@ -807,6 +847,7 @@ a {
   background: var(--navy);
   color: var(--gold);
 }
+.segmented-control button.compact { padding: 6px 12px; font-size: 11px; }
 .surface-card.tile-good { border-color: color-mix(in srgb, var(--up) 35%, var(--border)); background: color-mix(in srgb, var(--up) 7%, var(--surface)); }
 .surface-card.tile-warn { border-color: color-mix(in srgb, var(--warn) 38%, var(--border)); background: color-mix(in srgb, var(--warn) 8%, var(--surface)); }
 .surface-card.tile-bad { border-color: color-mix(in srgb, var(--down) 40%, var(--border)); background: color-mix(in srgb, var(--down) 8%, var(--surface)); }

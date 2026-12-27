@@ -82,14 +82,14 @@ export function MorningBriefCard({
   const briefText = useMemo(() => (brief ? formatMorningBriefText(brief) : ""), [brief]);
 
   return (
-    <section aria-labelledby="morning-brief-title" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-      <header className="flex flex-wrap items-start justify-between gap-3">
+    <section aria-labelledby="morning-brief-title" className="board-card p-4 sm:p-5">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border/70 pb-3">
         <div className="min-w-0">
-          <h3 id="morning-brief-title" className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.16em] text-slate-900">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 text-sm text-slate-600" aria-hidden>☕</span>
+          <span className="board-eyebrow">Overnight tape</span>
+          <h3 id="morning-brief-title" className="mt-0.5 text-base font-extrabold tracking-tight text-foreground">
             Morning brief
           </h3>
-          <p className="mt-1 text-xs text-slate-500">The overnight tape, the derived opening bias and the levels that frame the session.</p>
+          <p className="mt-1 text-xs leading-5 text-muted">The overnight tape, the derived opening bias and the levels that frame the session.</p>
         </div>
         {brief && <CopyButton text={briefText} />}
       </header>

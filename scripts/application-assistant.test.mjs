@@ -57,6 +57,6 @@ test("operational results keep unavailable values and failures, exclude manual p
   assert.ok(!answer.sections.some(s=>s.title==="Private position"));
   assert.ok(answer.sections.some(s=>s.title==="Source failures"));
   assert.ok(applicationAnswer("operations",1,report).sections.some(s=>s.lines.some(l=>l.includes("Quota reached"))));
-  assert.match(applicationAnswer("strategy",1).summary,/Blue Sky/);
+  assert.match(applicationAnswer("strategy",1).summary,/TA Zenith \+ TA Horizon/);
   assert.throws(()=>applicationAnswer("operations",1),/required/);
 });

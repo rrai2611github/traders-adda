@@ -79,7 +79,7 @@ try {
       if (barShown !== (wname === "phone" && hasTab)) fail(where, wname === "phone" && hasTab ? "the bottom tab bar is missing" : "the bottom tab bar shows where it should be hidden");
       else if (barShown) {
         const current = await bar.locator('a[aria-current="page"]').innerText();
-        const expected = currentPath === "/" ? "today" : currentPath === "/positions" || currentPath === "/tracker" ? "portfolio" : "research";
+        const expected = currentPath === "/" ? "today" : currentPath === "/positions" || currentPath === "/tracker" ? "portfolio" : "find ideas";
         if (!current.toLowerCase().includes(expected)) fail(where, `the bottom tab bar marks "${current}" instead of "${expected}"`); else ok(where, "bottom tab bar shows the right destination");
       }
       if (problems.length) fail(where, [...new Set(problems)].slice(0, 4).join(" | "));
@@ -115,15 +115,15 @@ try {
       if (!(await page.getByRole("button", { name: /Switch to (dark|light|auto) theme/ }).count())) fail(shellWhere, "the light/dark switch is missing on the combined positions page");
       else if (wname === "desktop") {
         const nav = page.locator('nav[aria-label="Primary navigation"]');
-        for (const label of ["Today", "Watchlist", "Portfolio", "Research"]) {
+        for (const label of ["Today", "Watchlist", "Portfolio", "Find ideas"]) {
           if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from primary navigation`);
         }
         const moreTools = nav.locator("details.sidenav-tools");
         if (!(await moreTools.count())) fail(shellWhere, "More tools disclosure is missing");
         else if (await moreTools.evaluate((element) => element.open)) fail(shellWhere, "More tools should remain collapsed by default");
         await nav.locator('summary[aria-label="More tools"]').click();
-        for (const label of ["Market pulse", "Idea board", "All scanners", "Setup library", "Monthly bases", "Trigger scans", "User guide"]) {
-          if (!(await nav.locator(`button[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from More tools`);
+        for (const label of ["Swing stages (weekly)", "Breakout bases (daily)", "All scanners", "Setup library", "Monthly bases", "Trigger scans", "User guide"]) {
+          if (!(await nav.locator(`[aria-label="${label}"]`).count())) fail(shellWhere, `${label} is missing from More tools`);
         }
         await page.getByRole("button", { name: "All scanners" }).first().click();
         await page.waitForURL(/\/#scanner-directory/, { timeout: 15_000 }).catch(() => {});

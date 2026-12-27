@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { BreakoutsRecordSection } from "./BreakoutsRecordSection";
@@ -316,16 +316,25 @@ function CopyPageLink() {
 const IST_DATE = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", day: "numeric", month: "long" });
 const IST_HOUR = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", hour: "numeric", hour12: false });
 
-function Greeting({ status, name }: { status: MarketStatus | null; name: string }) {
+function Greeting({ status, name, picker, onFindIdeas }: { status: MarketStatus | null; name: string; picker: ReactNode; onFindIdeas: () => void }) {
   const now = useNow(60_000);
   const hour = now == null ? null : Number(IST_HOUR.format(now));
   const part = hour == null ? "" : hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   return (
-    <div className="flex min-h-[52px] flex-wrap items-end justify-between gap-3 px-1">
-      <div>
-        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.2em] text-accent">Your daily edge</p>
-        <h2 className="text-[24px] font-extrabold tracking-[-0.03em] text-slate-900">{part ? `${part}, ${name}` : name}</h2>
-        <p className="mt-0.5 text-xs font-medium text-slate-500">{now == null ? "\u00a0" : IST_DATE.format(now)}{status ? ` · ${status.label}` : ""}</p>
+    <div className="today-hero page-enter px-5 py-5 sm:px-6 sm:py-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3.5">
+          <span className="hero-icon mt-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border" aria-hidden><NavIcon name="today" size={19} /></span>
+          <div className="min-w-0">
+            <p className="section-eyebrow">Your daily edge · {now == null ? "Today" : IST_DATE.format(now)}{status ? ` · ${status.label}` : ""}</p>
+            <h2 className="section-title mt-1">{part ? `${part}, ${name}` : name}</h2>
+            <p className="section-copy mt-1 max-w-2xl">Market breadth, curated picks and research ideas in one calm view. Research only — not investment advice.</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {picker}
+          <button type="button" onClick={onFindIdeas} className="rounded-xl border border-white/15 bg-white/8 px-3 py-2 text-xs font-bold text-[#e8eefb] transition hover:bg-white/15">Find ideas →</button>
+        </div>
       </div>
     </div>
   );
@@ -617,9 +626,16 @@ export function Dashboard() {
 
         {watchlistError && <p role="alert" className="mx-4 mt-3 rounded-lg bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-800 lg:mx-6">Your watchlist did not sync: {watchlistError}</p>}
         <div className="mx-auto flex w-full max-w-[1600px] flex-col gap-5 px-3 py-5 sm:px-6 lg:py-6">
-          {universeApplies && (
+          {universeApplies && activeNav === "today" ? (
+            <Greeting
+              status={status}
+              name={displayName}
+              picker={<UniversePicker value={universe} onChange={setUniverse} />}
+              onFindIdeas={() => selectNav("directory")}
+            />
+          ) : universeApplies && (
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {activeNav === "today" ? <Greeting status={status} name={displayName} /> : <p className="text-xs text-muted">Filter scanner results, not market-wide breadth.</p>}
+              <p className="text-xs text-muted">Filter scanner results, not market-wide breadth.</p>
               <UniversePicker value={universe} onChange={setUniverse} />
             </div>
           )}
@@ -669,13 +685,13 @@ export function Dashboard() {
       </section>}
 
       {activeNav === "today" && (
-        <Link href="/playbook" className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-emerald-950 transition hover:border-emerald-400 hover:bg-emerald-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-700">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white text-emerald-700" aria-hidden><NavIcon name="about" size={18} /></span>
+        <Link href="/playbook" className="board-card flex items-center gap-3 px-4 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-raised text-accent" aria-hidden><NavIcon name="about" size={17} /></span>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-black">New to Traders Adda? See how to use the app</span>
-            <span className="mt-0.5 block text-xs text-emerald-900/75">Workflow, glossary, methodology and risk information in one guide.</span>
+            <span className="block text-[13px] font-bold text-foreground">New to Traders Adda? See how to use the app</span>
+            <span className="mt-0.5 block text-[11px] text-muted">Workflow, glossary, methodology and risk information in one guide.</span>
           </span>
-          <span className="shrink-0 text-sm font-bold">Open guide <span aria-hidden>→</span></span>
+          <span className="shrink-0 text-xs font-bold text-accent">Open guide <span aria-hidden>→</span></span>
         </Link>
       )}
 

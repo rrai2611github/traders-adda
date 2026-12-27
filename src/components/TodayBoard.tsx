@@ -22,7 +22,7 @@ import { setupStatus } from "@/lib/screen/setupGate";
 import { STAT_TITLES, statItems, type StatItem, type StatKey } from "@/lib/screen/statLists";
 import { buildTopPicks, PICK_RULES, type PickTag } from "@/lib/screen/topPicks";
 import { compareTop10Research, type Top10ResearchSnapshot } from "@/lib/screen/top10History";
-import { displayScreenName } from "@/lib/screen/screenDisplayNames";
+import { displayScreenName, displayScreenText } from "@/lib/screen/screenDisplayNames";
 import { CompanyHealthTag } from "./FundamentalsPanel";
 import { LivePrice } from "./LivePrice";
 import { StockSymbolButton } from "./StockDetailContext";
@@ -54,10 +54,10 @@ const money = (v: number) => `${v < 0 ? "−" : ""}₹${Math.abs(Math.round(v)).
 
 function Card({ title, hint, action, className = "", children }: { title: string; hint?: string; action?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={`surface-card flex min-w-0 flex-col p-4 transition-shadow duration-200 hover:shadow-md ${className}`}>
-      <header className="mb-3 flex items-start justify-between gap-2">
+    <section className={`board-card flex min-w-0 flex-col p-4 ${className}`}>
+      <header className="mb-3 flex items-start justify-between gap-2 border-b border-border/70 pb-2.5">
         <div className="min-w-0">
-          <h3 className="text-sm font-bold text-foreground">{title}</h3>
+          <h3 className="text-sm font-extrabold tracking-tight text-foreground">{title}</h3>
           {hint && <p className="mt-0.5 text-xs leading-4 text-muted">{hint}</p>}
         </div>
         {action}
@@ -174,13 +174,13 @@ function Stat({ label, value, sub, tone = "text-slate-900", onClick, active }: {
       {sub && <div className="text-[11px] leading-4 text-muted">{sub}</div>}
     </>
   );
-  if (!onClick) return <div className="rounded-xl bg-slate-50 px-3 py-2.5">{body}</div>;
+  if (!onClick) return <div className="stat-tile px-3 py-2.5">{body}</div>;
   return (
     <button
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-xl px-3 py-2.5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#c8951c] ${active ? "bg-white shadow-sm ring-2 ring-[#e6b53c]" : "bg-slate-50 hover:bg-white hover:shadow-sm hover:ring-1 hover:ring-slate-300"}`}
+      className="stat-tile px-3 py-2.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
     >
       {body}
       <div className="mt-1 text-[11px] font-bold text-accent">{active ? "Hide stocks ▲" : "View stocks →"}</div>
@@ -299,11 +299,12 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
   const term = useMemo(() => pickTerm(), []);
   const gate = setupStatus(data?.breadth50 ?? null, nifty);
   return (
-    <section aria-label="Traders Adda Picks" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-      <header className="mb-3 flex flex-wrap items-start justify-between gap-2">
+    <section aria-label="Traders Adda Picks" className="board-card p-4 sm:p-5">
+      <header className="mb-3 flex flex-wrap items-start justify-between gap-2 border-b border-border/70 pb-3">
         <div>
-          <h3 className="text-[15px] font-black text-slate-900">Traders Adda Picks</h3>
-          <p className="text-[11px] text-slate-500">Strong stocks (RS {READY_RULES.minRs}+) in an uptrend. Just-broke-out stocks come first, then ones about to break out; greyed ones have run too far. Click one for its checklist and plan.</p>
+          <span className="board-eyebrow">Curated list · research only</span>
+          <h3 className="mt-0.5 text-lg font-extrabold tracking-tight text-foreground">Traders Adda Picks</h3>
+          <p className="mt-0.5 text-xs leading-5 text-muted">Strong stocks (RS {READY_RULES.minRs}+) in an uptrend. Just-broke-out stocks come first, then ones about to break out; greyed ones have run too far. Click one for its checklist and plan.</p>
         </div>
       </header>
       {failed && <p role="alert" className="mb-3 text-xs text-rose-700">Traders Adda Picks refresh failed. {data ? "Previously loaded results may be stale." : "The weekly ranking is unavailable."}</p>}
@@ -396,7 +397,7 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
                     {p.sector && <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-slate-200">{p.sector}</span>}
                     <CompanyHealthTag symbol={p.symbol} sector={p.sector} />
                     {p.buy != null && p.stop != null && (p.tag === "ready" || p.tag === "broke") && (
-                      <a href={`/positions?symbol=${encodeURIComponent(p.symbol)}&buy=${p.buy}&stop=${p.stop}&source=${encodeURIComponent("Blue sky / Multi-year breakouts")}`} className="ml-auto rounded bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-slate-700" title="Open My positions with this pick's symbol, buy price, stop and source filled in, once you have bought it">I bought it →</a>
+                      <a href={`/positions?symbol=${encodeURIComponent(p.symbol)}&buy=${p.buy}&stop=${p.stop}&source=${encodeURIComponent(displayScreenText("Blue sky / Multi-year breakouts"))}`} className="ml-auto rounded bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-slate-700" title="Open My positions with this pick's symbol, buy price, stop and source filled in, once you have bought it">I bought it →</a>
                     )}
                   </div>
                 </li>
@@ -588,9 +589,12 @@ function LiveChip({ breadth }: { breadth: BreadthPayload | null }) {
   const time = new Date(breadth.updatedAt).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hour12: false });
   const live = breadth.source.isRealtime;
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-      <h2 className="text-lg font-black tracking-tight text-slate-900">Market overview</h2>
-      <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1 text-[11px] font-semibold text-slate-600 shadow-sm" title={breadth.source.label}>
+    <div className="flex flex-wrap items-end justify-between gap-2 border-l-[3px] border-gold pl-3">
+      <div>
+        <span className="board-eyebrow">Market overview</span>
+        <h2 className="mt-0.5 text-xl font-extrabold tracking-tight text-foreground">Breadth, picks &amp; session context</h2>
+      </div>
+      <span className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-[11px] font-semibold text-muted shadow-sm" title={breadth.source.label}>
         <span className={`h-2 w-2 rounded-full ${live ? "bg-emerald-500 pulse-dot" : "bg-slate-400"}`} aria-hidden />
         {live ? "Live" : "Delayed"} · data as of {time} IST
       </span>
@@ -698,11 +702,12 @@ function TopRatedResearchSection({
   const movedDownCount = comparison?.changes.filter((change) => (change.rankChange ?? 0) < 0).length ?? 0;
   const changedCheckCount = comparison?.changes.filter((change) => change.changedChecks.length > 0).length ?? 0;
   return (
-    <section aria-labelledby="top-rated-research-title" className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
-      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 px-4 py-3">
+    <section aria-labelledby="top-rated-research-title" className="board-card overflow-hidden">
+      <header className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3.5">
         <div>
-          <h3 id="top-rated-research-title" className="text-sm font-black text-slate-900">Top 10 Research</h3>
-          <p className="mt-1 max-w-3xl text-xs leading-5 text-slate-600">
+          <span className="board-eyebrow">Research · comparison</span>
+          <h3 id="top-rated-research-title" className="mt-0.5 text-base font-extrabold tracking-tight text-foreground">Top 10 Research</h3>
+          <p className="mt-1 max-w-3xl text-xs leading-5 text-muted">
             Ranked by share of existing scanner checks passed; Relative Strength breaks ties. For research and comparison only—not a buy signal.
           </p>
         </div>

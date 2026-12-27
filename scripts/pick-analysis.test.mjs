@@ -109,7 +109,7 @@ test("the email's one-line summary is about breadth only: the Nifty under its 20
   assert.match(weakHeadline, /20% of stocks are above their 50-day average/);
   assert.match(weakHeadline, /^Do not buy today/);
   assert.ok(weak.text.length > 0);
-  assert.match(html, /Blue sky or Multi-year breakout/);
+  assert.match(html, /TA Zenith or TA Horizon breakout/);
 });
 
 test("the setup needs 35% breadth, not 50%: at 40% a good setup is a buy, at 30% it is paper trading", () => {

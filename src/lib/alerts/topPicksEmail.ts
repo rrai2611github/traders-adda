@@ -40,7 +40,7 @@ const VERDICT: Record<PickVerdict, { label: string; bg: string; fg: string; bar:
   skip: { label: "Do not chase", bg: "#e2e8f0", fg: "#475569", bar: "#94a3b8" },
 };
 
-const CAVEAT = "Tested rule: buy a Blue sky or Multi-year breakout on the day it breaks out, only while 35%+ of stocks are above their 50-day average. Stop about 12% below, exit on a close under the 50-day average; targets only mark places to book part profit. 10-year test: about 46% a year, worst drop about 21%, about 45% of trades win; it only includes stocks listed today, so real results are likely lower. Check results dates before buying.";
+const CAVEAT = "Tested rule: buy a TA Zenith or TA Horizon breakout on the day it breaks out, only while 35%+ of stocks are above their 50-day average. Stop about 12% below, exit on a close under the 50-day average; targets only mark places to book part profit. 10-year test: about 46% a year, worst drop about 21%, about 45% of trades win; it only includes stocks listed today, so real results are likely lower. Check results dates before buying.";
 
 const NEWS_COLOR = { clear: "#475569", watch: "#b45309", caution: "#b42318" } as const;
 const NEWS_NOTE = "News check: an AI-written one-line summary of each stock's NSE announcements from the last 14 days. It can miss or misread a filing, so open the announcements before you trade.";
