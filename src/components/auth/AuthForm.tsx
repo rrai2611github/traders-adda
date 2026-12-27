@@ -5,6 +5,24 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { authClient } from "@/lib/auth-client";
 
+export type LoginPreviewItem = {
+  symbol: string;
+  name: string;
+  status: string;
+  tone: "good" | "info" | "warn" | "muted";
+  rs: number;
+  price: number;
+};
+
+export type LoginPreview = {
+  title: string;
+  subtitle: string;
+  asOf: string;
+  source: string;
+  breadth50: number | null;
+  items: LoginPreviewItem[];
+};
+
 /* Decorative preview data: symbol names only, no quotes, so the sign-in page never implies live prices. */
 const TICKER = [
   "NIFTY 50",
@@ -129,7 +147,19 @@ function PreviewChart() {
   );
 }
 
-export function AuthForm({ googleEnabled }: { googleEnabled: boolean }) {
+const TONE_CLASS: Record<LoginPreviewItem["tone"], string> = {
+  good: "bg-emerald-400/15 text-emerald-300 ring-1 ring-emerald-400/25",
+  info: "bg-sky-400/15 text-sky-300 ring-1 ring-sky-400/25",
+  warn: "bg-amber-400/15 text-amber-300 ring-1 ring-amber-400/25",
+  muted: "bg-slate-400/10 text-slate-300 ring-1 ring-slate-400/20",
+};
+
+function formatInr(value: number): string {
+  if (!Number.isFinite(value) || value <= 0) return "—";
+  return `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
+
+export function AuthForm({ googleEnabled, preview }: { googleEnabled: boolean; preview?: LoginPreview | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -214,39 +244,80 @@ export function AuthForm({ googleEnabled }: { googleEnabled: boolean }) {
             Traders Adda brings market breadth, setup scanners, trade plans, and tracking into one calm daily workspace for NSE research.
           </p>
 
-          <ul className="auth-features mt-8 grid max-w-xl gap-4 sm:grid-cols-2">
-            <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
-              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M4 19h16M6 16V9m6 7V5m6 11v-7" strokeLinecap="round" />
-              </svg>
-              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Today at a glance</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Market breadth and curated Traders Adda Picks in one daily view.</p>
-            </li>
-            <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
-              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="m16 16 4.5 4.5M8 12l2-2.5 2 2L15 8" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Find setups faster</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Swing stages, breakout bases, and custom screeners across the NSE universe.</p>
-            </li>
-            <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
-              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" strokeLinecap="round" />
-                <path d="m9 14 2 2 4-5" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
-              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Plan &amp; track</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Trade plans, watchlist, positions, and a paper journal to stay disciplined.</p>
-            </li>
-            <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
-              <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-                <path d="M12 3 5 6v5.5c0 4.2 2.9 7.5 7 9.5 4.1-2 7-5.3 7-9.5V6l-7-3Z" strokeLinejoin="round" />
-                <path d="M12 8v4l2.5 1.5" strokeLinecap="round" />
-              </svg>
-              <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Timely alerts</p>
-              <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Optional Telegram updates when key setup conditions change.</p>
-            </li>
-          </ul>
+          {preview && preview.items.length > 0 ? (
+            <div className="auth-features mt-8 max-w-xl rounded-2xl border border-[#263a5a] bg-[#081225]/80 p-4 backdrop-blur">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-black uppercase tracking-[0.18em] text-[#e6b53c]">Live from our scan</p>
+                  <h2 className="mt-1 text-sm font-black text-[#f4f7ff]">{preview.title}</h2>
+                  <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">{preview.subtitle}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[10px] font-semibold text-[#7f93b8]">As of {preview.asOf} IST</p>
+                  {preview.breadth50 != null && (
+                    <p className="mt-1 text-[10px] font-semibold text-[#9db0d0]">Breadth (50-DMA): <span className="text-[#e8eefb]">{preview.breadth50.toFixed(0)}%</span></p>
+                  )}
+                </div>
+              </div>
+              <div className="mt-3 overflow-hidden rounded-xl border border-[#1b2a42]">
+                <div className="grid grid-cols-[minmax(0,1.2fr)_auto_auto] gap-2 border-b border-[#1b2a42] bg-[#0a1730] px-3 py-2 text-[9px] font-black uppercase tracking-[0.14em] text-[#7f93b8]">
+                  <span>Stock</span><span className="text-right">RS</span><span className="text-right">Status</span>
+                </div>
+                <ul className="divide-y divide-[#16243d]">
+                  {preview.items.slice(0, 8).map((item) => (
+                    <li key={item.symbol} className="grid grid-cols-[minmax(0,1.2fr)_auto_auto] items-center gap-2 px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-bold text-[#e8eefb]">
+                          <span className="text-[#f4f7ff]">{item.symbol}</span>
+                          <span className="ml-1.5 font-semibold text-[#7f93b8]">{formatInr(item.price)}</span>
+                        </p>
+                        <p className="truncate text-[10px] text-[#7f93b8]">{item.name}</p>
+                      </div>
+                      <span className="text-right font-mono text-[10px] font-semibold text-[#b9c9e6]">{item.rs}</span>
+                      <span className={`inline-flex justify-self-end rounded-full px-2 py-0.5 text-[9px] font-bold ${TONE_CLASS[item.tone]}`}>{item.status}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <p className="mt-2 text-[10px] leading-4 text-[#6f86ad]">
+                Real scan output ({preview.source}). For education/research only — not investment advice or a recommendation.
+              </p>
+            </div>
+          ) : (
+            <ul className="auth-features mt-8 grid max-w-xl gap-4 sm:grid-cols-2">
+              <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M4 19h16M6 16V9m6 7V5m6 11v-7" strokeLinecap="round" />
+                </svg>
+                <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Today at a glance</p>
+                <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Market breadth and curated Traders Adda Picks in one daily view.</p>
+              </li>
+              <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4.5 4.5M8 12l2-2.5 2 2L15 8" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Find setups faster</p>
+                <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Swing stages, breakout bases, and custom screeners across the NSE universe.</p>
+              </li>
+              <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-1M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2" strokeLinecap="round" />
+                  <path d="m9 14 2 2 4-5" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Plan &amp; track</p>
+                <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Trade plans, watchlist, positions, and a paper journal to stay disciplined.</p>
+              </li>
+              <li className="rounded-2xl border border-[#1b2a42] bg-[#081225]/70 p-4">
+                <svg viewBox="0 0 24 24" className="h-5 w-5 text-[#e6b53c]" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                  <path d="M12 3 5 6v5.5c0 4.2 2.9 7.5 7 9.5 4.1-2 7-5.3 7-9.5V6l-7-3Z" strokeLinejoin="round" />
+                  <path d="M12 8v4l2.5 1.5" strokeLinecap="round" />
+                </svg>
+                <p className="mt-2.5 text-xs font-black text-[#e8eefb]">Timely alerts</p>
+                <p className="mt-1 text-[11px] leading-5 text-[#8fa4c7]">Optional Telegram updates when key setup conditions change.</p>
+              </li>
+            </ul>
+          )}
           <p className="mt-4 max-w-xl text-[11px] leading-5 text-[#7f93b8]">Built for NSE research. Research only — not investment advice.</p>
 
           <PreviewChart />
@@ -276,14 +347,34 @@ export function AuthForm({ googleEnabled }: { googleEnabled: boolean }) {
             <p className="mt-2 text-sm leading-6 text-[#9db0d0]">
               Pick up your watchlist, scan results and trade plans where you left them.
             </p>
-            <ul className="mt-4 grid grid-cols-2 gap-2 lg:hidden" aria-label="Workspace highlights">
-              {["Market breadth & picks", "Swing & breakout scanners", "Trade plans & tracking", "Optional Telegram alerts"].map((item) => (
-                <li key={item} className="flex items-start gap-2 rounded-lg border border-[#1b2a42] bg-[#081225]/70 px-2.5 py-2 text-[10.5px] font-semibold leading-4 text-[#b8c9e6]">
-                  <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#e6b53c]" aria-hidden="true" />
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
+            {preview && preview.items.length > 0 ? (
+              <div className="mt-4 rounded-xl border border-[#1b2a42] bg-[#081225]/70 p-3 lg:hidden">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#e6b53c]">Live picks from our scan</p>
+                  <p className="text-[9px] text-[#7f93b8]">{preview.asOf} IST</p>
+                </div>
+                <ul className="mt-2 divide-y divide-[#16243d]">
+                  {preview.items.slice(0, 5).map((item) => (
+                    <li key={item.symbol} className="flex items-center justify-between gap-2 py-1.5">
+                      <div className="min-w-0">
+                        <p className="truncate text-[11px] font-bold text-[#e8eefb]">{item.symbol} <span className="font-semibold text-[#7f93b8]">{formatInr(item.price)}</span></p>
+                      </div>
+                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ${TONE_CLASS[item.tone]}`}>{item.status}</span>
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-[9px] leading-4 text-[#6f86ad]">Real scan output. Research only — not investment advice.</p>
+              </div>
+            ) : (
+              <ul className="mt-4 grid grid-cols-2 gap-2 lg:hidden" aria-label="Workspace highlights">
+                {["Market breadth & picks", "Swing & breakout scanners", "Trade plans & tracking", "Optional Telegram alerts"].map((item) => (
+                  <li key={item} className="flex items-start gap-2 rounded-lg border border-[#1b2a42] bg-[#081225]/70 px-2.5 py-2 text-[10.5px] font-semibold leading-4 text-[#b8c9e6]">
+                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#e6b53c]" aria-hidden="true" />
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
 
             {googleEnabled ? (
               <button
