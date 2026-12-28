@@ -25,6 +25,7 @@ import { marketPulse } from "@/lib/screen/marketPulse";
 import { dashboardMetricRows, type DashboardMetric } from "@/lib/screen/dashboardMetrics";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import type { MorningBriefIdea } from "@/lib/screen/morningBrief";
+import { sectorHeatLines } from "@/lib/screen/sectorHeatmap";
 import { useGlobalCues } from "@/hooks/useGlobalCues";
 import type { RsiEdgeSourcePayload } from "@/lib/screen/rsiEdgeSource";
 import { displayScannerSourceText } from "@/lib/screen/scannerSourceDisplay";
@@ -310,6 +311,7 @@ export function CommandCenter({
     [regime.breadth50, rows],
   );
   const sectors = useMemo(() => groupScanBySector(marketRows), [marketRows]);
+  const sectorHeat = useMemo(() => sectorHeatLines(marketRows), [marketRows]);
   const changes = useMemo(() => sessionChanges(scan?.feed ?? []), [scan]);
 
   const buyReady = buyIdeas.filter((idea) => idea.signal.status.key === "buy-ready").length;
@@ -403,7 +405,7 @@ export function CommandCenter({
                 <NavIcon name="chevron-down" />
               </summary>
               <div className="border-t border-border p-3 sm:p-4">
-                <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} />
+                <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} sectorHeat={sectorHeat} />
               </div>
             </details>
           </div>

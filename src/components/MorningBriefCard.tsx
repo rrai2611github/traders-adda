@@ -9,6 +9,8 @@ import {
   type MorningBriefIdea,
 } from "@/lib/screen/morningBrief";
 import { EmptyState, LoadingState } from "./WorkspaceShell";
+import { DailyBriefBoard } from "./DailyBriefBoard";
+import type { SectorHeatLine } from "@/lib/screen/sectorHeatmap";
 
 const BIAS_STYLES: Record<BiasKey, { badge: string; text: string; dot: string }> = {
   "strong-up": { badge: "border-emerald-200 bg-emerald-50 text-emerald-700", text: "text-emerald-700", dot: "bg-emerald-500" },
@@ -57,12 +59,14 @@ export function MorningBriefCard({
   sessionLabel,
   ideas,
   horizonLabel,
+  sectorHeat,
 }: {
   cues: MarketCues | null;
   error: boolean;
   sessionLabel: string;
   ideas: ReadonlyArray<MorningBriefIdea>;
   horizonLabel: string;
+  sectorHeat?: ReadonlyArray<SectorHeatLine> | null;
 }) {
   const brief = useMemo(
     () =>
@@ -103,13 +107,23 @@ export function MorningBriefCard({
       )}
       {!brief && !error && <div className="mt-4"><LoadingState rows={4} message="Loading overnight global cues…" /></div>}
 
-      {brief && (
+      {brief && cues && (
         <>
           {error && (
             <p role="status" className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-[11px] font-semibold text-amber-800">
               Cue refresh failed — showing the last successful fetch.
             </p>
           )}
+
+          <div className="mt-4">
+            <DailyBriefBoard
+              brief={brief}
+              cues={cues}
+              actionable={ideas.slice(0, 5).map((idea) => ({ symbol: idea.symbol, status: idea.statusLabel, price: idea.entry }))}
+              sectorHeat={sectorHeat}
+              generatedAt={cues.generatedAt}
+            />
+          </div>
 
           <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
             <div className="flex flex-wrap items-center gap-2">

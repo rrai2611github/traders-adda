@@ -30,6 +30,9 @@ import { fetchIndiaHeadlines } from "@/lib/market/indiaNews";
 import type { Top5Pick } from "@/lib/screen/weeklyTop5";
 import { marketEmailBlockReason, marketEmailCalendarWarning, requireMarketEmailDay } from "./marketEmailPolicy";
 import { recordScheduledEmailSkip, scheduledEmailBlockReason } from "./emailScheduleActivity";
+import { GET as screenGET } from "@/app/api/market/screen/route";
+import { sectorHeatLines } from "@/lib/screen/sectorHeatmap.ts";
+import { getResultsDates } from "@/lib/market/boardMeetings.ts";
 
 export { preOpenSlotKey };
 
@@ -164,9 +167,32 @@ export async function buildPreOpenPreview(now: number = Date.now(), options: { f
   // Major India market headlines (public feeds, last 24 hours). Never blocks the email: a feed that fails just adds nothing.
   const headlines = await fetchIndiaHeadlines(now);
 
+  // Broker-style brief extras: sector heat from the same rows as the app's heatmap, and today's NSE results dates.
+  // Neither is required for the email to go out.
+  const [screenResult, resultsResult] = await Promise.allSettled([screenGET(), getResultsDates(istDateKey(now))]);
+  let sectorHeat: ReturnType<typeof sectorHeatLines> | null = null;
+  if (screenResult.status === "fulfilled" && screenResult.value.ok) {
+    try {
+      const screen = await screenResult.value.json();
+      sectorHeat = sectorHeatLines(screen.rows ?? []);
+    } catch (error) {
+      console.error("[email] sector heat skipped:", error instanceof Error ? error.message : error);
+    }
+  }
+  const todayIso = istDateKey(now);
+  const resultsToday = resultsResult.status === "fulfilled" && resultsResult.value
+    ? Object.entries(resultsResult.value.dates)
+        .filter(([, date]) => date === todayIso)
+        .map(([symbol]) => symbol)
+        .sort()
+    : [];
+
   // What the email lists, kept for the email track record (never part of the message itself).
   const emailed = { topPicks: topPicks?.picks ?? null, top5: top5?.picks ?? null };
-  return { brief, outlook, table, emailed, ...buildPreOpenEmail(brief, table, regimeLine(table), now, state.payload.highBreakouts ?? null, outlook, top5, topPicks, briefing, headlines) };
+  return {
+    brief, outlook, table, emailed,
+    ...buildPreOpenEmail(brief, table, regimeLine(table), now, state.payload.highBreakouts ?? null, outlook, top5, topPicks, briefing, headlines, { sectorHeat, resultsToday }),
+  };
 }
 
 export function preOpenEmailStatus() {

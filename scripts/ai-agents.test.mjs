@@ -91,7 +91,9 @@ test("the pre-open email shows the briefing first, and says when AI wrote it", (
   assert.match(ai.html, /written by AI from the facts below/);
   assert.match(ai.html, /• Setup check not passed\.<br>• Paper trade only\./);
   assert.match(ai.text, /TODAY AT A GLANCE \(written by AI from the facts in this email\)\n- Setup check not passed\./);
-  assert.ok(ai.html.indexOf("Today at a glance") < ai.html.indexOf("Market outlook"));
+  // The AI glance leads the research-detail section, after the broker-style Daily Market Brief sheet.
+  assert.ok(ai.html.indexOf("Traders Adda research detail") < ai.html.indexOf("Today at a glance"));
+  assert.ok(ai.html.indexOf("Today at a glance") < ai.html.indexOf(">Market outlook<"));
   const plain = buildPreOpenEmail(brief, table, "", Date.parse("2026-10-30T09:00:00+05:30"), null, null, null, null, { lines: ["Paper trade only."], ai: false });
   assert.doesNotMatch(plain.html, /written by AI/);
   assert.match(plain.html, /Today at a glance/);

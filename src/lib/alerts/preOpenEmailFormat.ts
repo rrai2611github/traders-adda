@@ -20,6 +20,9 @@ import {
   highBreakoutsVisible,
   type HighBreakoutSection,
 } from "../screen/highBreakout.ts";
+import { buildDailyBrief, formatDailyBriefText, type DailyBriefActionable } from "../screen/dailyBrief.ts";
+import type { SectorHeatLine } from "../screen/sectorHeatmap.ts";
+import { dailyBriefHeader, dailyBriefSheetHtml } from "./dailyBriefEmail.ts";
 
 /**
  * Pre-open briefing email.
@@ -76,6 +79,10 @@ export function buildPreOpenEmail(
   topPicks: TopPicksEmailInput | null = null,
   briefing: { lines: string[]; ai: boolean } | null = null,
   headlines: ReadonlyArray<Headline> | null = null,
+  dailyBriefExtras: {
+    sectorHeat?: ReadonlyArray<SectorHeatLine> | null;
+    resultsToday?: ReadonlyArray<string> | null;
+  } | null = null,
 ): PreOpenEmail {
   const time = new Intl.DateTimeFormat("en-IN", {
     timeZone: "Asia/Kolkata",
@@ -94,6 +101,23 @@ export function buildPreOpenEmail(
   const priceWord = ps && !ps.live ? "Last price" : "CMP";
   const rows = table.rows.slice(0, 10);
   const watchRows = (table.watch ?? []).slice(0, 5);
+  // The broker-style brief's "Actionable" row uses only names from our own rule-based scans.
+  const PICK_STATUS: Record<string, string> = { ready: "Buy ready", broke: "Just broke out", watch: "Watch", extended: "Extended" };
+  const actionable: DailyBriefActionable[] = topPicks?.picks?.length
+    ? [...topPicks.picks]
+        .sort((a, b) => Number(b.tag === "ready" || b.tag === "broke") - Number(a.tag === "ready" || a.tag === "broke"))
+        .slice(0, 5)
+        .map((p) => ({ symbol: p.symbol, status: PICK_STATUS[p.tag] ?? p.analysis.status, price: p.price }))
+    : (rows.length ? rows : watchRows).slice(0, 5).map((r) => ({ symbol: r.symbol, status: r.statusLabel, price: r.close }));
+  const sheet = buildDailyBrief({
+    brief,
+    outlook: o,
+    headlines,
+    sectorHeat: dailyBriefExtras?.sectorHeat,
+    actionable,
+    resultsToday: dailyBriefExtras?.resultsToday,
+    generatedAt,
+  });
   // The shared footer repeats the risk and advice caveats this email states in its own words.
   const footerLines = table.footer.filter(
     (line) => !/no sure shots|investment advice/i.test(line) && !isPlanFooterLine(line),
@@ -214,22 +238,20 @@ export function buildPreOpenEmail(
     ? `<div style="padding-top:5px;color:${AMBER}">Unavailable this morning: ${esc(brief.unavailable.join(", "))}.</div>`
     : "";
 
-  const style = LABEL_STYLE[o.label];
+  const style = LABEL_STYLE[o.label] ?? LABEL_STYLE.Neutral;
   const gapText = o.gift ? `${signed(o.gift.gapPercent)}%` : "—";
   const kpi = (value: string, label: string, color: string) => `<td class="kpi" width="33%" style="padding:0 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0e1a2e;border:1px solid #223350;border-radius:16px"><tr><td style="padding:10px 12px 9px 12px">
     <div class="kpiv" style="font:800 26px/1 ${FONT};color:${color};letter-spacing:-1px">${value}</div>
     <div class="kpil" style="font:600 10px ${FONT};letter-spacing:1px;text-transform:uppercase;color:#8ea0bd;padding-top:5px">${label}</div></td></tr></table></td>`;
-  const headerHtml = `<tr><td style="background:${BRAND.green};height:4px;font-size:0;line-height:0">&nbsp;</td></tr>
-  <tr><td class="pad" bgcolor="${BRAND.canvas}" style="background:${BRAND.canvas};background-image:linear-gradient(135deg,#020814 0%,#0a2233 55%,#0c3a2c 100%);padding:18px 22px 16px 22px">
+  const headerHtml = `${dailyBriefHeader(sheet)}
+  <tr><td class="pad" style="background:#f8fafc;border-bottom:1px solid ${LINE};padding:11px 22px 12px 22px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td style="vertical-align:middle;padding-right:12px"><div style="font:800 11px ${FONT};letter-spacing:2px;color:${BRAND.green}">● PRE-OPEN BRIEF</div>
-        <div class="hero" style="font:800 24px/1.2 ${FONT};color:#ffffff;letter-spacing:-0.6px;padding-top:6px">${esc(o.label)} outlook for today</div>
-        <div style="font:400 13px/1.5 ${FONT};color:#94a3b8;padding-top:5px">${esc(time)} IST · based on ${esc(brief.sessionLabel)}</div></td>
-      <td width="96" align="right" style="vertical-align:middle"><img class="logo" src="cid:${LOGO_CID}" width="96" alt="Traders Adda" style="display:block;width:96px;height:auto;border:0"></td></tr></table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr><td style="background:${style.solid}22;border:1px solid ${style.solid}66;border-radius:12px;padding:8px 12px">
-      <div style="font:800 12px ${FONT};letter-spacing:1.2px;color:${style.bg}">${style.icon} ${o.conviction.toUpperCase()} CONVICTION</div>
-      <div style="font:500 13px ${FONT};color:#cbd5e1;padding-top:3px">${esc(brief.bias.label)}${biasPercent}</div></td></tr></table>
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:12px -4px 0 -4px;width:calc(100% + 8px)"><tr>
+      <td style="vertical-align:middle;padding-right:10px">
+        <div class="hero" style="font:800 15px/1.25 ${FONT};color:#0b1a34;letter-spacing:-0.2px">${esc(o.label)} outlook for today</div>
+        <div style="font:500 11px ${FONT};color:${MUTED};padding-top:3px">${esc(time)} IST · based on ${esc(brief.sessionLabel)} · ${style.icon} ${o.conviction.toUpperCase()} CONVICTION · ${esc(brief.bias.label)}${biasPercent}</div>
+      </td>
+    </tr></table>
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:9px -4px 0 -4px;width:calc(100% + 8px)"><tr>
       ${kpi(gapText, "GIFT Nifty gap", o.gift ? (o.gift.gapPercent > 0.15 ? "#4ade80" : o.gift.gapPercent < -0.15 ? "#f87171" : "#ffffff") : "#94a3b8")}
       ${kpi(`${table.breadth ?? "—"}%`, "Market breadth", table.healthy ? BRAND.green : "#fbbf24")}
       ${kpi(String(rows.length || watchRows.length), rows.length ? "Buy ready" : "Watching", rows.length ? BRAND.green : "#93c5fd")}
@@ -264,6 +286,10 @@ ${decision ? `  ${spacer(10)}
   <tr><td class="pad" style="background:#f0fdf4;border-bottom:1px solid #bbf7d0;padding:6px 22px;font:400 11px/1.5 ${FONT};color:#14532d">
     <b>✓ Based on the ${esc(brief.sessionLabel)} close.</b> Levels and ideas are final.
   </td></tr>
+
+  ${dailyBriefSheetHtml(sheet)}
+
+  ${heading("Traders Adda research detail", "outlook, index scenarios and stock plans")}
 
 ${showGlance ? `
   ${heading("Today at a glance", briefing.ai ? "written by AI from the facts below" : "")}
@@ -342,6 +368,10 @@ ${hbSection ? `
     ...(decision ? [`TODAY'S ACTION: ${decision.headline}`, ""] : []),
     `Based on the ${brief.sessionLabel} close. Levels and ideas are final.`,
     "",
+    "── DAILY MARKET BRIEF ──",
+    ...formatDailyBriefText(sheet).split("\n"),
+    "",
+    "── TRADERS ADDA RESEARCH DETAIL ──",
     ...(showGlance && briefing ? ["TODAY AT A GLANCE" + (briefing.ai ? " (written by AI from the facts in this email)" : ""), ...briefing.lines.map((l) => `- ${l}`), ""] : []),
     ...outlookText,
     "OPENING BIAS",
