@@ -58,8 +58,8 @@ export const LOOKS_FOR: ReadonlyArray<LooksForItem> = [
   },
   {
     tag: "Positives and negatives",
-    looksFor: `Fixed graded chart facts from ≥ ${MIN_PROSCONS_SESSIONS} daily sessions across Trend, Strength, Demand and Risk, with a −100…+100 tilt. Rules needing longer history are left out rather than guessed.`,
-    canMiss: "Fundamentals, news and regime changes. Tilt describes the chart; it is not a forecast, a score of winning chances, or a buy/sell signal.",
+    looksFor: `Fixed graded chart facts from ≥ ${MIN_PROSCONS_SESSIONS} daily sessions across Trend, Strength, Demand and Risk, with a −100…+100 tilt. Rules needing longer history are left out rather than guessed. The screener shows the compact +N / −N bar and can sort or filter by tilt.`,
+    canMiss: "Fundamentals, news and regime changes. In our own 2022–2026 daily history, tilt 70+ beat the same-day median stock 53.7% of the time over 20 sessions (50% average, before costs) — a modest descriptive edge, not a forecast, a score of winning chances, or a buy/sell signal.",
   },
   {
     tag: "Support & resistance / chart levels",
@@ -114,7 +114,7 @@ export const VERSIONED_RULES: ReadonlyArray<RuleVersionRow> = [
   { name: "Ready to run", value: `RS ≥ ${READY_RULES.minRs}, ≤ ${READY_RULES.maxUnderPivot}% under pivot, ≤ ${READY_RULES.maxFromHigh}% from high, ≥ ₹${READY_RULES.minTurnoverCr} Cr/day, dry-up ≤ ${READY_RULES.dryUpAt}x, limit ${READY_RULES.limit}` },
   { name: "Stage 2 / bases", value: `50DMA > 200DMA rising over ${STAGE2_BASE_RULES.slopeLookbackSessions} sessions; base ≥ ${STAGE2_BASE_RULES.minBreakoutSessions} sessions; breakout volume ≥ ${STAGE2_BASE_RULES.confirmVolumeRatio}x ${STAGE2_BASE_RULES.volumeAverageSessions}-day average` },
   { name: "Minimum rating history", value: `${MIN_RATED_SESSIONS} completed daily sessions` },
-  { name: "Positives and negatives", value: `≥ ${MIN_PROSCONS_SESSIONS} daily sessions; tilt −100…+100, description only` },
+  { name: "Positives and negatives", value: `≥ ${MIN_PROSCONS_SESSIONS} daily sessions; tilt −100…+100, description only; screener preset tilt ≥ 70` },
   { name: "Top Picks highlights", value: "Up to 6 Buy ready / Just broke out first, up to 10 total, shared across login, email and the in-app Daily Brief" },
   { name: "Freshness windows", value: `${openMin} min scan (open), ${closedMin} min scan (closed), ${quoteMin} min quote; current IST session date required` },
 ];

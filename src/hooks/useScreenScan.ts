@@ -8,6 +8,7 @@ import type { OscillatorScore } from "@/lib/screen/oscillatorScore";
 import type { RsiEdgeFacts } from "@/lib/screen/rsiEdgeScans";
 import type { RelativeVolume, RiskFlag } from "@/lib/screen/riskFlags";
 import type { PriceActionRating } from "@/lib/screen/priceActionRating";
+import type { PnCounts } from "@/lib/screen/prosCons";
 import type { DataHealth } from "@/lib/market/historyQuality";
 import type { Top10ResearchSnapshot } from "@/lib/screen/top10History";
 import type { ResearchAlertEvaluationStatus } from "@/lib/user-research-alerts";
@@ -81,6 +82,8 @@ export interface ScanRow {
   riskFlags?: RiskFlag[];
   /** Price Action Rating 0–100; absent from older cached payloads. */
   paRating?: PriceActionRating;
+  /** Positives / negatives counts and tilt (see prosCons.ts); null when there is too little history, absent from older cached payloads. */
+  pn?: PnCounts | null;
   /** Server-resolved canonical headline status, so every surface reads the same verdict. */
   researchStatus?: ResolvedBuyStatus;
 }

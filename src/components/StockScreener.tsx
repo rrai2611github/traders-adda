@@ -13,6 +13,7 @@ import { useSavedScans } from "@/hooks/useSavedScans";
 import { StockSymbolButton } from "./StockDetailContext";
 import { DataQualityNotice } from "./DataQualityNotice";
 import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
+import { PnBar } from "./PnBar";
 
 const PAGE = 100;
 const STAGES: { key: ScreenerStage; label: string }[] = [
@@ -33,6 +34,7 @@ const COLUMNS: { key: ScreenerSortKey; label: string }[] = [
   { key: "turnoverCr", label: "₹ Cr/day" },
   { key: "mcap", label: "Mkt cap Cr" },
   { key: "baseWk", label: "Base" },
+  { key: "tilt", label: "Positives / negatives" },
 ];
 
 const pct = (value: number | null, digits = 1) => (value == null ? "—" : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value).toFixed(digits)}%`);
@@ -127,11 +129,15 @@ export function StockScreener({ scan, error, loadingMessage, keep, comparisonSym
                 <input type="number" min={0} inputMode="decimal" value={filter.minTurnoverCr ?? ""} onChange={(e) => change({ minTurnoverCr: numberInput(e.target.value) })} placeholder="e.g. 25" className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2" /></label>
               <label className="block"><span className="font-bold text-foreground">Market cap Cr at least</span>
                 <input type="number" min={0} inputMode="decimal" value={filter.minMcapCr ?? ""} onChange={(e) => change({ minMcapCr: numberInput(e.target.value) })} placeholder="e.g. 1000" className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2" /></label>
+              <label className="block"><span className="font-bold text-foreground">Chart tilt at least</span>
+                <input type="number" min={-100} max={100} inputMode="numeric" value={filter.minTilt ?? ""} onChange={(e) => change({ minTilt: numberInput(e.target.value) })} placeholder="70 = strongly positive" className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2" /></label>
+              <label className="block"><span className="font-bold text-foreground">At most this many negatives</span>
+                <input type="number" min={0} inputMode="numeric" value={filter.maxNegatives ?? ""} onChange={(e) => change({ maxNegatives: numberInput(e.target.value) })} placeholder="e.g. 3" className="mt-1 w-full rounded-lg border border-border bg-white px-3 py-2" /></label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={filter.above50} onChange={(e) => change({ above50: e.target.checked })} /><span className="font-bold text-foreground">Price above 50-DMA</span></label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={filter.above200} onChange={(e) => change({ above200: e.target.checked })} /><span className="font-bold text-foreground">Price above 200-DMA</span></label>
               <label className="flex items-center gap-2"><input type="checkbox" checked={filter.liquidOnly} onChange={(e) => change({ liquidOnly: e.target.checked })} /><span className="font-bold text-foreground">Liquid stocks only</span></label>
             </div>
-            <p className="text-[11px] text-muted">When enabled, a moving-average filter excludes stocks with unavailable trend data.</p>
+            <p className="text-[11px] text-muted">When enabled, a moving-average filter excludes stocks with unavailable trend data. Positives and negatives are graded chart facts from the last scan, not a recommendation; open a stock for the rule-by-rule list.</p>
             <div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
               <span className="font-bold text-foreground">Saved scans</span>
               {savedLoading && <span className="text-muted">Loading account scans…</span>}
@@ -187,7 +193,7 @@ export function StockScreener({ scan, error, loadingMessage, keep, comparisonSym
 
           {!matched.length ? <EmptyState title="No stocks match these filters">Loosen a filter, or reset all.</EmptyState> : (
             <div className="max-h-[700px] overflow-auto rounded-xl border border-border">
-              <table className="w-full min-w-[980px] border-separate border-spacing-0 text-left text-xs">
+              <table className="w-full min-w-[1130px] border-separate border-spacing-0 text-left text-xs">
                 <thead className="sticky top-0 z-20 bg-raised text-[11px] uppercase tracking-wide text-muted"><tr>
                   {COLUMNS.map((col, index) => (
                     <th key={col.key} scope="col" aria-sort={sort.key === col.key ? (sort.dir === "asc" ? "ascending" : "descending") : "none"} className={`px-3 py-3 ${index === 0 ? "sticky left-0 z-30 bg-raised px-4" : ""}`}>
@@ -221,12 +227,14 @@ export function StockScreener({ scan, error, loadingMessage, keep, comparisonSym
                     <td className="border-b border-border px-3 py-3 font-mono">{row.turnoverCr == null ? "—" : row.turnoverCr.toLocaleString("en-IN", { maximumFractionDigits: 1 })}</td>
                     <td className="border-b border-border px-3 py-3 font-mono">{row.mcap == null ? "—" : Math.round(row.mcap).toLocaleString("en-IN")}</td>
                     <td className="border-b border-border px-3 py-3">{row.stage ? <><div>{STAGES.find((s) => s.key === row.stage)?.label}</div>{row.baseWk != null && <div className="text-muted">{row.baseWk}w{row.baseDepth != null ? ` · ${row.baseDepth.toFixed(0)}% deep` : ""}</div>}</> : <span className="text-muted">—</span>}</td>
+                    <td className="border-b border-border px-3 py-3"><PnBar pn={row.pn} symbol={row.symbol} /></td>
                   </tr>
                 ))}</tbody>
               </table>
             </div>
           )}
           {matched.length > shown && <button type="button" onClick={() => setShown((n) => n + PAGE)} className="w-full rounded-xl border border-border bg-white py-2 text-xs font-bold hover:border-emerald-300">Show {Math.min(PAGE, matched.length - shown)} more ({(matched.length - shown).toLocaleString("en-IN")} left)</button>}
+          <p className="text-[11px] leading-5 text-muted">The positives / negatives bar describes the chart as of the last scan; open a stock for every named rule. In our own past daily history, tilt 70+ beat the same-day median stock slightly more often than average (53.7% vs 50% over 20 sessions, before costs), so this is a descriptive filter, not a buy signal. <Link href="/playbook#what-it-looks-for" className="font-bold underline">What it looks for / can miss</Link></p>
         </>)}
       </div>
     </WorkspaceFrame>

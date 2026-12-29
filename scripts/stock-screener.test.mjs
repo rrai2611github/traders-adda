@@ -124,7 +124,7 @@ test("saved scans validate persisted filter bounds and normalize optional fields
   const valid = validateSavedScans([{ name: "  Leaders  ", filter: { search: "  TCS ", minRs: 80, stage: "forming" } }]);
   assert.deepEqual(valid, {
     ok: true,
-    scans: [{ name: "Leaders", filter: { search: "TCS", sector: null, stage: "forming", minRs: 80, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, above50: false, above200: false, liquidOnly: true } }],
+    scans: [{ name: "Leaders", filter: { search: "TCS", sector: null, stage: "forming", minRs: 80, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, above50: false, above200: false, liquidOnly: true, minTilt: null, maxNegatives: null } }],
   });
   assert.equal(validateSavedScans([{ name: "Trend", filter: { above50: true, above200: true } }]).ok, true);
   assert.equal(validateSavedScans([{ name: "bad", filter: { minRs: 100 } }]).ok, false);
@@ -132,4 +132,64 @@ test("saved scans validate persisted filter bounds and normalize optional fields
   assert.equal(validateSavedScans([{ name: "bad", filter: { stage: "unknown" } }]).ok, false);
   assert.equal(validateSavedScans([{ name: "same", filter: {} }, { name: "SAME", filter: {} }]).ok, false);
   assert.equal(validateSavedScans(Array.from({ length: MAX_SAVED_SCANS + 1 }, (_, i) => ({ name: `scan-${i}`, filter: {} }))).ok, false);
+  const tilted = validateSavedScans([{ name: "Tilt", filter: { minTilt: 70, maxNegatives: 2 } }]);
+  assert.equal(tilted.ok, true);
+  assert.equal(tilted.scans[0].filter.minTilt, 70);
+  assert.equal(tilted.scans[0].filter.maxNegatives, 2);
+  assert.equal(validateSavedScans([{ name: "bad", filter: { minTilt: 101 } }]).ok, false);
+  assert.equal(validateSavedScans([{ name: "bad", filter: { maxNegatives: -1 } }]).ok, false);
+});
+
+// ---- positives / negatives bar ----
+const withPn = (symbol, pn) => row({ symbol, pn });
+
+test("sorting by tilt puts the highest first, and rows with no counts sink whichever way it is sorted", () => {
+  const rows = [withPn("MID", { p: 8, n: 4, tilt: 30 }), withPn("NONE", undefined), withPn("HIGH", { p: 13, n: 1, tilt: 86 }), withPn("LOW", { p: 2, n: 9, tilt: -64 }), withPn("NULL", null)];
+  assert.deepEqual(sortScreenerRows(rows, { key: "tilt", dir: "desc" }).map((r) => r.symbol).slice(0, 3), ["HIGH", "MID", "LOW"]);
+  assert.deepEqual(sortScreenerRows(rows, { key: "tilt", dir: "asc" }).map((r) => r.symbol).slice(0, 3), ["LOW", "MID", "HIGH"]);
+  for (const dir of ["asc", "desc"]) assert.deepEqual(sortScreenerRows(rows, { key: "tilt", dir }).map((r) => r.symbol).slice(3).sort(), ["NONE", "NULL"]);
+});
+
+test("tilt and negatives filters are inclusive, and a row with no counts fails a set bound but passes when none is set", () => {
+  const strong = withPn("S", { p: 13, n: 1, tilt: 86 }), edge = withPn("E", { p: 5, n: 3, tilt: 35 }), weak = withPn("W", { p: 2, n: 9, tilt: -64 });
+  assert.equal(matchesScreener(edge, f({ minTilt: 35 })), true);
+  assert.equal(matchesScreener(withPn("E2", { p: 5, n: 3, tilt: 34 }), f({ minTilt: 35 })), false);
+  assert.equal(matchesScreener(weak, f({ minTilt: 0 })), false);
+  assert.equal(matchesScreener(strong, f({ minTilt: 35, maxNegatives: 1 })), true);
+  assert.equal(matchesScreener(edge, f({ maxNegatives: 2 })), false);
+  assert.equal(matchesScreener(edge, f({ maxNegatives: 3 })), true);
+  assert.equal(matchesScreener(withPn("N", null), f({ minTilt: -100 })), false);
+  assert.equal(matchesScreener(withPn("N", undefined), f({ maxNegatives: 99 })), false);
+  assert.equal(matchesScreener(withPn("N", null), f()), true);
+  assert.equal(DEFAULT_SCREENER_FILTER.minTilt, null);
+  assert.equal(DEFAULT_SCREENER_FILTER.maxNegatives, null);
+  const preset = SCREENER_PRESETS.find((item) => item.label === "Strongly positive chart (tilt 70+)");
+  assert.ok(preset);
+  assert.equal(matchesScreener(withPn("P", { p: 13, n: 0, tilt: 100 }), { ...DEFAULT_SCREENER_FILTER, ...preset.filter }), true);
+  assert.equal(matchesScreener(withPn("Q", { p: 5, n: 3, tilt: 35 }), { ...DEFAULT_SCREENER_FILTER, ...preset.filter }), false);
+});
+
+test("scans saved before these filters existed still load, and mean no limit", () => {
+  const old = JSON.stringify([{ name: "Old", filter: { search: "", sector: null, stage: null, minRs: 70, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, liquidOnly: true } }]);
+  const [scan] = parseSavedScans(old);
+  assert.equal(scan.filter.minRs, 70);
+  assert.equal(scan.filter.minTilt, null);
+  assert.equal(scan.filter.maxNegatives, null);
+  const kept = parseSavedScans(JSON.stringify([{ name: "New", filter: { ...f({ minTilt: 35, maxNegatives: 2 }) } }]));
+  assert.equal(kept[0].filter.minTilt, 35);
+  assert.equal(kept[0].filter.maxNegatives, 2);
+  assert.equal(parseSavedScans(JSON.stringify([{ name: "Bad", filter: { minTilt: "high" } }]))[0].filter.minTilt, null);
+});
+
+test("the CSV carries positives, negatives and tilt, empty when a row has none", () => {
+  const csv = toScreenerCsv([withPn("A", { p: 13, n: 1, tilt: 86 }), withPn("B", null)]).split("\n");
+  assert.match(csv[0], /,Positives,Negatives,Tilt$/);
+  assert.match(csv[1], /,13,1,86$/);
+  assert.match(csv[2], /,,,$/);
+});
+
+test("stocks tied on tilt are ordered by how many positives they have", () => {
+  const rows = [withPn("FEW", { p: 9, n: 0, tilt: 100 }), withPn("MANY", { p: 18, n: 0, tilt: 100 }), withPn("SOME", { p: 14, n: 0, tilt: 100 })];
+  assert.deepEqual(sortScreenerRows(rows, { key: "tilt", dir: "desc" }).map((r) => r.symbol), ["MANY", "SOME", "FEW"]);
+  assert.deepEqual(sortScreenerRows(rows, { key: "tilt", dir: "asc" }).map((r) => r.symbol), ["FEW", "SOME", "MANY"]);
 });

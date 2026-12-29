@@ -272,3 +272,13 @@ export function prosConsChanges({ candles, rs = null, rsBefore = null }: ProsCon
   return { gained, lost, tilt: now.tilt, tiltBefore: before.tilt, sessions: now.sessions };
 }
 
+/** The compact result a list row carries: how many positives and negatives, and the tilt. The rule-by-rule list stays in the drawer. */
+export interface PnCounts { p: number; n: number; tilt: number }
+
+/** Same rules as `prosAndCons`, reduced to counts for a list row; null when there is too little history. */
+export function pnCounts(input: ProsConsInput): PnCounts | null {
+  const r = prosAndCons(input);
+  return r ? { p: r.positives.length, n: r.negatives.length, tilt: r.tilt } : null;
+}
+
+

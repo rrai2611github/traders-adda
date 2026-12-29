@@ -26,6 +26,8 @@ export interface ScreenerRow {
   stage: ScreenerStage | null;
   baseWk: number | null;
   baseDepth: number | null;
+  /** Positives / negatives counts and tilt; null or absent when not computed. */
+  pn?: { p: number; n: number; tilt: number } | null;
 }
 
 export interface ScreenerFilter {
@@ -39,10 +41,15 @@ export interface ScreenerFilter {
   above50: boolean;
   above200: boolean;
   liquidOnly: boolean;
+  /** Tilt at least (-100 to 100). A row with no pn fails it. */
+  minTilt: number | null;
+  /** At most this many negatives. A row with no pn fails it. */
+  maxNegatives: number | null;
 }
 
 export const DEFAULT_SCREENER_FILTER: ScreenerFilter = {
   search: "", sector: null, stage: null, minRs: null, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, above50: false, above200: false, liquidOnly: true,
+  minTilt: null, maxNegatives: null,
 };
 
 export const SCREENER_PRESETS: { label: string; filter: Partial<ScreenerFilter> }[] = [
@@ -51,6 +58,7 @@ export const SCREENER_PRESETS: { label: string; filter: Partial<ScreenerFilter> 
   { label: "Above 50/200-DMA, RS 70+", filter: { minRs: 70, above50: true, above200: true } },
   { label: "Forming bases, RS 60+", filter: { stage: "forming", minRs: 60 } },
   { label: "Fresh breakouts", filter: { stage: "breakout" } },
+  { label: "Strongly positive chart (tilt 70+)", filter: { minTilt: 70 } },
 ];
 
 export function matchesScreener(row: ScreenerRow, f: ScreenerFilter): boolean {
@@ -65,10 +73,12 @@ export function matchesScreener(row: ScreenerRow, f: ScreenerFilter): boolean {
   if (f.minMcapCr != null && (row.mcap == null || row.mcap < f.minMcapCr)) return false;
   if (f.above50 && (row.vs50 == null || !Number.isFinite(row.vs50) || row.vs50 < 0)) return false;
   if (f.above200 && (row.vs200 == null || !Number.isFinite(row.vs200) || row.vs200 < 0)) return false;
+  if (f.minTilt != null && (row.pn == null || row.pn.tilt < f.minTilt)) return false;
+  if (f.maxNegatives != null && (row.pn == null || row.pn.n > f.maxNegatives)) return false;
   return true;
 }
 
-export type ScreenerSortKey = "symbol" | "price" | "changePercent" | "rs" | "vs50" | "vs200" | "fromHigh" | "turnoverCr" | "mcap" | "baseWk";
+export type ScreenerSortKey = "symbol" | "price" | "changePercent" | "rs" | "vs50" | "vs200" | "fromHigh" | "turnoverCr" | "mcap" | "baseWk" | "tilt";
 export interface ScreenerSort { key: ScreenerSortKey; dir: "asc" | "desc" }
 
 /** Sorts a copy. Blanks always sink to the bottom, whichever way the column is sorted. */
@@ -76,11 +86,13 @@ export function sortScreenerRows<T extends ScreenerRow>(rows: ReadonlyArray<T>, 
   const sign = sort.dir === "asc" ? 1 : -1;
   return [...rows].sort((a, b) => {
     if (sort.key === "symbol") return a.symbol.localeCompare(b.symbol) * sign;
-    const x = a[sort.key];
-    const y = b[sort.key];
+    const x = sort.key === "tilt" ? a.pn?.tilt : a[sort.key];
+    const y = sort.key === "tilt" ? b.pn?.tilt : b[sort.key];
     if (x == null && y == null) return 0;
     if (x == null) return 1;
     if (y == null) return -1;
+    // Many stocks tie at the top tilt (no negatives at all), so more positives breaks the tie.
+    if (sort.key === "tilt" && x === y) return ((a.pn?.p ?? 0) - (b.pn?.p ?? 0)) * sign;
     return (x - y) * sign;
   });
 }
@@ -100,6 +112,9 @@ const CSV_COLUMNS: { header: string; value: (row: ScreenerRow) => string | numbe
   { header: "Stage", value: (r) => r.stage },
   { header: "Base weeks", value: (r) => r.baseWk },
   { header: "Base depth %", value: (r) => r.baseDepth },
+  { header: "Positives", value: (r) => r.pn?.p ?? null },
+  { header: "Negatives", value: (r) => r.pn?.n ?? null },
+  { header: "Tilt", value: (r) => r.pn?.tilt ?? null },
 ];
 
 /** A spreadsheet opens a cell starting with = + - @ as a formula, so text like that is quoted with a leading apostrophe. */
@@ -166,14 +181,16 @@ export function validateSavedScans(value: unknown): SavedScansValidation {
     if (typeof above200 !== "boolean") return { ok: false, error: `The above-200-DMA setting for "${name}" is invalid.` };
     if (typeof liquidOnly !== "boolean") return { ok: false, error: `The liquid-stock setting for "${name}" is invalid.` };
 
-    type NumericFilterKey = "minRs" | "maxFromHigh" | "minTurnoverCr" | "minMcapCr";
+    type NumericFilterKey = "minRs" | "maxFromHigh" | "minTurnoverCr" | "minMcapCr" | "minTilt" | "maxNegatives";
     const bounds: ReadonlyArray<readonly [NumericFilterKey, number, number]> = [
       ["minRs", 1, 99],
       ["maxFromHigh", 0, 1000],
       ["minTurnoverCr", 0, 1_000_000_000],
       ["minMcapCr", 0, 1_000_000_000_000],
+      ["minTilt", -100, 100],
+      ["maxNegatives", 0, 100],
     ];
-    const numeric: Record<NumericFilterKey, number | null> = { minRs: null, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null };
+    const numeric: Record<NumericFilterKey, number | null> = { minRs: null, maxFromHigh: null, minTurnoverCr: null, minMcapCr: null, minTilt: null, maxNegatives: null };
     for (const [field, min, max] of bounds) {
       const current = filter[field] ?? null;
       if (current === null) {
@@ -197,6 +214,8 @@ export function validateSavedScans(value: unknown): SavedScansValidation {
         above50,
         above200,
         liquidOnly,
+        minTilt: numeric.minTilt,
+        maxNegatives: numeric.maxNegatives,
       },
     });
   }
@@ -227,6 +246,9 @@ export function parseSavedScans(raw: string | null): SavedScan[] {
         above50: filter.above50 === true,
         above200: filter.above200 === true,
         liquidOnly: filter.liquidOnly !== false,
+        // Scans saved before these filters existed have neither field: they mean "no limit".
+        minTilt: num(filter.minTilt),
+        maxNegatives: num(filter.maxNegatives),
       },
     });
   }

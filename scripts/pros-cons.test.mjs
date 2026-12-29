@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prosAndCons, prosConsChanges, verdictFor, MIN_SESSIONS, GROUPS, GRADE_TEXT } from "../src/lib/screen/prosCons.ts";
+import { prosAndCons, prosConsChanges, pnCounts, verdictFor, MIN_SESSIONS, GROUPS, GRADE_TEXT } from "../src/lib/screen/prosCons.ts";
 
 const DAY = 86400e3;
 const bar = (i, close, { high = close + 1, low = close - 1, volume = 2_000_000 } = {}) => ({ t: i * DAY, open: close, high, low, close, volume });
@@ -108,4 +108,11 @@ test("the nightly diff is null without two comparable closes, and skips RS unles
   assert.ok(prosConsChanges({ candles: climb(MIN_SESSIONS + 1) }));
   const r = prosConsChanges({ candles: climb(300), rs: 92, rsBefore: 40 });
   assert.ok(r.gained.some((x) => x.id === "rs" && x.from === -1 && x.to === 2));
+});
+
+test("pnCounts is the same answer as the full result, reduced to counts for a list row", () => {
+  const candles = climb(300);
+  const full = prosAndCons({ candles, rs: 90 });
+  assert.deepEqual(pnCounts({ candles, rs: 90 }), { p: full.positives.length, n: full.negatives.length, tilt: full.tilt });
+  assert.equal(pnCounts({ candles: climb(MIN_SESSIONS - 1) }), null);
 });

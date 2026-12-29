@@ -46,6 +46,7 @@ import { scoreOscillators, type OscillatorScore } from "@/lib/screen/oscillatorS
 import { relativeVolume, riskFlags, type RelativeVolume, type RiskFlag } from "@/lib/screen/riskFlags";
 import { measureRsiEdgeFacts, type RsiEdgeFacts } from "@/lib/screen/rsiEdgeScans";
 import { priceActionRating, type PriceActionRating } from "@/lib/screen/priceActionRating";
+import { pnCounts, type PnCounts } from "@/lib/screen/prosCons";
 import { rowSignalDataIssue } from "@/lib/screen/signalTrust";
 import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "@/lib/screen/stockStatus";
 import { buildDashboardCalls } from "@/lib/signalCalls/dashboardCalls";
@@ -111,6 +112,8 @@ interface ScanRow {
   rvol: RelativeVolume | null;
   riskFlags: RiskFlag[];
   paRating: PriceActionRating;
+  /** Compact positives / negatives counts and tilt for the screener bar. */
+  pn: PnCounts | null;
   /** Canonical short-horizon status attached before the response is sent. */
   researchStatus?: ResolvedBuyStatus;
 }
@@ -625,6 +628,8 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
       rvol: relativeVolume(candles, session),
       riskFlags: riskFlags(candles, { vs50: m.vs50, turnoverCr: m.turnoverCr }),
       paRating: priceActionRating(candles, m.turnoverCr),
+      // Positives and negatives for the list bar. m.rs is already assigned here, so the RS rule counts exactly as it does in the drawer.
+      pn: pnCounts({ candles, rs: m.rs }),
     };
 
     const formingFields = (values: FactorValues, source: BaseMeasures | null = m.formingBase, pokes: number = m.formingPokes) => ({
