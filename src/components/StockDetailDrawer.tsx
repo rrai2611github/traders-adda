@@ -39,6 +39,7 @@ import { PaRatingCard } from "./PriceActionRating";
 import { ProChart, type ChartLevel } from "./ProChart";
 import { StockQuickRead } from "./StockQuickRead";
 import { StockSupportResistance } from "./StockSupportResistance";
+import { ProsConsPanel } from "./ProsConsPanel";
 import { CallHistoryCard } from "./CallHistoryCard";
 
 const HORIZONS: { key: BuyHorizon; label: string; holding: string }[] = [
@@ -493,6 +494,7 @@ export function StockDetailDrawer({
               <ProChart candles={chartCandles} levels={levels} symbol={symbol} intraday={fyersCandles != null} />
               <p className="mt-1 text-right text-[11px] text-slate-500">{fyersCandles ? "Chart data: live broker feed (NSE). Daily/weekly/monthly plus 1m-1h intraday. Ratings and levels use the scanner's data." : isAdmin ? "Chart data: delayed market feed. Connect your broker on the Index scalp desk for intraday charts." : "Chart data: delayed market feed."}</p>
             </div>
+            <ProsConsPanel candles={candles} rs={row?.rs ?? null} />
             <StockSupportResistance candles={chartCandles} source={fyersCandles ? "Live broker feed" : "Delayed market feed"} />
             <Card title="Chart context" subtitle="Use chart levels as reference only; confirm with fresh execution data.">
               <div className="flex flex-wrap gap-2 text-xs text-slate-600">
