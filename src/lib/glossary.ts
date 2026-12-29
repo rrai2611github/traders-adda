@@ -12,6 +12,9 @@ export interface GlossaryTerm {
   name: string;
   /** One or two plain sentences. */
   text: string;
+  /** Short plain-language limit shown with the term in tooltips and the guide. */
+  looksFor?: string;
+  canMiss?: string;
 }
 
 export const GLOSSARY: Record<TermKey, GlossaryTerm> = {
@@ -30,22 +33,32 @@ export const GLOSSARY: Record<TermKey, GlossaryTerm> = {
   marketCheck: {
     name: "Market check",
     text: "The share of liquid stocks trading above their own 50-day average. The plan buys only while it is 35% or higher. Under that most stocks are falling and breakouts fail more often, so the plan stays out.",
+    looksFor: "At least 35% of liquid stocks above their 50-day average — the gate used in the ten-year test.",
+    canMiss: "Fast reversals and narrowing leadership before breadth breaks. Not a market forecast.",
   },
   rs: {
     name: "RS (relative strength)",
     text: "A score from 1 to 99 for how much a stock has gained over the past year compared with other stocks. RS 90 means it beat about 90% of them. The plan picks the strongest first.",
+    looksFor: "One-year price performance ranked against other liquid stocks (1–99).",
+    canMiss: "Sudden reversals, news, valuation and already-extended prices. High RS is not a probability of winning.",
   },
   breakout: {
     name: "Breakout",
     text: "A stock closing above the highest price it has reached for a long time. The idea is that nobody is left holding it at a loss above that level, waiting to sell, so it can keep rising.",
+    looksFor: "A close above a prior high, with volume and trend checked alongside it.",
+    canMiss: "False breakouts that fall back, and results gaps. Confirm with fresh prices and your own plan.",
   },
   blueSky: {
     name: displayScreenName("Blue sky"),
     text: "A stock at or near its highest price in years. There are no old, higher prices above it where holders are waiting to get out.",
+    looksFor: "Price at or near a multi-year high with the required strength and liquidity.",
+    canMiss: "A sharp reversal from the high and news that changes the trend.",
   },
   multiYear: {
     name: displayScreenName("Multi-year breakouts"),
     text: "A stock breaking out of a price range that took one to six years to build, while still above its 200-day average.",
+    looksFor: "A close above a one-to-six-year range while above the 200-day average.",
+    canMiss: "Failed breakouts and thin volume. A pattern match is only a candidate.",
   },
   positionSize: {
     name: "Position size",

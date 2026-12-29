@@ -13,6 +13,7 @@ import { SETUP_BREADTH_MIN } from "@/lib/screen/setupGate";
 import { TRADE_STATUS, TRADE_STATUS_ORDER } from "@/lib/screen/tradeStatus";
 import { authClient } from "@/lib/auth-client";
 import { displayScreenName, displayScreenText } from "@/lib/screen/screenDisplayNames";
+import type { Methodology } from "@/lib/screen/methodology";
 
 export interface PlaybookRules { name: string; lines: string[] }
 
@@ -107,6 +108,9 @@ const QUESTIONS: [string, string, string][] = [
   ["What do I hold, and what needs action?", "Positions & strategy", "/positions"],
   ["How is the paper strategy doing?", "Positions & strategy - Live strategy check", "/positions#strategy-check"],
   ["Is the data and automation healthy?", "Results", "/performance"],
+  ["What does each tag look for, and what can it miss?", "What it looks for / What it can miss", "/playbook#what-it-looks-for"],
+  ["When does data update, and why is a number blank?", "Data timing and blank fields", "/playbook#data-timing"],
+  ["Which exact rule versions is the app running?", "Versioned rules", "/playbook#rules-version"],
   ["Explain a stock or the app in plain words", "Assistant", "/assistant"],
 ];
 
@@ -184,7 +188,7 @@ function SizeCalculator() {
   );
 }
 
-export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
+export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; methodology?: Methodology }) {
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
   const steps = isAdmin ? STEPS : STEPS.map((step) => {
@@ -322,6 +326,48 @@ export function PlaybookPage({ rules }: { rules: PlaybookRules }) {
                 ))}
               </ul>
             </Section>
+
+            {methodology && <>
+              <Section id="what-it-looks-for" title="What it looks for / What it can miss"
+                note="Every label and tool in plain words: the fixed rule on one side, its blind spots on the other. Research descriptions, not forecasts or recommendations.">
+                <div className="space-y-2">
+                  {methodology.looksFor.map((item) => (
+                    <article key={item.tag} className="rounded-xl border border-border bg-surface p-4">
+                      <h4 className="font-bold text-foreground">{displayScreenText(item.tag)}</h4>
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        <p className="rounded-lg bg-raised p-3 text-sm leading-6 text-slate-700"><b className="text-emerald-700">What it looks for:</b> {displayScreenText(item.looksFor)}</p>
+                        <p className="rounded-lg bg-raised p-3 text-sm leading-6 text-slate-700"><b className="text-amber-800">What it can miss:</b> {displayScreenText(item.canMiss)}</p>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              </Section>
+
+              <Section id="data-timing" title="When data updates, and why a number is blank"
+                note="The app pauses signals rather than guessing when a feed is stale or a stock is too new.">
+                <div className="overflow-auto rounded-xl border border-slate-200">
+                  <table className="w-full min-w-[560px] text-left text-sm">
+                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">When / where</th><th className="px-4 py-2">What the app does</th></tr></thead>
+                    <tbody>{methodology.timing.map((row) => (
+                      <tr key={row.when} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{row.when}</td><td className="px-4 py-2.5 leading-6 text-slate-700">{row.detail}</td></tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              </Section>
+
+              <Section id="rules-version" title="Versioned rules"
+                note={`Methodology ${methodology.version} · updated ${methodology.updated}. These values come from the live rule constants the scan and checks run on.`}>
+                <div className="overflow-auto rounded-xl border border-slate-200">
+                  <table className="w-full min-w-[520px] text-left text-sm">
+                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Rule</th><th className="px-4 py-2">Current value</th></tr></thead>
+                    <tbody>{methodology.rules.map((row) => (
+                      <tr key={row.name} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{row.name}</td><td className="px-4 py-2.5 leading-6 text-slate-700">{displayScreenText(row.value)}</td></tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+                <p className="mt-3 text-xs leading-5 text-slate-500">Research only. Traders Adda is not a SEBI-registered Investment Adviser or Research Analyst; every order is placed by you in your own broker.</p>
+              </Section>
+            </>}
 
             <Section title="Common mistakes">
               <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">{MISTAKES.map((m) => <li key={m}>{displayScreenText(m)}</li>)}</ul>

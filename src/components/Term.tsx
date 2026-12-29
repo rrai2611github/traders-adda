@@ -48,7 +48,7 @@ export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
     const width = Math.min(POPOVER_WIDTH, window.innerWidth - MARGIN * 2);
     const left = Math.min(Math.max(rect.left, MARGIN), window.innerWidth - width - MARGIN);
     // Below the word, unless there is little room underneath.
-    const below = window.innerHeight - rect.bottom > 190;
+    const below = window.innerHeight - rect.bottom > 235;
     setPlace(below ? { left, width, top: rect.bottom + 6 } : { left, width, bottom: window.innerHeight - rect.top + 6 });
   };
 
@@ -75,6 +75,10 @@ export function Term({ k, children }: { k: TermKey; children?: ReactNode }) {
         >
           <span className="block text-[11px] font-black uppercase tracking-wide text-accent">{term.name}</span>
           {term.text}
+          {(term.looksFor || term.canMiss) && <span className="mt-2 block space-y-1 border-t border-slate-100 pt-2 text-[11px] leading-4">
+            {term.looksFor && <span className="block"><b className="text-emerald-700">Looks for:</b> {term.looksFor}</span>}
+            {term.canMiss && <span className="block"><b className="text-amber-800">Can miss:</b> {term.canMiss}</span>}
+          </span>}
         </span>
       )}
     </>
@@ -88,7 +92,13 @@ export function GlossaryList() {
       {(Object.keys(GLOSSARY) as TermKey[]).map((key) => (
         <div key={key} className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
           <dt className="text-sm font-black text-slate-900">{GLOSSARY[key].name}</dt>
-          <dd className="mt-1 text-[13px] leading-5 text-slate-600">{GLOSSARY[key].text}</dd>
+          <dd className="mt-1 text-[13px] leading-5 text-slate-600">
+            {GLOSSARY[key].text}
+            {(GLOSSARY[key].looksFor || GLOSSARY[key].canMiss) && <span className="mt-2 block space-y-1 border-t border-slate-100 pt-2 text-[12px] leading-5">
+              {GLOSSARY[key].looksFor && <span className="block"><b className="text-emerald-700">What it looks for:</b> {GLOSSARY[key].looksFor}</span>}
+              {GLOSSARY[key].canMiss && <span className="block"><b className="text-amber-800">What it can miss:</b> {GLOSSARY[key].canMiss}</span>}
+            </span>}
+          </dd>
         </div>
       ))}
     </dl>

@@ -10,9 +10,10 @@ export interface ScanFreshnessInput {
   refreshFailure?: ScreenScan["refreshFailure"];
 }
 
-const MAX_SCAN_AGE_MS = 3 * 60_000;
-const MAX_CLOSED_SCAN_AGE_MS = 20 * 60_000;
-const MAX_QUOTE_AGE_MS = 5 * 60_000;
+/** Freshness windows shared with the methodology guide, so the printed numbers cannot drift from the check. */
+export const MAX_SCAN_AGE_MS = 3 * 60_000;
+export const MAX_CLOSED_SCAN_AGE_MS = 20 * 60_000;
+export const MAX_QUOTE_AGE_MS = 5 * 60_000;
 
 function ageIssue(input: ScanFreshnessInput, now: number): string | null {
   if (input.sourceId === "mock") return "Simulated data (not live market data).";

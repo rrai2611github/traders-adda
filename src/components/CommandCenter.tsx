@@ -749,6 +749,8 @@ export function CommandCenter({
               <LinkButton label="Older scanner picks · experimental" onClick={() => onNavigate("picks")} />
               <LinkButton label="Paper trades & journal" onClick={() => onNavigate("journal")} />
               {isAdmin && <a href="/scalp" className="px-2 py-1 text-xs font-bold text-emerald-700">Index Scalp Desk</a>}
+              <Link href="/playbook#what-it-looks-for" className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">What it looks for / misses</Link>
+              <Link href="/playbook#data-timing" className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">Data timing &amp; rules</Link>
               <Link href="/playbook#about" className="rounded-lg px-2 py-1 text-xs font-bold text-emerald-700 hover:bg-emerald-50">About &amp; risk</Link>
             </div>
           </details>
