@@ -18,6 +18,7 @@ interface Payload extends DataHealth {
 }
 
 const LABELS = Object.fromEntries(CHANGE_GROUPS.map((g) => [g.kind, g.label])) as Record<ChangeKind, string>;
+const DIRECTIONS = Object.fromEntries(CHANGE_GROUPS.map((g) => [g.kind, g.direction])) as Record<ChangeKind, "gain" | "loss">;
 const pct = (v: number | null) => (v == null ? "—" : `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}%`);
 
 export function DailyChanges({ keep }: { keep: ((symbol: string) => boolean) | null }) {
@@ -72,7 +73,7 @@ export function DailyChanges({ keep }: { keep: ((symbol: string) => boolean) | n
   return (
     <WorkspaceFrame id="daily-changes" className="scroll-mt-28">
       <WorkspaceHero eyebrow="Setup changes" icon="setups" title="What changed"
-        description="Stocks that crossed a line on the latest session: entered or left Stage 2, broke out of a base, crossed their 50 or 200-day average. Each is a plain fact checked against both sessions, not a score." />
+        description="Stocks that crossed a line on the latest session: entered or left Stage 2, broke out of a base, crossed their 50 or 200-day average. Each row lists the named checks gained and lost, checked against both sessions — not a score." />
       <div className="space-y-4 p-4 sm:p-5">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{error}{data ? " Retained results may be stale." : " No results substituted."}</p>}
         {progress && data && <p role="status" className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">{progress} Retained results may be stale.</p>}
@@ -107,9 +108,9 @@ export function DailyChanges({ keep }: { keep: ((symbol: string) => boolean) | n
           </div>
           {!shown.length ? <EmptyState title={`No stocks in "${group.label}"`}>{sector ? "None in this sector. Try All sectors." : "Nothing crossed this line on the latest session. Empty results are valid."}</EmptyState> : (
             <div className="max-h-[650px] overflow-auto rounded-xl border border-border">
-              <table className="w-full min-w-[760px] border-separate border-spacing-0 text-left text-xs">
+              <table className="w-full min-w-[920px] border-separate border-spacing-0 text-left text-xs">
                 <thead className="sticky top-0 z-20 bg-raised text-[11px] uppercase tracking-wide text-muted"><tr>
-                  <th className="px-4 py-3">Stock</th><th className="px-3 py-3">Close</th><th className="px-3 py-3">Day</th><th className="px-3 py-3">RS</th><th className="px-3 py-3">₹ Cr/day</th><th className="px-3 py-3">Also today</th>
+                  <th className="px-4 py-3">Stock</th><th className="px-3 py-3">Close</th><th className="px-3 py-3">Day</th><th className="px-3 py-3">RS</th><th className="px-3 py-3">₹ Cr/day</th><th className="px-3 py-3">Gained checks</th><th className="px-3 py-3">Lost checks</th>
                 </tr></thead>
                 <tbody>{shown.map((row) => (
                   <tr key={row.symbol} className="odd:bg-white even:bg-slate-50 hover:bg-emerald-50">
@@ -118,7 +119,17 @@ export function DailyChanges({ keep }: { keep: ((symbol: string) => boolean) | n
                     <td className={`border-b border-border px-3 py-3 font-mono ${row.dayChangePercent == null ? "" : toneClass(row.dayChangePercent)}`}>{pct(row.dayChangePercent)}</td>
                     <td className="border-b border-border px-3 py-3 font-mono font-bold text-accent">{row.rs ?? "—"}</td>
                     <td className="border-b border-border px-3 py-3 font-mono">{row.turnoverCr == null ? "—" : row.turnoverCr.toLocaleString("en-IN", { maximumFractionDigits: 1 })}</td>
-                    <td className="border-b border-border px-3 py-3 text-muted">{row.kinds.filter((k) => k !== kind).map((k) => LABELS[k]).join(" · ") || "—"}</td>
+                    {(["gain", "loss"] as const).map((direction) => (
+                      <td key={direction} className="border-b border-border px-3 py-3">
+                        {row.kinds.filter((k) => DIRECTIONS[k] === direction).length
+                          ? <span className={direction === "gain" ? "text-emerald-700" : "text-rose-700"}>
+                              {row.kinds.filter((k) => DIRECTIONS[k] === direction).map((k, index) => (
+                                <span key={k}>{index > 0 && <span className="text-muted"> · </span>}<span className={k === kind ? "font-black" : ""}>{LABELS[k]}</span></span>
+                              ))}
+                            </span>
+                          : <span className="text-muted">—</span>}
+                      </td>
+                    ))}
                   </tr>
                 ))}</tbody>
               </table>

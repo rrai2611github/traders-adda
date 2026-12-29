@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { measureDailyChange, summarizeChanges, changeSentence, groupRows, sectorTally } from "../src/lib/screen/dailyChanges.ts";
+import { readFileSync } from "node:fs";
+import { measureDailyChange, summarizeChanges, changeSentence, groupRows, sectorTally, CHANGE_GROUPS } from "../src/lib/screen/dailyChanges.ts";
 
 const DAY = 86400e3;
 const bar = (i, close, { high = close + 1, low = close - 1, volume = 200_000 } = {}) => ({ t: i * DAY, open: close, high, low, close, volume });
@@ -87,4 +88,14 @@ test("summary, sentence, grouping and sector tally", () => {
   assert.match(changeSentence(summarizeChanges([]), 5), /^No stock entered or left Stage 2/);
   assert.deepEqual(groupRows(rows, "enteredStage2").map((r) => r.symbol), ["A", "B", "C"]); // RS high to low, blanks last
   assert.deepEqual(sectorTally(rows, "enteredStage2"), [{ sector: "Healthcare", count: 2 }]); // the unsectored stock is not tallied
+});
+
+test("every change event has a gained/lost direction and the table shows both named-check columns", () => {
+  assert.equal(new Set(CHANGE_GROUPS.map((g) => g.kind)).size, CHANGE_GROUPS.length);
+  assert.ok(CHANGE_GROUPS.every((g) => g.direction === "gain" || g.direction === "loss"));
+  assert.ok(CHANGE_GROUPS.some((g) => g.direction === "gain") && CHANGE_GROUPS.some((g) => g.direction === "loss"));
+  const component = readFileSync(new URL("../src/components/DailyChanges.tsx", import.meta.url), "utf8");
+  assert.match(component, /Gained checks/);
+  assert.match(component, /Lost checks/);
+  assert.match(component, /DIRECTIONS\[k\] === direction/);
 });

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prosAndCons, verdictFor, MIN_SESSIONS, GROUPS } from "../src/lib/screen/prosCons.ts";
+import { prosAndCons, prosConsChanges, verdictFor, MIN_SESSIONS, GROUPS, GRADE_TEXT } from "../src/lib/screen/prosCons.ts";
 
 const DAY = 86400e3;
 const bar = (i, close, { high = close + 1, low = close - 1, volume = 2_000_000 } = {}) => ({ t: i * DAY, open: close, high, low, close, volume });
@@ -83,4 +83,29 @@ test("every item has a group, a value and a comment, and groups come from the fi
     assert.ok(x.value && x.comment && x.name, x.id);
   }
   assert.equal(new Set([...r.positives, ...r.negatives, ...r.neutral].map((x) => x.id)).size, r.positives.length + r.negatives.length + r.neutral.length, "no rule is listed twice");
+});
+
+test("the nightly diff lists the named rule grades that gained or lost, with both tilts", () => {
+  const base = climb(300, 100, 0.3);
+  // A sharp drop on the last session knocks several trend and risk rules down a grade.
+  const drop = [...base.slice(0, 299), bar(299, base[298].close * 0.88, { volume: 9_000_000 })];
+  const changes = prosConsChanges({ candles: drop });
+  assert.ok(changes);
+  assert.equal(changes.sessions, 300);
+  assert.equal(changes.tiltBefore, prosAndCons({ candles: base }).tilt);
+  assert.equal(changes.tilt, prosAndCons({ candles: drop }).tilt);
+  assert.ok(changes.lost.length > 0, "the sharp down day costs grades");
+  for (const item of [...changes.gained, ...changes.lost]) {
+    assert.ok(item.name && GROUPS.includes(item.group), item.id);
+    assert.ok(item.from !== item.to && GRADE_TEXT[item.from] && GRADE_TEXT[item.to]);
+    assert.equal(item.direction, item.to > item.from ? "gained" : "lost");
+  }
+  assert.equal(changes.gained.some((x) => x.id === "rs"), false, "RS is skipped when yesterday's RS is unknown");
+});
+
+test("the nightly diff is null without two comparable closes, and skips RS unless yesterday's RS is given", () => {
+  assert.equal(prosConsChanges({ candles: climb(MIN_SESSIONS) }), null);
+  assert.ok(prosConsChanges({ candles: climb(MIN_SESSIONS + 1) }));
+  const r = prosConsChanges({ candles: climb(300), rs: 92, rsBefore: 40 });
+  assert.ok(r.gained.some((x) => x.id === "rs" && x.from === -1 && x.to === 2));
 });

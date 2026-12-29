@@ -14,6 +14,7 @@ export type Grade = 2 | 1 | 0 | -1 | -2;
 export type ProsConsGroup = "Trend" | "Strength" | "Demand" | "Risk";
 export const GROUPS: ReadonlyArray<ProsConsGroup> = ["Trend", "Strength", "Demand", "Risk"];
 export const GRADE_LABEL: Record<Exclude<Grade, 0>, string> = { 2: "Excellent", 1: "Good", "-1": "Weak", "-2": "Poor" };
+export const GRADE_TEXT: Record<Grade, string> = { 2: "Excellent", 1: "Good", 0: "Neutral", "-1": "Weak", "-2": "Poor" };
 
 export interface ProsConsItem {
   id: string;
@@ -224,3 +225,50 @@ export function prosAndCons({ candles, rs = null }: ProsConsInput): ProsConsResu
   const tilt = pos + neg === 0 ? 0 : Math.round(((pos - neg) / (pos + neg)) * 100);
   return { positives, negatives, neutral, tilt, verdict: verdictFor(tilt), sessions: n };
 }
+
+export interface ProsConsChange {
+  id: string;
+  name: string;
+  group: ProsConsGroup;
+  from: Grade;
+  to: Grade;
+  direction: "gained" | "lost";
+}
+
+export interface ProsConsChanges {
+  gained: ProsConsChange[];
+  lost: ProsConsChange[];
+  tilt: number;
+  tiltBefore: number;
+  sessions: number;
+}
+
+/**
+ * Which fixed rules changed grade between the last two completed closes, and the tilt on each close.
+ * `rsBefore` is optional: when it is absent, the RS rule is skipped rather than pretending yesterday's RS was neutral.
+ * Like prosAndCons, this describes the chart — it is not a signal.
+ */
+export function prosConsChanges({ candles, rs = null, rsBefore = null }: ProsConsInput & { rsBefore?: number | null }): ProsConsChanges | null {
+  const now = prosAndCons({ candles, rs });
+  const before = prosAndCons({ candles: candles.slice(0, -1), rs: rsBefore });
+  if (!now || !before) return null;
+
+  const previous = new Map([...before.positives, ...before.negatives, ...before.neutral].map((x) => [x.id, x]));
+  const current = new Map([...now.positives, ...now.negatives, ...now.neutral].map((x) => [x.id, x]));
+  const gained: ProsConsChange[] = [];
+  const lost: ProsConsChange[] = [];
+  for (const [id, item] of current) {
+    if (id === "rs" && rsBefore == null) continue;
+    const old = previous.get(id);
+    if (!old || old.grade === item.grade) continue;
+    const change: ProsConsChange = {
+      id, name: item.name, group: item.group, from: old.grade, to: item.grade,
+      direction: item.grade > old.grade ? "gained" : "lost",
+    };
+    (change.direction === "gained" ? gained : lost).push(change);
+  }
+  gained.sort((a, b) => (b.to - b.from) - (a.to - a.from) || a.name.localeCompare(b.name));
+  lost.sort((a, b) => (a.to - a.from) - (b.to - b.from) || a.name.localeCompare(b.name));
+  return { gained, lost, tilt: now.tilt, tiltBefore: before.tilt, sessions: now.sessions };
+}
+

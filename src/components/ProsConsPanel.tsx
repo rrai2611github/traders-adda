@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { Candle } from "@/lib/market/types";
-import { GRADE_LABEL, GROUPS, prosAndCons, type ProsConsItem } from "@/lib/screen/prosCons";
+import { GRADE_LABEL, GRADE_TEXT, GROUPS, prosAndCons, prosConsChanges, type ProsConsChange, type ProsConsItem } from "@/lib/screen/prosCons";
 
 const gradeTone = (grade: number) => grade > 0 ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-800";
 
@@ -35,9 +35,44 @@ function Side({ items, positive }: { items: ProsConsItem[]; positive: boolean })
   );
 }
 
+function ChangeStrip({ changes }: { changes: NonNullable<ReturnType<typeof prosConsChanges>> }) {
+  const render = (items: ProsConsChange[], positive: boolean) => items.length ? (
+    <div>
+      <h4 className={`text-[11px] font-black uppercase tracking-wide ${positive ? "text-emerald-700" : "text-rose-700"}`}>
+        {positive ? "Gained a grade" : "Lost a grade"} ({items.length})
+      </h4>
+      <ul className="mt-1 space-y-1">
+        {items.map((x) => (
+          <li key={x.id} className="text-xs leading-5 text-slate-700">
+            <b>{x.name}:</b> {GRADE_TEXT[x.from]} → {GRADE_TEXT[x.to]}
+          </li>
+        ))}
+      </ul>
+    </div>
+  ) : null;
+  return (
+    <section aria-label="Changed since the previous close" className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-xs font-black text-slate-900">Changed since the previous close</h4>
+        <span className="text-[11px] font-semibold tabular-nums text-slate-600">Tilt {changes.tilt >= 0 ? "+" : "−"}{Math.abs(changes.tilt)}, was {changes.tiltBefore >= 0 ? "+" : "−"}{Math.abs(changes.tiltBefore)}</span>
+      </div>
+      {!changes.gained.length && !changes.lost.length ? (
+        <p className="mt-2 text-xs text-slate-500">No graded rule changed between the last two completed closes.</p>
+      ) : (
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          {render(changes.gained, true)}
+          {render(changes.lost, false)}
+        </div>
+      )}
+      <p className="mt-2 text-[11px] leading-4 text-slate-500">Named rule grades crossing a fixed threshold on two completed closes. RS is not compared because only today&apos;s rating is stored. Description, not a signal.</p>
+    </section>
+  );
+}
+
 /** Positives and negatives: plain graded facts about the chart, from the daily candles the drawer already loaded. */
 export function ProsConsPanel({ candles, rs }: { candles: ReadonlyArray<Candle>; rs?: number | null }) {
   const result = useMemo(() => prosAndCons({ candles, rs }), [candles, rs]);
+  const changes = useMemo(() => prosConsChanges({ candles, rs }), [candles, rs]);
   const [side, setSide] = useState<"p" | "n">("p");
   if (!result) {
     return (
@@ -60,6 +95,7 @@ export function ProsConsPanel({ candles, rs }: { candles: ReadonlyArray<Candle>;
         </div>
         <div className="mt-1 flex justify-between text-[10px] text-slate-500"><span>All negative</span><span>Balanced</span><span>All positive</span></div>
       </div>
+      {changes && <ChangeStrip changes={changes} />}
       <div className="mt-3 flex gap-2" role="group" aria-label="Show">
         <button type="button" aria-pressed={side === "p"} onClick={() => setSide("p")}
           className={`rounded-full border px-3 py-1 text-xs font-bold ${side === "p" ? "border-emerald-600 bg-emerald-50 text-emerald-800" : "border-slate-200 text-slate-600"}`}>Positives {np}</button>
