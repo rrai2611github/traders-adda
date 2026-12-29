@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { buildDailyBrief, formatDailyBriefText } from "../src/lib/screen/dailyBrief.ts";
 import { buildPreOpenEmail } from "../src/lib/alerts/preOpenEmailFormat.ts";
+import { highlightPicks } from "../src/lib/screen/topPicks.ts";
 
 const now = Date.parse("2026-12-28T09:00:00+05:30");
 
@@ -146,6 +147,36 @@ test("on a no-buy day the brief's actionable card says watchlist day without inv
   assert.match(sheet.focusBullets.join(" "), /no Buy-ready idea/);
   const { html } = buildPreOpenEmail(brief(), table([]), "Risk-off", now, null, outlook);
   assert.match(html, /No Buy-ready idea on the last completed close — watchlist day/);
+});
+
+test("the brief's Actionable card shows the same highlighted Top Picks as the login screen", () => {
+  const analysis = { verdict: "buy", status: "Buy now", headline: "", why: [], watchOut: [], plan: null, checklist: [], chips: [], flags: [] };
+  const pick = (symbol, tag, price) => ({ symbol, name: symbol, sector: null, tag, rs: 95, price, ext: 1.2, analysis });
+  const topPicks = {
+    breadth50: 38,
+    size: { key: "paper", label: "Paper trade only", detail: "" },
+    picks: [
+      pick("MENONBE", "broke", 370),
+      pick("AEGISLOG", "broke", 1549.9),
+      pick("HONASA", "broke", 573.1),
+      pick("SAMBHV", "broke", 182.28),
+      pick("ASTRAMICRO", "broke", 1880.4),
+      pick("FORCEMOT", "broke", 26450),
+      pick("WAIT1", "watch", 100),
+      pick("WAIT2", "extended", 200),
+    ],
+  };
+  const { html, text } = buildPreOpenEmail(brief(), table([]), "Cautious", now, null, outlook, null, topPicks);
+  const actionableSection = text.slice(text.indexOf("ACTIONABLE"), text.indexOf("TECHNICAL VIEW"));
+  for (const symbol of ["MENONBE", "AEGISLOG", "HONASA", "SAMBHV", "ASTRAMICRO", "FORCEMOT"]) {
+    assert.match(actionableSection, new RegExp(symbol));
+  }
+  assert.match(actionableSection, /Just broke out/);
+  assert.match(actionableSection, /₹1,549\.9/);
+  assert.doesNotMatch(actionableSection, /WAIT1|WAIT2/);
+  assert.match(html, /Actionable \(rule-based research, not broker triggers\): MENONBE, AEGISLOG, HONASA, SAMBHV, ASTRAMICRO and 1 more/);
+  assert.equal(highlightPicks(topPicks.picks).map((p) => p.symbol).length, 6);
+  assert.equal(highlightPicks([pick("W1", "watch", 1), pick("W2", "extended", 2)], 10).length, 2);
 });
 
 test("HTML escaping applies to actionable names, headlines and sector names", () => {

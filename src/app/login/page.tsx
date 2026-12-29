@@ -5,7 +5,7 @@ import { EQUITIES } from "@/lib/market/universe";
 import { getUniverseSnapshot } from "@/lib/market/universeSnapshot";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { scanUniverse } from "@/lib/screen/scan";
-import { buildTopPicks } from "@/lib/screen/topPicks";
+import { buildTopPicks, highlightPicks } from "@/lib/screen/topPicks";
 import { getWeeklyTop5 } from "@/lib/screen/weeklyTop5Results";
 
 const NAME_BY_SYMBOL = new Map(EQUITIES.map((e) => [e.symbol, e.name]));
@@ -26,8 +26,7 @@ function getLoginPreview(): LoginPreview | null {
     const breadth50 = movingAverageBreadth(eligible, "vs50").percent;
     const top5 = getWeeklyTop5("completed");
     const picks = top5.status === "ready" ? buildTopPicks(eligible, top5.payload.picks) : [];
-    const actionable = picks.filter((p) => p.tag === "ready" || p.tag === "broke").slice(0, 6);
-    const source = picks.length > 0 ? (actionable.length > 0 ? actionable : picks).slice(0, 10) : [];
+    const source = highlightPicks(picks);
     const items = source.map((p) => ({
       symbol: p.symbol,
       name: p.name ?? p.symbol,

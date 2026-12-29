@@ -5,10 +5,12 @@ import type { MarketCues } from "@/lib/market/globalCues";
 import {
   buildDailyBrief,
   formatDailyBriefText,
-  type DailyBriefActionable,
   type DailyBriefSheet,
 } from "@/lib/screen/dailyBrief";
-import type { MorningBrief, MorningBriefIdea } from "@/lib/screen/morningBrief";
+import { buildTopPicks, highlightPicks, TOP_PICK_STATUS_LABEL } from "@/lib/screen/topPicks";
+import { useWeeklyTop5 } from "@/hooks/useWeeklyTop5";
+import type { ScanRow } from "@/hooks/useScreenScan";
+import type { MorningBrief } from "@/lib/screen/morningBrief";
 import type { SectorHeatLine } from "@/lib/screen/sectorHeatmap";
 
 const whole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
@@ -47,17 +49,28 @@ function QuoteRows({ lines }: { lines: ReadonlyArray<{ label: string; value: str
 export function DailyBriefBoard({
   brief,
   cues,
-  actionable,
+  rows,
   sectorHeat,
   generatedAt,
 }: {
   brief: MorningBrief;
   cues: MarketCues;
-  actionable: ReadonlyArray<DailyBriefActionable>;
+  /** Same scan rows as the Traders Adda Picks list on the login screen. */
+  rows: ReadonlyArray<ScanRow>;
   sectorHeat?: ReadonlyArray<SectorHeatLine> | null;
   generatedAt: number;
 }) {
   const [copied, setCopied] = useState(false);
+  const { data: top5 } = useWeeklyTop5();
+  // Exact same merged Top Picks and selection as the login preview.
+  const actionable = useMemo(
+    () => highlightPicks(buildTopPicks(rows, top5?.picks ?? [])).map((p) => ({
+      symbol: p.symbol,
+      status: TOP_PICK_STATUS_LABEL[p.tag],
+      price: p.price,
+    })),
+    [rows, top5],
+  );
   const sheet = useMemo<DailyBriefSheet>(
     () => buildDailyBrief({ brief, headlines: [], actionable, sectorHeat, generatedAt }),
     [brief, actionable, sectorHeat, generatedAt],

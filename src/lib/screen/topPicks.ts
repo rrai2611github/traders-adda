@@ -8,6 +8,24 @@ import { readyToRun, READY_RULES, type ReadyInput } from "./readyToRun.ts";
  */
 export type PickTag = "ready" | "broke" | "watch" | "extended";
 
+/** Status labels shared by the login preview, the pre-open email and the in-app Daily Brief. */
+export const TOP_PICK_STATUS_LABEL: Record<PickTag, string> = {
+  ready: "Buy ready",
+  broke: "Just broke out",
+  watch: "Watch",
+  extended: "Extended",
+};
+
+/**
+ * The highlighted picks shown on the login preview, in the pre-open email's
+ * Actionable card and in the in-app Daily Brief: buyable names first (up to 6),
+ * falling back to the full merged list when nothing is currently actionable.
+ */
+export function highlightPicks<T extends { tag: PickTag }>(picks: ReadonlyArray<T>, limit = 10): T[] {
+  const buyable = picks.filter((p) => p.tag === "ready" || p.tag === "broke").slice(0, 6);
+  return (buyable.length ? buyable : picks).slice(0, limit);
+}
+
 export interface PickRowInput extends ReadyInput {
   price: number;
   pivotPrice: number | null;

@@ -10,6 +10,7 @@ import {
 } from "@/lib/screen/morningBrief";
 import { EmptyState, LoadingState } from "./WorkspaceShell";
 import { DailyBriefBoard } from "./DailyBriefBoard";
+import type { ScanRow } from "@/hooks/useScreenScan";
 import type { SectorHeatLine } from "@/lib/screen/sectorHeatmap";
 
 const BIAS_STYLES: Record<BiasKey, { badge: string; text: string; dot: string }> = {
@@ -60,6 +61,7 @@ export function MorningBriefCard({
   ideas,
   horizonLabel,
   sectorHeat,
+  rows,
 }: {
   cues: MarketCues | null;
   error: boolean;
@@ -67,6 +69,7 @@ export function MorningBriefCard({
   ideas: ReadonlyArray<MorningBriefIdea>;
   horizonLabel: string;
   sectorHeat?: ReadonlyArray<SectorHeatLine> | null;
+  rows: ReadonlyArray<ScanRow>;
 }) {
   const brief = useMemo(
     () =>
@@ -119,7 +122,7 @@ export function MorningBriefCard({
             <DailyBriefBoard
               brief={brief}
               cues={cues}
-              actionable={ideas.slice(0, 5).map((idea) => ({ symbol: idea.symbol, status: idea.statusLabel, price: idea.entry }))}
+              rows={rows}
               sectorHeat={sectorHeat}
               generatedAt={cues.generatedAt}
             />

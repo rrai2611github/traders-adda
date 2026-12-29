@@ -129,7 +129,7 @@ export function buildDailyBrief(input: DailyBriefInput): DailyBriefSheet {
   const sectorNotes = sectorCues(allCueLines);
 
   const biasPercent = brief.bias.score != null ? ` (${signed(brief.bias.score)}%)` : "";
-  const names = (actionable ?? []).filter((a) => a.symbol).slice(0, 5);
+  const names = (actionable ?? []).filter((a) => a.symbol).slice(0, 10);
   const focusBullets: string[] = [];
   if (outlook?.gift) {
     focusBullets.push(
@@ -156,9 +156,10 @@ export function buildDailyBrief(input: DailyBriefInput): DailyBriefSheet {
       `Results today (NSE board meetings): ${shown}${resultsToday.length > 6 ? ` and ${resultsToday.length - 6} more` : ""}.`,
     );
   }
+  const focusNames = names.slice(0, 5);
   focusBullets.push(
     names.length
-      ? `Actionable (rule-based research, not broker triggers): ${names.map((a) => a.symbol).join(", ")}.`
+      ? `Actionable (rule-based research, not broker triggers): ${focusNames.map((a) => a.symbol).join(", ")}${names.length > focusNames.length ? ` and ${names.length - focusNames.length} more` : ""}.`
       : "Actionable: no Buy-ready idea on the last completed close — watchlist day.",
   );
 

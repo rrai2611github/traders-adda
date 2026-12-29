@@ -405,7 +405,7 @@ export function CommandCenter({
                 <NavIcon name="chevron-down" />
               </summary>
               <div className="border-t border-border p-3 sm:p-4">
-                <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} sectorHeat={sectorHeat} />
+                <MorningBriefCard cues={cues.data} error={cues.error} sessionLabel={session ?? "latest session"} ideas={briefIdeas} horizonLabel={horizonLabel} sectorHeat={sectorHeat} rows={marketRows} />
               </div>
             </details>
           </div>

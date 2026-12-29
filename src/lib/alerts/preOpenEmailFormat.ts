@@ -21,6 +21,7 @@ import {
   type HighBreakoutSection,
 } from "../screen/highBreakout.ts";
 import { buildDailyBrief, formatDailyBriefText, type DailyBriefActionable } from "../screen/dailyBrief.ts";
+import { highlightPicks, TOP_PICK_STATUS_LABEL } from "../screen/topPicks.ts";
 import type { SectorHeatLine } from "../screen/sectorHeatmap.ts";
 import { dailyBriefHeader, dailyBriefSheetHtml } from "./dailyBriefEmail.ts";
 
@@ -101,13 +102,9 @@ export function buildPreOpenEmail(
   const priceWord = ps && !ps.live ? "Last price" : "CMP";
   const rows = table.rows.slice(0, 10);
   const watchRows = (table.watch ?? []).slice(0, 5);
-  // The broker-style brief's "Actionable" row uses only names from our own rule-based scans.
-  const PICK_STATUS: Record<string, string> = { ready: "Buy ready", broke: "Just broke out", watch: "Watch", extended: "Extended" };
+  // The broker-style brief's "Actionable" card shows the same highlighted Top Picks as the login screen.
   const actionable: DailyBriefActionable[] = topPicks?.picks?.length
-    ? [...topPicks.picks]
-        .sort((a, b) => Number(b.tag === "ready" || b.tag === "broke") - Number(a.tag === "ready" || a.tag === "broke"))
-        .slice(0, 5)
-        .map((p) => ({ symbol: p.symbol, status: PICK_STATUS[p.tag] ?? p.analysis.status, price: p.price }))
+    ? highlightPicks(topPicks.picks).map((p) => ({ symbol: p.symbol, status: TOP_PICK_STATUS_LABEL[p.tag] ?? p.analysis.status, price: p.price }))
     : (rows.length ? rows : watchRows).slice(0, 5).map((r) => ({ symbol: r.symbol, status: r.statusLabel, price: r.close }));
   const sheet = buildDailyBrief({
     brief,
