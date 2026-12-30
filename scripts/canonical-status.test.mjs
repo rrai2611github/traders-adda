@@ -115,11 +115,11 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   assert.equal(shortCall.target2, canonical.plan.target2);
 
   const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA");
-  assert.match(brief, /MARKET STATUS: 🟢 BUY READY/);
-  assert.match(brief, new RegExp(`Entry Trigger: ₹${canonical.plan.entry.toFixed(2)}`));
-  assert.match(brief, new RegExp(`Stop Loss: ₹${canonical.plan.stop.toFixed(2)}`));
-  assert.match(brief, new RegExp(`Target 1: ₹${canonical.plan.target1.toFixed(2)}`));
-  assert.match(brief, new RegExp(`Target 2: ₹${canonical.plan.target2.toFixed(2)}`));
+  assert.match(brief, /🟢 <b>Status: Buy ready<\/b>/);
+  assert.match(brief, new RegExp(`Entry ₹${canonical.plan.entry.toFixed(2)}`));
+  assert.match(brief, new RegExp(`Stop ₹${canonical.plan.stop.toFixed(2)}`));
+  assert.match(brief, new RegExp(`T1 ₹${canonical.plan.target1.toFixed(2)}`));
+  assert.match(brief, new RegExp(`T2 ₹${canonical.plan.target2.toFixed(2)}`));
   assert.match(brief, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(brief, /https:\/\/traderspro\.trade\//);
 });
@@ -150,7 +150,7 @@ test("stale rows suppress the plan everywhere and cannot be saved as frozen call
   const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA");
   assert.match(brief, /No reference plan available/);
   assert.match(brief, /Data not fresh/);
-  assert.doesNotMatch(brief, /Entry Trigger:/);
+  assert.doesNotMatch(brief, /Entry ₹/);
 });
 
 test("a stale server-resolved status is ignored in favour of a fresh local resolution", () => {
@@ -198,7 +198,7 @@ test("scanner digest and email/image status labels match the canonical short-hor
   assert.equal(table.rows[0].statusLabel, shortStatusLabel("buy-ready"));
   const text = buildScannerAlert(payload, null);
   assert.match(text, /TRADERS ADDA – DAILY SCANNER PICKS/);
-  assert.match(text, /TOP 1 STOCKS TO TRACK/);
+  assert.match(text, /TOP 1 STOCK TO TRACK/);
   assert.match(text, /🟢 BUY READY/);
   assert.match(text, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(text, /https:\/\/traderspro\.trade\//);

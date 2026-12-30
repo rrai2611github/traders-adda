@@ -1,7 +1,7 @@
 import { scannerBuyingStatus } from "../screen/buyingStatus.ts";
 import { type ScannerPayload, type ScannerRow } from "../screen/chartinkScans.ts";
 import { HORIZON_RESEARCH_NOTE } from "../screen/horizonSignal.ts";
-import { shortStatusLabel } from "../screen/tradeStatus.ts";
+import { shortStatusLabel, TRADE_STATUS, type TradeStatusKey } from "../screen/tradeStatus.ts";
 import { ALERT_BRAND } from "./brand.ts";
 import { alertPicks, shortName } from "./scannerAlert.ts";
 import { entryNoteText, entryState, type EntryKind } from "./entryState.ts";
@@ -153,16 +153,21 @@ export function evaluateStateChanges(
   return { events, next };
 }
 
+function statusEmojiFor(status: string): string {
+  const match = Object.entries(TRADE_STATUS).find(([key]) => status.startsWith(TRADE_STATUS[key as TradeStatusKey].label));
+  return match ? `${match[1]} ` : "";
+}
+
 function eventLine(n: number, event: StateChangeEvent): string {
   const plan = event.row.readiness?.plan;
   const state = plan ? entryState(event.price, plan.entry, plan.buyZoneHigh) : null;
   const lines = [
-    `<b>${n}. ${escapeHtml(event.symbol)}</b> - ${escapeHtml(shortName(event.name))} - ${inr(event.price)} (${pct(event.changePercent)})`,
-    `🔔 ${escapeHtml(event.reason)} | <b>${escapeHtml(event.status)}</b>${state ? ` | ${escapeHtml(entryNoteText(state))}` : ""}`,
+    `<b>${n}. ${escapeHtml(event.symbol)}</b> – ${escapeHtml(shortName(event.name))} · Price ${inr(event.price)} (${pct(event.changePercent)})`,
+    `🔔 ${escapeHtml(event.reason)} · ${statusEmojiFor(event.status)}<b>${escapeHtml(event.status)}</b>${state ? ` · ${escapeHtml(entryNoteText(state))}` : ""}`,
   ];
   if (plan) {
     lines.push(
-      `📌 Entry ${inr(plan.entry)} (skip >${inr(plan.buyZoneHigh)}) | SL ${inr(plan.stop)} (-${plan.riskPercent.toFixed(1)}%) | T1 ${inr(plan.target1)} | T2 ${inr(plan.target2)}`,
+      `📌 Entry ${inr(plan.entry)} (skip above ${inr(plan.buyZoneHigh)}) · SL ${inr(plan.stop)} (-${plan.riskPercent.toFixed(1)}%) · T1 ${inr(plan.target1)} · T2 ${inr(plan.target2)}`,
     );
   }
   return lines.join("\n");
@@ -173,8 +178,8 @@ export function buildStateChangeMessage(events: StateChangeEvent[], payload: Sca
     ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(payload.candleTimestamp)
     : payload.sessionDateKey;
   const lines = [
-    `${test ? "[TEST] " : ""}🚨 <b>${escapeHtml(ALERT_BRAND)} - State change alert</b>`,
-    `📅 ${escapeHtml(day)} | Breadth ${payload.breadth.percent == null ? "N/A" : `${payload.breadth.percent}%`} | ${escapeHtml(payload.sessionDateKey)} session`,
+    `${test ? "[TEST] " : ""}🚨 <b>${escapeHtml(ALERT_BRAND)} – State change alert</b>`,
+    `📅 ${escapeHtml(day)} · Breadth ${payload.breadth.percent == null ? "N/A" : `${payload.breadth.percent}%`}`,
     ...events.map((event, i) => eventLine(i + 1, event)),
     `📢 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`,
     `🌐 <b>Website:</b> ${WEBSITE}`,

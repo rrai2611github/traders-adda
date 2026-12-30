@@ -45,30 +45,31 @@ const scan = {
   rows: [row],
 };
 
-test("stock Telegram brief uses canonical status, levels, sizing, odds and links", () => {
+test("stock Telegram brief is short, uses one canonical status and reference levels", () => {
   const message = buildStockAnalysisTelegramMessage(scan, "aaa");
   assert.match(message, /AAA – STOCK ANALYSIS/);
   assert.match(message, /A&amp;B &lt;Industries&gt; \| NSE: AAA/);
-  assert.match(message, /MARKET STATUS: 🟢 BUY READY/);
-  assert.match(message, /Technical Checks: 9\/9 Passed/);
-  assert.match(message, /Failed Check: None/);
-  assert.match(message, /CMP: ₹100\.00 \(\+1\.00%\)/);
+  assert.match(message, /Price ₹100\.00 \(\+1\.00%\)/);
   assert.match(message, /Delayed Feed/);
-  assert.match(message, /Entry Trigger: ₹101\.00/);
-  assert.match(message, /Stop Loss: ₹96\.00 \(-4\.95%\)/);
-  assert.match(message, /Target 1: ₹111\.00/);
-  assert.match(message, /Target 2: ₹116\.00/);
-  assert.match(message, /Avoid Chasing Above: ₹103\.00/);
-  assert.match(message, /Reference Quantity: \d+ shares/);
-  assert.match(message, /Capital Required: Approx\. ₹/);
-  assert.match(message, /Maximum Planned Risk: ₹1,000\.00/);
-  assert.match(message, /Based on 168 historical trades/);
-  assert.match(message, /T1 Hit: 34%/);
-  assert.match(message, /TRADERS ADDA VIEW: BUY READY/);
+  assert.match(message, /🟢 <b>Status: Buy ready<\/b>/);
+  assert.match(message, /☑️ 9 of 9 checks pass\./);
+  assert.match(message, /<b>Where in the move<\/b>/);
+  assert.match(message, /Pivot ₹98\.00/);
+  assert.match(message, /<b>Chart strength<\/b>/);
+  assert.match(message, /RS 90 · PA 82 \(A\)/);
+  assert.match(message, /Entry ₹101\.00 · Stop ₹96\.00 \(−4\.95%\)/);
+  assert.match(message, /T1 ₹111\.00 \(\+9\.90%\) · T2 ₹116\.00 \(\+14\.85%\)/);
+  assert.match(message, /Don't chase above ₹103\.00/);
   assert.match(message, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(message, /https:\/\/traderspro\.trade\//);
   assert.match(message, /Technical research for educational purposes only/);
   assert.match(message, /not buy\/sell recommendations/);
+
+  assert.doesNotMatch(message, /HISTORICAL BACKTEST|Historical Backtest/i);
+  assert.doesNotMatch(message, /POSITION SIZING|Reference Quantity|Capital Required|Maximum Planned Risk/i);
+  assert.doesNotMatch(message, /TRADERS ADDA VIEW|MARKET STATUS|CMP:|SL:|MA30|Mansfield RS/i);
+  assert.doesNotMatch(message, /Based on \d+ historical trades|T1 Hit:|Average Outcome/i);
+  assert.ok(message.length < 1000, `expected a short brief, got ${message.length} characters`);
 });
 
 test("stale row suppresses the plan and states the freshness limitation", () => {
@@ -77,13 +78,13 @@ test("stale row suppresses the plan and states the freshness limitation", () => 
     rows: [{ ...row, dataIssue: "Quote is delayed/stale." }],
   };
   const message = buildStockAnalysisTelegramMessage(staleScan, "AAA");
-  assert.match(message, /MARKET STATUS: 🔴 AVOID/);
+  assert.match(message, /⚪ <b>Status: Avoid<\/b>/);
   assert.match(message, /No reference plan available/);
   assert.match(message, /Data not fresh/);
   assert.match(message, /Quote is delayed\/stale\./);
-  assert.match(message, /TRADERS ADDA VIEW: AVOID \/ NO TRADE/);
-  assert.doesNotMatch(message, /Entry Trigger:/);
-  assert.doesNotMatch(message, /Reference Quantity:/);
+  assert.doesNotMatch(message, /Quote is delayed\/stale\.\./);
+  assert.doesNotMatch(message, /Entry ₹/);
+  assert.doesNotMatch(message, /POSITION SIZING|HISTORICAL BACKTEST/i);
   assert.match(message, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(message, /https:\/\/traderspro\.trade\//);
 });

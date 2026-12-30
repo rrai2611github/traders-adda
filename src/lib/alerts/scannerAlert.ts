@@ -76,9 +76,9 @@ export function shortName(name: string): string {
 
 function statusEmoji(status: "buy-ready" | "watch" | "extended" | "avoid" | "short-ready"): string {
   if (status === "buy-ready") return "🟢 BUY READY";
-  if (status === "watch") return "🟡 WATCH";
+  if (status === "watch") return "🔵 WATCH";
   if (status === "extended") return "🟠 EXTENDED";
-  return "⚪️ AVOID";
+  return "⚪ AVOID";
 }
 
 function scannerRowToPick(row: ScannerRow, source: string): TodaysPick | null {
@@ -112,7 +112,7 @@ function pickLine(n: number, pick: TodaysPick, healthy: boolean): string {
   const pa = pick.pa ? ` | PA: ${pick.pa.score} (${escapeHtml(pick.pa.grade ?? "N/A")})` : "";
   const rs = pick.rs != null ? `RS: ${pick.rs}` : "RS: N/A";
   const num = n === 1 ? "1️⃣" : n === 2 ? "2️⃣" : n === 3 ? "3️⃣" : n === 4 ? "4️⃣" : n === 5 ? "5️⃣" : `${n}.`;
-  return [`${num} <b>${escapeHtml(pick.symbol)}</b> – ${escapeHtml(shortName(pick.name))} ${status}`, `💰 CMP: ${inr(pick.close)}${pick.changePercent != null ? ` (${pct(pick.changePercent, 2)})` : ""}`, `📊 ${rs}${pa}`, `▶️ Entry: ${inr(pick.plan.entry)}`, `🛑 SL: ${inr(pick.plan.stop)}`, `🎯 T1: ${inr(pick.plan.target1)} | T2: ${inr(pick.plan.target2)}`].join("\n");
+  return [`${num} <b>${escapeHtml(pick.symbol)}</b> – ${escapeHtml(shortName(pick.name))} ${status}`, `💰 Price: ${inr(pick.close)}${pick.changePercent != null ? ` (${pct(pick.changePercent, 2)})` : ""}`, `📊 ${rs}${pa}`, `▶️ Entry: ${inr(pick.plan.entry)}`, `🛑 SL: ${inr(pick.plan.stop)}`, `🎯 T1: ${inr(pick.plan.target1)} | T2: ${inr(pick.plan.target2)}`].join("\n");
 }
 
 /** Telegram HTML message, daily scanner picks in the Traders Adda format. */
@@ -127,17 +127,17 @@ export function buildScannerAlert(payload: ScannerPayload, _backtest: BacktestLi
   const summary = healthy
     ? [`✅ <b>BUY-READY SETUPS AVAILABLE</b>`, ``, `${today.buyReadyTotal} stock${today.buyReadyTotal === 1 ? "" : "s"} passed the full checklist across our scanner sources.`].join("\n")
     : [`🚨 <b>NO FRESH BUYS – WAIT & WATCH</b>`, ``, `${today.watchTotal} strong stock${today.watchTotal === 1 ? "" : "s"} ${today.watchTotal === 1 ? "is" : "are"} on our radar, but weak market breadth is preventing fresh buy signals.`].join("\n");
-  const picksBlock = top.length ? [`🔎 <b>TOP ${top.length} STOCKS TO TRACK</b>`, ``, ...top.map((p, i) => pickLine(i + 1, p, healthy))].join("\n\n") : `🔎 <b>TOP STOCKS TO TRACK</b>\n\nNo liquid stock with a valid plan was available today.`;
+  const picksBlock = top.length ? [`🔎 <b>TOP ${top.length} ${top.length === 1 ? "STOCK" : "STOCKS"} TO TRACK</b>`, ``, ...top.map((p, i) => pickLine(i + 1, p, healthy))].join("\n\n") : `🔎 <b>TOP STOCKS TO TRACK</b>\n\nNo liquid stock with a valid plan was available today.`;
 
   const first = top[0];
   const viewLines: string[] = [];
-  if (first) viewLines.push(healthy && first.status === "buy-ready" ? `☑️ ${escapeHtml(first.symbol)} is buy-ready on the current checklist.` : `☑️ ${escapeHtml(first.symbol)} remains on the watchlist.`);
-  if (!healthy) { viewLines.push(`⚠️ Other setups have risk or technical conditions that are not satisfied.`, `🔴 Weak market breadth is the biggest concern.`, ``, `📌 Wait for market confirmation before entering. Buy only above the trigger and avoid chasing gap-ups.`); }
-  else { viewLines.push(`🟢 Market breadth is supportive, but entries still need trigger confirmation.`, ``, `📌 Buy only above the trigger. Avoid chasing gap-ups and keep risk small.`); }
-  viewLines.push(``, `💡 Remember: No trade is better than a bad trade.`);
+  if (first) viewLines.push(healthy && first.status === "buy-ready" ? `☑️ ${escapeHtml(first.symbol)} passes the current checklist.` : `☑️ ${escapeHtml(first.symbol)} stays on the watchlist.`);
+  if (!healthy) { viewLines.push(`⚠️ Some risk or technical checks are not satisfied.`, `🔴 Weak market breadth is the biggest concern.`, ``, `📌 Wait for market confirmation. Reference entry applies only above the trigger; avoid chasing gap-ups.`); }
+  else { viewLines.push(`🟢 Market breadth is supportive; entries still need a trigger move.`, ``, `📌 Reference entry applies only above the trigger. Avoid chasing gap-ups and keep risk small.`); }
+  viewLines.push(``, `💡 No trade is better than a bad trade.`);
 
-  const footer = [`🔗 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`, `🌐 <b>Website:</b> ${WEBSITE}`, ``, `⚠️ <i>Technical research for educational purposes only. Levels are indicative, not buy/sell recommendations. Always verify live prices and maintain proper risk management.</i>`].join("\n");
-  return [header, "", summary, "", RULE, "", picksBlock, "", RULE, "", `🧭 <b>TODAY’S TRADERS ADDA VIEW</b>`, "", ...viewLines, "", footer].join("\n");
+  const footer = [`🔗 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`, `🌐 <b>Website:</b> ${WEBSITE}`, ``, `⚠️ <i>Technical research for educational purposes only. Levels are indicative, not buy/sell recommendations. Verify live prices and manage your risk.</i>`].join("\n");
+  return [header, "", summary, "", RULE, "", picksBlock, "", RULE, "", `🧭 <b>TODAY’S VIEW</b>`, "", ...viewLines, "", footer].join("\n");
 }
 
 export type PickStatus = "buy" | "watch" | "weak";
