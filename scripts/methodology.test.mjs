@@ -72,7 +72,7 @@ test("the timing table explains session hours, stale scans, blank fields and del
 
 test("the versioned rules carry the tested plan and the shared Top Picks rule", () => {
   const text = VERSIONED_RULES.map((x) => `${x.name} ${x.value}`).join(" ");
-  for (const fragment of ["12% stop", "50-day average", "2% account risk", "20% single-stock cap", "10 positions", "3 new buys a day", "Up to 6 Buy ready / Just broke out", "Breakout checklist (chart tab)", METHODOLOGY_VERSION]) {
+  for (const fragment of ["12% stop", "50-day average", "2% account risk", "20% single-stock cap", "10 positions", "3 new buys a day", "Up to 6 Near pivot / Just broke out", "Breakout checklist (chart tab)", METHODOLOGY_VERSION]) {
     assert.ok(text.includes(fragment), `versioned rules should mention "${fragment}"`);
   }
 });

@@ -62,7 +62,7 @@ const STEPS: Step[] = [
   {
     title: "Read the status",
     where: [{ label: "Click any symbol to open its drawer", href: "/" }, { label: "Statuses & tools in this Guide", href: "/playbook#status-meanings" }],
-    doThis: <>Every stock carries one status, used everywhere in the app. Act only on <b>Buy ready</b>. Do not chase <b>Extended</b>: wait for a pullback. <b>Watch</b> means the stock passes but the market check does not yet. Tags like <b>Just broke out</b> or scores like RS describe one layer; they do not replace the status.</>,
+    doThis: <>Every stock carries one status, used everywhere in the app. Act only on <b>Buy ready</b>. Do not chase <b>Extended</b>: wait for a pullback. <b>Watch</b> means the stock passes but the market check does not yet. Top Picks tags like <b>Near pivot</b> or <b>Just broke out</b>, and scores like RS, describe one layer; they do not replace the status.</>,
     watch: <>Ratings and scores explain a status. They are the share of checks passed, not a chance of winning.</>,
   },
   {
@@ -127,22 +127,11 @@ const QUESTIONS: [string, string, string][] = [
   ["Explain a stock or the app in plain words", "Assistant", "/assistant"],
 ];
 
-/** Status-like scales that describe one layer; they do not compete with the single stock status. */
+/** Everything beyond the one stock status fits into three supporting answers. */
 const OTHER_LABELS: [string, string, string][] = [
-  ["Top Picks tags", "Buy ready · Just broke out · Watch · Extended", "Labels on the highlighted picks list. 'Just broke out' means near the pivot, not that every Buy ready check passed."],
-  ["Action verdict", "Buy plan ready · Paper trade · Wait · Do not chase", "Wraps the stock status with the market gate and results timing. Never an order."],
-  ["Daily scan stages", "Forming · Breakout · Climbing · Played out", "Where a base or breakout episode sits in the daily scan."],
-  ["Pattern row states", "Building · Early in range · Ready to break out · Late base · Fresh breakout · Actionable · Extended · Broken · Played out", "Fine-grained badges inside the live pattern tables."],
-  ["Weekly swing stages", "Stage 1 Basing · Stage 2 Advancing · Stage 3 Topping · Stage 4 Declining", "Rule-based Weinstein approximation on weekly candles. Different from the daily 'Stage 2 trend' used by Breakout bases and Sector Stage 2."],
-  ["Check states & checklist verdict", "✓ pass · ! warn · ✕ fail · – na  →  Meets rules / Partly / Not yet", "Unknown or missing data is never a pass."],
-  ["Breakout checklist", "✓ pass · ✕ fail · – na", "Four descriptive checks on the last completed close in the drawer's Chart tab; not a signal."],
-  ["Positives & negatives", "Excellent · Good · Neutral · Weak · Poor; tilt −100…+100", "Graded chart facts and their balance. Description only, even for a tilt of 70+."],
-  ["Price Action rating", "A+ · A · B · C · D; Rated · Illiquid · Not rated", "0–100 quality rating. Not a probability of winning."],
-  ["Oscillator vote", "Strong · Bullish · Neutral · Bearish", "Aggregate of five oscillator votes."],
-  ["Market readings", "Mood: Bullish · Constructive · Neutral · Cautious · Bearish · No data | Regime: Risk-on · Selective · Risk-off | Outlook: Bullish · Bearish · Neutral", "Three separate market descriptions; not the same as the 35% breadth gate that decides real buys."],
-  ["Confluence", "No confluence · 1 family · Confirmed · High confluence", "Count of independent bullish scanner families, with a warning when bullish and bearish families conflict."],
-  ["Risk flags", "Gap fade · Climax run · Extended · Thin liquidity · Light breakout (high / caution)", "A high-severity flag holds Buy ready at Watch."],
-  ["Unrated & horizons", "Loading · Recently listed · Below floor · No data | Short term · Medium term · Long term", "Why a stock has no status yet, and which holding horizon a buy plan uses."],
+  ["1 · Where in the move?", "Forming · Breakout · Climbing · Played out | Weekly: Stage 1 Basing · Stage 2 Advancing · Stage 3 Topping · Stage 4 Declining", "Phase of a base or trend, never a verdict. Inside Live Pattern tables you can still filter the finer states (Coiled, Near pivot, In buy zone, etc.) and read their rules in a tooltip. Weekly stages are separate from the daily 'Stage 2 uptrend' used by Breakout bases and Sector Stage 2."],
+  ["2 · How strong is the chart?", "One line: +N / −N (tilt) · PA A+…D · Momentum Strong/Bullish/Neutral/Bearish · N/5 scanner families", "Graded chart facts, quality and momentum in one Chart evidence line on the drawer's Chart tab, with every named rule below it. Descriptive only — never a probability of winning or a buy signal, including a tilt of 70+."],
+  ["3 · Is it safe to act today?", "Setup check passed / not passed · Risk flags · Results in N days · Market mood", "The market gate, risk warnings and timing around the one status above. If the setup check fails, paper trade only. Market mood and outlook are expandable detail, not extra stock statuses."],
 ];
 
 const RECENT: [string, string, string][] = [
@@ -386,7 +375,7 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
             </>)}
 
             {panel("statuses", <>
-              <Section id="status-meanings" title="What each status means" note="One vocabulary, used on every page and in the emails. Other scores and tags explain one layer; they do not replace this status.">
+              <Section id="status-meanings" title="The one verdict: what each status means" note="One vocabulary, used on every page and in the emails. Everything else in the app is supporting evidence, not another verdict.">
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {TRADE_STATUS_ORDER.filter((key) => key !== "short-ready").map((key) => (
                     <li key={key} className="rounded-xl border border-slate-200 p-3 text-sm leading-6"><b>{TRADE_STATUS[key].emoji} {TRADE_STATUS[key].label}</b><span className="block text-slate-600">{TRADE_STATUS[key].meaning}</span></li>
@@ -395,15 +384,16 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
                 <p className="mt-3 text-xs leading-5 text-slate-500">There is one more status, <b>🔴 {TRADE_STATUS["short-ready"].label}</b> ({TRADE_STATUS["short-ready"].meaning.toLowerCase()}) — shown in admin bearish research views only, never sent to customers. So the app has <b>5 canonical statuses</b>: 4 on the long side plus Short ready.</p>
               </Section>
 
-              <Section id="other-labels" title="Other labels you will see" note="These describe one layer of the analysis. They are not competing stock statuses and never override the status above.">
+              <Section id="other-labels" title="The 3 supporting answers" note="One verdict plus three questions covers everything else you see. These describe evidence and context; they never override the status above.">
                 <div className="overflow-auto rounded-xl border border-slate-200">
                   <table className="w-full min-w-[680px] text-left text-sm">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Where</th><th className="px-4 py-2">Values</th><th className="px-4 py-2">How to read it</th></tr></thead>
-                    <tbody>{OTHER_LABELS.map(([where, values, note]) => (
-                      <tr key={where} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{where}</td><td className="px-4 py-2.5 text-slate-800">{values}</td><td className="px-4 py-2.5 leading-5 text-slate-600">{note}</td></tr>
+                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Question</th><th className="px-4 py-2">What you see</th><th className="px-4 py-2">How to read it</th></tr></thead>
+                    <tbody>{OTHER_LABELS.map(([question, values, note]) => (
+                      <tr key={question} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{question}</td><td className="px-4 py-2.5 text-slate-800">{values}</td><td className="px-4 py-2.5 leading-5 text-slate-600">{note}</td></tr>
                     ))}</tbody>
                   </table>
                 </div>
+                <p className="mt-3 text-xs leading-5 text-slate-500">The drawer&apos;s explanatory panels — <b>Changed since the previous close</b> and <b>Is this breakout valid?</b> — use plain sentences and ✓ / ! / ✕ / – checks (missing data is never a pass). They are descriptions, not extra statuses. Top Picks uses <b>Near pivot</b> and <b>Just broke out</b> to describe distance from the breakout level, never to replace the canonical <b>Buy ready</b> status.</p>
               </Section>
 
               {methodology && <Section id="what-it-looks-for" title="What it looks for / What it can miss"

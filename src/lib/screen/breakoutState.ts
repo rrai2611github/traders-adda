@@ -123,3 +123,21 @@ export function breakoutState(stage: LifecycleStage, input: BreakoutStateInput):
   if (pivot >= STRONG_PERCENT) return "strong";
   return pivot > BUY_ZONE_PERCENT ? "extended" : "buy-zone";
 }
+
+/**
+ * Four coarse phases shown on cards and table rows. The nine finer states above
+ * stay available as the Live Pattern filter and in tooltips, not as extra badges.
+ */
+export type CoarsePhase = "Forming" | "Breakout" | "Climbing" | "Played out";
+
+export const PHASE_BY_STATE: Record<BreakoutState, CoarsePhase> = {
+  coiled: "Forming",
+  "near-pivot": "Forming",
+  building: "Forming",
+  "buy-zone": "Breakout",
+  extended: "Climbing",
+  strong: "Climbing",
+  "paid-off": "Played out",
+  failed: "Played out",
+  faded: "Played out",
+};

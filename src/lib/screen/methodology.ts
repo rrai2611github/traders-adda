@@ -33,7 +33,7 @@ export const LOOKS_FOR: ReadonlyArray<LooksForItem> = [
   },
   {
     tag: "Traders Adda Picks / Daily Brief Actionable",
-    looksFor: "The shared Top Picks list (Weekly Top 5 merged with Ready to run): up to 6 Buy ready or Just broke out names first, up to 10 total, with real scan prices. Login, the Daily Brief and the pre-open email show the same names.",
+    looksFor: "The shared Top Picks list (Weekly Top 5 merged with Ready to run): up to 6 Near pivot or Just broke out names first, up to 10 total, with real scan prices. Login, the Daily Brief and the pre-open email show the same names.",
     canMiss: "Price moves after the scan timestamp and broker-specific triggers. This is our own rule-based research list, not an institutional feed or a live executable quote.",
   },
   {
@@ -131,7 +131,7 @@ export const VERSIONED_RULES: ReadonlyArray<RuleVersionRow> = [
   { name: "Minimum rating history", value: `${MIN_RATED_SESSIONS} completed daily sessions` },
   { name: "Positives and negatives", value: `≥ ${MIN_PROSCONS_SESSIONS} daily sessions; tilt −100…+100, description only; screener preset tilt ≥ 70` },
   { name: "Breakout checklist (chart tab)", value: `description only, latest completed close; volume ≥ ${STAGE2_BASE_RULES.confirmVolumeRatio}x ${STAGE2_BASE_RULES.volumeAverageSessions}-day average, dry-up ≤ ${READY_RULES.dryUpAt}x, top-half close and market breadth ≥ ${SETUP_BREADTH_MIN}% shown as context; no depth cutoff` },
-  { name: "Top Picks highlights", value: "Up to 6 Buy ready / Just broke out first, up to 10 total, shared across login, email and the in-app Daily Brief" },
+  { name: "Top Picks highlights", value: "Up to 6 Near pivot / Just broke out first, up to 10 total, shared across login, email and the in-app Daily Brief" },
   { name: "Freshness windows", value: `${openMin} min scan (open), ${closedMin} min scan (closed), ${quoteMin} min quote; current IST session date required` },
 ];
 

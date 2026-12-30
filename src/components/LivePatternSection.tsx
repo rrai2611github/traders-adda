@@ -25,6 +25,7 @@ import type { BuyHorizon } from "@/lib/screen/horizonSignal";
 import {
   BREAKOUT_STATES,
   BUY_ZONE_PERCENT,
+  PHASE_BY_STATE,
   STATES_BY_STAGE,
   breakoutState,
   type BreakoutState,
@@ -581,12 +582,12 @@ const STATE_DOT_CLASS: Record<BreakoutStateTone, string> = {
   neutral: "bg-slate-400",
 };
 
-/** Chart-stage tag. Deliberately neutral: the coloured Status column is the only verdict. */
+/** Coarse chart-phase tag; the fine state stays in the tooltip and in the state filter. Deliberately neutral: the Status column is the only verdict. */
 function BreakoutStateBadge({ state }: { state: BreakoutState }) {
   const info = BREAKOUT_STATES[state];
   return (
-    <span title={`Chart stage: ${info.rule}`} className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10.5px] font-bold tracking-wide text-slate-500">
-      {info.label}
+    <span title={`Chart phase: ${PHASE_BY_STATE[state]} — ${info.label}. ${info.rule}`} className="rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10.5px] font-bold tracking-wide text-slate-500">
+      {PHASE_BY_STATE[state]}
     </span>
   );
 }
@@ -1939,8 +1940,8 @@ export function LivePatternSection({
 
                   <div className="flex items-center justify-end gap-3 border-t border-border bg-[#fbfcfd] px-4 py-3 text-xs">
 
-                    <div title={BREAKOUT_STATES[cardState].rule} className={`rounded-full px-2.5 py-1 font-black ${STATE_TONE_CLASS[BREAKOUT_STATES[cardState].tone]}`}>
-                      {BREAKOUT_STATES[cardState].label}
+                    <div title={`Chart phase: ${PHASE_BY_STATE[cardState]} — ${BREAKOUT_STATES[cardState].label}. ${BREAKOUT_STATES[cardState].rule}`} className={`rounded-full px-2.5 py-1 font-black ${STATE_TONE_CLASS[BREAKOUT_STATES[cardState].tone]}`}>
+                      {PHASE_BY_STATE[cardState]}
                     </div>
                   </div>
                 </article>

@@ -39,6 +39,7 @@ import { PaRatingCard } from "./PriceActionRating";
 import { ProChart, type ChartLevel } from "./ProChart";
 import { StockQuickRead } from "./StockQuickRead";
 import { StockSupportResistance } from "./StockSupportResistance";
+import { ChartEvidence } from "./ChartEvidence";
 import { ProsConsPanel } from "./ProsConsPanel";
 import { BreakoutChecklist } from "./BreakoutChecklist";
 import { CallHistoryCard } from "./CallHistoryCard";
@@ -495,6 +496,11 @@ export function StockDetailDrawer({
               <ProChart candles={chartCandles} levels={levels} symbol={symbol} intraday={fyersCandles != null} />
               <p className="mt-1 text-right text-[11px] text-slate-500">{fyersCandles ? "Chart data: live broker feed (NSE). Daily/weekly/monthly plus 1m-1h intraday. Ratings and levels use the scanner's data." : isAdmin ? "Chart data: delayed market feed. Connect your broker on the Index scalp desk for intraday charts." : "Chart data: delayed market feed."}</p>
             </div>
+            <ChartEvidence candles={candles} rs={row?.rs ?? null}
+              paGrade={row?.paRating?.grade ?? refPa?.grade ?? null}
+              paScore={row?.paRating?.score ?? refPa?.score ?? null}
+              oscillatorScore={row?.oscillatorScore?.score ?? null}
+              confluenceBullCount={confluence.bull.length} />
             <ProsConsPanel candles={candles} rs={row?.rs ?? null} />
             <BreakoutChecklist candles={candles} pivotPrice={row?.pivotPrice} dry={row?.dry} baseDepth={row?.baseDepth} breadth50={breadthPercent} />
             <StockSupportResistance candles={chartCandles} source={fyersCandles ? "Live broker feed" : "Delayed market feed"} />

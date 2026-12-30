@@ -8,9 +8,9 @@ import { readyToRun, READY_RULES, type ReadyInput } from "./readyToRun.ts";
  */
 export type PickTag = "ready" | "broke" | "watch" | "extended";
 
-/** Status labels shared by the login preview, the pre-open email and the in-app Daily Brief. */
+/** Short tags shared by the login preview, the pre-open email and the in-app Daily Brief. These describe position near the pivot, never the canonical Buy ready status. */
 export const TOP_PICK_STATUS_LABEL: Record<PickTag, string> = {
-  ready: "Buy ready",
+  ready: "Near pivot",
   broke: "Just broke out",
   watch: "Watch",
   extended: "Extended",

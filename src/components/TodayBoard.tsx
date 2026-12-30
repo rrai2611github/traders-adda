@@ -17,7 +17,7 @@ import { OVERBOUGHT_PERCENT, OVERSOLD_PERCENT } from "@/lib/screen/breadthHistor
 import { rankTopRatedResearch, type SectorSummary } from "@/lib/screen/commandCenter";
 import { READY_RULES } from "@/lib/screen/readyToRun";
 import { heatingUpList, isHeatingUp, topMovers } from "@/lib/screen/movers";
-import { analysePick, type PickVerdict } from "@/lib/screen/pickAnalysis";
+import { analysePick } from "@/lib/screen/pickAnalysis";
 import { setupStatus } from "@/lib/screen/setupGate";
 import { STAT_TITLES, statItems, type StatItem, type StatKey } from "@/lib/screen/statLists";
 import { buildTopPicks, PICK_RULES, type PickTag } from "@/lib/screen/topPicks";
@@ -274,15 +274,8 @@ function StatsCard({ lists, open, toggle, advancing, declining, qualifying, abov
 
 /* ---------- weekly top 5 ---------- */
 
-const VERDICT_STYLE: Record<PickVerdict, { label: string; chip: string }> = {
-  buy: { label: "Buy plan ready", chip: "bg-emerald-600 text-white" },
-  paper: { label: "Paper trade", chip: "bg-rose-100 text-rose-800" },
-  wait: { label: "Wait", chip: "bg-amber-100 text-amber-800" },
-  skip: { label: "Do not chase", chip: "bg-slate-200 text-slate-700" },
-};
-
 const TAG: Record<PickTag, { label: string; chip: string; note: string }> = {
-  ready: { label: "Ready", chip: "bg-emerald-100 text-emerald-800", note: "Just under its breakout level. Buy on a close above it." },
+  ready: { label: "Near pivot", chip: "bg-emerald-100 text-emerald-800", note: "Just under its breakout level, not yet the canonical Buy ready status." },
   broke: { label: "Just broke out", chip: "bg-sky-100 text-sky-800", note: "Through its level by less than 5%. Buy only if the market check is green." },
   watch: { label: "Watch", chip: "bg-slate-200 text-slate-700", note: "Strong, but it does not meet every buy rule yet (level, trend, volume or liquidity)." },
   extended: { label: "Extended", chip: "bg-amber-100 text-amber-800", note: "Already ran past its level. Wait for a pullback." },
@@ -311,7 +304,7 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
       {(data?.breadth50 != null || nifty) && (
         <p className={`mb-3 flex items-start gap-2 rounded-xl border px-3 py-2 text-xs leading-5 ${gate.allowed ? "border-emerald-200 bg-emerald-50 text-emerald-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}>
           <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${gate.allowed ? "bg-emerald-500" : "bg-rose-500"}`} aria-hidden />
-          <span><b>Setup check {gate.allowed ? "passed" : "not passed"}.</b> {gate.reason.charAt(0).toUpperCase() + gate.reason.slice(1)}. {gate.allowed ? "Real buys are allowed for the stocks marked Buy now or Buy on breakout." : "Paper trade only until it passes, so any buy plan below is for practice."}</span>
+          <span><b>Setup check {gate.allowed ? "passed" : "not passed"}.</b> {gate.reason.charAt(0).toUpperCase() + gate.reason.slice(1)}. {gate.allowed ? "Real buys are allowed for the buyable picks below, in your own broker." : "Paper trade only until it passes, so any buy plan below is for practice."}</span>
         </p>
       )}
       {rows.length === 0 || (!data && !failed) ? (
@@ -351,7 +344,7 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
                       {saved && <span className="text-slate-500">On the list since <b className="text-slate-700">{shortDay(saved.onListSince)}</b>{saved.firstTag && saved.firstTag !== p.tag ? ` (first as ${TAG[saved.firstTag as PickTag]?.label ?? saved.firstTag})` : ""}</span>}
                     </p>
                   )}
-                  <p className="mt-2 text-[11.5px] font-bold leading-4 text-slate-800"><span title={analysis.headline} className={`mr-1.5 rounded px-1.5 py-0.5 text-[11px] font-black uppercase tracking-wide ${VERDICT_STYLE[analysis.verdict].chip}`}>{analysis.status}</span>{analysis.verdict === "paper" ? "Good setup" : analysis.headline}</p>
+                  <p className="mt-2 text-[11.5px] font-bold leading-4 text-slate-800">{analysis.headline}</p>
                   {p.ext != null && (
                     <p className="mt-1 text-[11px] text-slate-600">
                       <b className={p.ext <= 0 ? "text-emerald-700" : p.ext <= PICK_RULES.brokeMaxExt ? "text-sky-700" : "text-amber-700"}>{Math.abs(p.ext).toFixed(1)}%</b> {p.ext <= 0 ? "under" : "past"} its breakout level{p.pivotPrice != null ? ` (₹${formatPrice(p.pivotPrice)})` : ""}
