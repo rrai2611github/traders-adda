@@ -41,9 +41,13 @@ test("the market check behaves as the page describes", () => {
 });
 
 test("each status the page explains exists, and the short status is the only one left out", () => {
+  assert.equal(TRADE_STATUS_ORDER.length, 5, "5 canonical statuses: 4 long + Short ready");
   const shown = TRADE_STATUS_ORDER.filter((key) => key !== "short-ready");
   assert.deepEqual(shown, ["buy-ready", "watch", "extended", "avoid"]);
-  for (const key of shown) assert.ok(TRADE_STATUS[key].meaning.length > 10);
+  for (const key of TRADE_STATUS_ORDER) assert.ok(TRADE_STATUS[key].meaning.length > 10);
+  assert.match(page, /5 canonical statuses/);
+  assert.match(page, /OTHER_LABELS/);
+  assert.match(page, /RECENT/);
 });
 
 test("the glossary lines the page prints carry the same numbers as the rules", () => {

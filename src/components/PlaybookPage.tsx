@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { AppShell } from "./AppShell";
 import { GlossaryList } from "./Term";
@@ -18,6 +18,15 @@ import type { Methodology } from "@/lib/screen/methodology";
 export interface PlaybookRules { name: string; lines: string[] }
 
 interface Step { title: string; where: { label: string; href: string }[]; doThis: ReactNode; watch: ReactNode }
+
+const TABS = [
+  { id: "start", label: "Start here", anchors: ["playbook", "workflow", "routine", "recent"] },
+  { id: "statuses", label: "Statuses & tools", anchors: ["status-meanings", "other-labels", "what-it-looks-for", "evidence"] },
+  { id: "rules", label: "Rules & data", anchors: ["live-rules", "data-timing", "rules-version"] },
+  { id: "find", label: "Find anything", anchors: ["questions", "size", "mistakes"] },
+  { id: "about", label: "About & risk", anchors: ["about"] },
+] as const;
+type TabId = (typeof TABS)[number]["id"];
 
 const STEPS: Step[] = [
   {
@@ -41,7 +50,7 @@ const STEPS: Step[] = [
       { label: "Breakout bases (daily)", href: "/#stage-2-bases" },
       { label: "Custom screener", href: "/#stock-screener" },
     ],
-    doThis: <>Start with <b>Traders Adda Picks</b> on Today (tested list: {displayScreenName("Blue sky")} and {displayScreenName("Multi-year breakouts")}). Then use <b>Find ideas</b> for the full menu. For swing trading, check <b>Swing stages (weekly)</b> for Stage 2 / near-pivot names, <b>Breakout bases (daily)</b> for base/breakout setups, and <b>Custom screener</b> for your own filters.</>,
+    doThis: <>Start with <b>Traders Adda Picks</b> on Today (tested list: {displayScreenName("Blue sky")} and {displayScreenName("Multi-year breakouts")}). Then use <b>Find ideas</b> for the full menu. For swing trading, check <b>Swing stages (weekly)</b> for Stage 2 / near-pivot names, <b>Breakout bases (daily)</b> for base/breakout setups, and <b>Custom screener</b> for your own filters, including the positives / negatives tilt bar.</>,
     watch: <>A scanner or setup match is only a candidate. It is never a recommendation on its own.</>,
   },
   {
@@ -52,14 +61,14 @@ const STEPS: Step[] = [
   },
   {
     title: "Read the status",
-    where: [{ label: "Click any symbol to open its drawer", href: "/" }],
-    doThis: <>Every stock carries one status, used everywhere in the app. Act only on <b>Buy ready</b>. Do not chase <b>Extended</b>: wait for a pullback. <b>Watch</b> means the stock passes but the market check does not yet.</>,
+    where: [{ label: "Click any symbol to open its drawer", href: "/" }, { label: "Statuses & tools in this Guide", href: "/playbook#status-meanings" }],
+    doThis: <>Every stock carries one status, used everywhere in the app. Act only on <b>Buy ready</b>. Do not chase <b>Extended</b>: wait for a pullback. <b>Watch</b> means the stock passes but the market check does not yet. Tags like <b>Just broke out</b> or scores like RS describe one layer; they do not replace the status.</>,
     watch: <>Ratings and scores explain a status. They are the share of checks passed, not a chance of winning.</>,
   },
   {
-    title: "Check the plan and the risks",
-    where: [{ label: "Stock drawer", href: "/" }, { label: "Setup Lab", href: "/#setup-lab" }],
-    doThis: <>Look at the plan&apos;s entry, stop and partial-profit levels, the liquidity (₹ Cr traded a day), the chart itself, and any <b>Results in N days</b> warning: a results announcement can gap the price straight through your stop. Optionally use the Setup Lab to see how similar setups behaved.</>,
+    title: "Check the plan, the chart and the risks",
+    where: [{ label: "Stock drawer → Chart", href: "/" }, { label: "Stock drawer → Plan", href: "/" }, { label: "Setup Lab", href: "/#setup-lab" }],
+    doThis: <>On the <b>Chart</b> tab, read <b>Positives and negatives</b>, <b>Changed since the previous close</b> and <b>Is this breakout valid?</b> On the <b>Plan</b> tab, look at entry, stop and partial-profit levels, liquidity (₹ Cr traded a day) and any <b>Results in N days</b> warning: a results announcement can gap the price straight through your stop. Optionally use the Setup Lab to see how similar setups behaved.</>,
     watch: <>The Lab shows past patterns with survivorship bias and mostly one market regime. It can suggest a hypothesis. It cannot prove a setup works.</>,
   },
   {
@@ -97,10 +106,14 @@ const STEPS: Step[] = [
 const QUESTIONS: [string, string, string][] = [
   ["Is it a good day to buy?", "Today (banner and breadth card)", "/"],
   ["Which sectors are strengthening?", "Sector Stage 2", "/#sector-stage-2"],
-  ["What changed since yesterday?", "Daily Changes", "/#daily-changes"],
+  ["What changed since yesterday?", "Daily Changes + 'Changed since the previous close' in the stock drawer", "/#daily-changes"],
   ["Which stocks are in weekly Stage 2 / near pivot?", "Swing stages (weekly)", "/#swing-stages"],
   ["Which stocks just broke out, or are close on daily bases?", "Breakout bases (daily)", "/#stage-2-bases"],
-  ["Find stocks on my own conditions", "Custom screener (save filters and review current matches)", "/#stock-screener"],
+  ["How do I read a stock's positives, negatives and tilt?", "Positives & Negatives panel (stock drawer → Chart)", "/"],
+  ["Is this breakout valid?", "Breakout checklist (stock drawer → Chart)", "/"],
+  ["Find stocks on my own conditions", "Custom screener (tilt bar, sort, saved filters and current matches)", "/#stock-screener"],
+  ["What does each status or label mean?", "Statuses & tools in this Guide", "/playbook#status-meanings"],
+  ["What did the pre-open Daily Market Brief highlight?", "Traders Adda Picks (live scan) in the Daily Brief, email and login", "/"],
   ["Has a setup like this worked before?", "Pattern lab", "/#setup-lab"],
   ["How did a supported strategy behave historically?", "Historical backtest (fixed presets)", "/backtest"],
   ["How did past emailed picks do?", "Email track record", "/radar"],
@@ -114,14 +127,42 @@ const QUESTIONS: [string, string, string][] = [
   ["Explain a stock or the app in plain words", "Assistant", "/assistant"],
 ];
 
+/** Status-like scales that describe one layer; they do not compete with the single stock status. */
+const OTHER_LABELS: [string, string, string][] = [
+  ["Top Picks tags", "Buy ready · Just broke out · Watch · Extended", "Labels on the highlighted picks list. 'Just broke out' means near the pivot, not that every Buy ready check passed."],
+  ["Action verdict", "Buy plan ready · Paper trade · Wait · Do not chase", "Wraps the stock status with the market gate and results timing. Never an order."],
+  ["Daily scan stages", "Forming · Breakout · Climbing · Played out", "Where a base or breakout episode sits in the daily scan."],
+  ["Pattern row states", "Building · Early in range · Ready to break out · Late base · Fresh breakout · Actionable · Extended · Broken · Played out", "Fine-grained badges inside the live pattern tables."],
+  ["Weekly swing stages", "Stage 1 Basing · Stage 2 Advancing · Stage 3 Topping · Stage 4 Declining", "Rule-based Weinstein approximation on weekly candles. Different from the daily 'Stage 2 trend' used by Breakout bases and Sector Stage 2."],
+  ["Check states & checklist verdict", "✓ pass · ! warn · ✕ fail · – na  →  Meets rules / Partly / Not yet", "Unknown or missing data is never a pass."],
+  ["Breakout checklist", "✓ pass · ✕ fail · – na", "Four descriptive checks on the last completed close in the drawer's Chart tab; not a signal."],
+  ["Positives & negatives", "Excellent · Good · Neutral · Weak · Poor; tilt −100…+100", "Graded chart facts and their balance. Description only, even for a tilt of 70+."],
+  ["Price Action rating", "A+ · A · B · C · D; Rated · Illiquid · Not rated", "0–100 quality rating. Not a probability of winning."],
+  ["Oscillator vote", "Strong · Bullish · Neutral · Bearish", "Aggregate of five oscillator votes."],
+  ["Market readings", "Mood: Bullish · Constructive · Neutral · Cautious · Bearish · No data | Regime: Risk-on · Selective · Risk-off | Outlook: Bullish · Bearish · Neutral", "Three separate market descriptions; not the same as the 35% breadth gate that decides real buys."],
+  ["Confluence", "No confluence · 1 family · Confirmed · High confluence", "Count of independent bullish scanner families, with a warning when bullish and bearish families conflict."],
+  ["Risk flags", "Gap fade · Climax run · Extended · Thin liquidity · Light breakout (high / caution)", "A high-severity flag holds Buy ready at Watch."],
+  ["Unrated & horizons", "Loading · Recently listed · Below floor · No data | Short term · Medium term · Long term", "Why a stock has no status yet, and which holding horizon a buy plan uses."],
+];
+
+const RECENT: [string, string, string][] = [
+  ["Positives & Negatives + nightly changes", "Graded chart facts, a −100…+100 tilt, and 'Changed since the previous close' naming which rule gained or lost a grade.", "/"],
+  ["Validated screener tilt column", "Compact +N / −N bar, sort and two filters, plus the 'Strongly positive chart (tilt 70+)' preset tested on our own 2022–2026 history.", "/#stock-screener"],
+  ["Breakout checklist", "'Is this breakout valid?' on the Chart tab, using our own 1.5× volume, 0.9× dry-up and 35% breadth thresholds.", "/"],
+  ["Daily Market Brief & shared Top Picks", "Broker-style pre-open brief and 'Traders Adda Picks (live scan)' with real prices in the login preview, email and app.", "/"],
+  ["Honest methodology in the Guide", "'What it looks for / What it can miss', data timing and versioned rules built straight from the live constants.", "/playbook#what-it-looks-for"],
+  ["Swing stages & state-change alerts", "Weekly Weinstein-style stages, deduped state-change Telegram alerts and a refreshed NSE equity universe.", "/#swing-stages"],
+];
+
 const EVIDENCE: [string, string, "tested" | "thin" | "none"][] = [
   [`The tested strategy (${displayScreenName("Blue sky")} + ${displayScreenName("Multi-year breakouts")}, 12% stop, exit under the 50-day average)`, "Backtested over ten years and followed live on paper. The history only holds stocks listed today, so the backtest is optimistic.", "tested"],
   ["The market check (at least 35% of stocks above their 50-day average)", "The gate the ten-year backtest used. A Nifty 200-day filter was dropped after it proved fragile.", "tested"],
+  ["Positives / negatives tilt and the 70+ screener preset", "Checked on Traders Adda's own 2022–2026 daily history: tilt 70+ beat the same-day median stock 53.7% over 20 sessions (50% average, before costs); 35–69 had no edge. Modest and descriptive only, not a buy signal.", "thin"],
   ["Supported historical backtests", "Members can compare fixed strategy presets. They do not backtest personal saved-scan thresholds, predict future results, or include delisted stocks.", "none"],
   ["Breakout bases (Stage 2 bases)", "Backtested in this project: breakouts on thin volume lost money in both halves of the period; volume-confirmed breakouts were close to breakeven. No proven edge. A watch list.", "thin"],
   ["Swing stages (weekly 30W MA)", "Rule-based Weinstein-style stage/pivot/RS model (approximation). Useful as a research view, not backtested in this app and not a recommendation.", "none"],
   ["Bottomed Out", "Only the deep tier (50%+ below the high) held up, with a thin edge. Experimental.", "thin"],
-  ["Sector Stage 2, Daily Changes, Stock Screener and saved-scan matches", "Descriptive: they report what is true in the current scan. Not historically backtested, and not signals.", "none"],
+  ["Breakout checklist, Daily Market Brief, Sector Stage 2, Daily Changes, Stock Screener and saved-scan matches", "Descriptive: they report what is true in the current scan, with unavailable brief sections named rather than estimated. Not historically backtested, and not signals.", "none"],
   ["Setup Lab / Pattern lab", "Shows how a combination behaved in past data, with survivorship bias and mostly one regime. Trying many combinations will find some that look good by chance.", "none"],
   ["Older scanner sections and horizon reference levels", "Their own backtests show no proven edge. Reference levels, not recommendations.", "none"],
 ];
@@ -129,6 +170,8 @@ const EVIDENCE: [string, string, "tested" | "thin" | "none"][] = [
 const MISTAKES = [
   "Buying on a scanner hit alone, without the status, the plan and the market check.",
   "Chasing an Extended stock instead of waiting for a pullback.",
+  "Treating a Top Picks 'Just broke out' tag, a tilt of 70+, or four ticks on the breakout checklist as a buy signal.",
+  "Confusing weekly Stage 1–4 swing stages with the daily 'Stage 2 trend'.",
   "Sizing by feeling instead of from the stop.",
   "Moving a stop down, or widening it after you are in.",
   "Ignoring a results date inside the next two weeks.",
@@ -139,7 +182,7 @@ const MISTAKES = [
 
 function Section({ id, title, note, children }: { id?: string; title: string; note?: string; children: ReactNode }) {
   return (
-    <section id={id} className="surface-card scroll-mt-28 p-5">
+    <section id={id} className="surface-card scroll-mt-36 p-5">
       <h3 className="text-lg font-bold text-foreground">{title}</h3>
       {note && <p className="mt-1 text-sm leading-6 text-muted">{note}</p>}
       <div className="mt-4">{children}</div>
@@ -191,6 +234,7 @@ function SizeCalculator() {
 export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; methodology?: Methodology }) {
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
+  const [tab, setTab] = useState<TabId>("start");
   const steps = isAdmin ? STEPS : STEPS.map((step) => {
     if (step.title === "Review") {
       return {
@@ -210,14 +254,43 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
     return step;
   });
   const questions = isAdmin ? QUESTIONS : QUESTIONS.filter(([, , href]) => href !== "/radar" && href !== "/performance");
+
+  // Deep links from other pages (/playbook#what-it-looks-for) switch to the tab holding that section, then scroll to it.
+  useEffect(() => {
+    const sync = () => {
+      const hash = window.location.hash.slice(1);
+      if (!hash) return;
+      const owner = TABS.find((item) => (item.anchors as readonly string[]).includes(hash));
+      if (owner) setTab(owner.id);
+      requestAnimationFrame(() => {
+        const el = document.getElementById(hash);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  const panel = (id: TabId, children: ReactNode) => (
+    <div role="tabpanel" id={`guide-panel-${id}`} aria-labelledby={`guide-tab-${id}`} className={tab === id ? "space-y-4" : "hidden"}>
+      {children}
+    </div>
+  );
+  const jump = (hash: string) => {
+    const owner = TABS.find((item) => (item.anchors as readonly string[]).includes(hash));
+    if (owner) setTab(owner.id);
+    requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
+
   return (
     <AppShell current="playbook">
       <div className="mx-auto max-w-5xl space-y-5 p-4 lg:p-6">
         <WorkspaceFrame id="playbook">
           <WorkspaceHero eyebrow="Guide & risk" icon="about" title="How to use Traders Adda"
-            description="The app workflow, methodology, glossary and risk information together in one place." />
+            description="Start here, then open the tab you need: statuses, rules, page finder or risk. Everything in plain words." />
           <div className="space-y-4 bg-slate-50/60 p-5">
-            <div role="note" className="ui-note p-5 text-sm leading-6">
+            <div role="note" className="ui-note p-4 text-sm leading-6">
               <h3 className="font-bold">Read this first</h3>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>This app analyses markets. It does not give investment advice, and you place every order yourself, in your own broker.</li>
@@ -228,107 +301,112 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
               </ul>
             </div>
 
-            <Section title="How the app fits together" note="A navigation map, not a recommendation. You decide what to do; Traders Adda does not place orders.">
-              <figure aria-label="Trading workflow through the app">
-                <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)_auto_minmax(0,1.6fr)_auto_minmax(0,0.9fr)]">
-                  <article className="rounded-xl border border-border bg-surface p-4">
-                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">01 · Start</span>
-                    <h4 className="mt-1 font-bold text-foreground">Today</h4>
-                    <p className="mt-1 text-sm leading-5 text-muted">Get the latest market overview and see what may need your attention.</p>
-                    <Link href="/" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Today</Link>
-                  </article>
-                  <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
-                  <article className="rounded-xl border border-border bg-surface p-4">
-                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">02 · Explore</span>
-                    <h4 className="mt-1 font-bold text-foreground">Find ideas</h4>
-                    <p className="mt-1 text-sm leading-5 text-muted">Browse setup finders and scanners in one place, compare candidates, then open a stock for more detail.</p>
-                    <Link href="/#scanner-directory" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Find ideas</Link>
-                  </article>
-                  <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
-                  <article className="rounded-xl border border-border bg-surface p-4">
-                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">03 · Choose</span>
-                    <h4 className="mt-1 font-bold text-foreground">Choose your next step</h4>
-                    <ul className="mt-2 space-y-2 text-sm leading-5">
-                      <li><Link href="/#watchlist" className="font-bold text-accent hover:underline">Watchlist</Link><span className="block text-xs text-muted">Keep a stock for later review.</span></li>
-                      <li><Link href="/#journal" className="font-bold text-accent hover:underline">Paper trades &amp; journal</Link><span className="block text-xs text-muted">Practise or keep notes.</span></li>
-                      <li><b className="text-foreground">Your broker, if you choose</b><span className="block text-xs text-muted">Any order is placed outside this app, by you.</span></li>
-                    </ul>
-                  </article>
-                  <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
-                  <article className="rounded-xl border border-border bg-surface p-4">
-                    <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">04 · Follow up</span>
-                    <h4 className="mt-1 font-bold text-foreground">Portfolio</h4>
-                    <p className="mt-1 text-sm leading-5 text-muted">Record positions you chose to enter and review your portfolio activity.</p>
-                    <Link href="/positions" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Portfolio</Link>
-                  </article>
-                </div>
-              </figure>
-            </Section>
-
-            <Section title={displayScreenText(rules.name)} note="The app's tested rules, in their own words. These lines come straight from the live check.">
-              <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">{rules.lines.map((line) => <li key={line}>{displayScreenText(line)}</li>)}</ol>
-              <p className="mt-3 text-xs leading-5 text-slate-500"><b>{displayScreenName("Blue sky")}:</b> {GLOSSARY.blueSky.text} <b>{displayScreenName("Multi-year breakout")}:</b> {GLOSSARY.multiYear.text}</p>
-            </Section>
-
-            <Section title="Your routine, step by step" note="Do this once a day, after the close or before the open. The scans use finished daily candles, so there is nothing to gain from watching them minute by minute.">
-              <ol className="space-y-3">
-                {steps.map((step, index) => (
-                  <li key={step.title} className="rounded-xl border border-border bg-surface p-4">
-                    <div className="flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-navy text-sm font-black text-gold" aria-hidden>{index + 1}</span>
-                      <div className="min-w-0 flex-1">
-                        <h4 className="font-bold text-foreground">{step.title}</h4>
-                        <p className="mt-1 text-sm leading-6 text-slate-700">{step.doThis}</p>
-                        <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-xs leading-5 text-muted"><b className="text-foreground">Watch for:</b> {step.watch}</p>
-                        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs"><span className="font-bold text-muted">Where:</span>
-                          {step.where.map((place) => (place.href.startsWith("#")
-                            ? <a key={place.label} href={place.href} className="rounded-full border border-border bg-raised px-2.5 py-1 font-bold text-accent hover:bg-surface">{place.label}</a>
-                            : <Link key={place.label} href={place.href} className="rounded-full border border-border bg-raised px-2.5 py-1 font-bold text-accent hover:bg-surface">{place.label}</Link>))}
-                        </p>
-                      </div>
-                    </div>
-                  </li>
+            <nav aria-label="Guide sections" className="sticky top-16 z-20 -mx-1 rounded-2xl border border-border bg-surface/95 px-2 py-2 shadow-sm backdrop-blur-xl">
+              <div role="tablist" aria-label="Guide sections" className="flex gap-1.5 overflow-x-auto">
+                {TABS.map((item) => (
+                  <button key={item.id} id={`guide-tab-${item.id}`} type="button" role="tab" aria-selected={tab === item.id} aria-controls={`guide-panel-${item.id}`}
+                    onClick={() => { setTab(item.id); document.getElementById("playbook")?.scrollIntoView({ behavior: "smooth", block: "start" }); }}
+                    className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-bold transition ${tab === item.id ? "bg-navy text-gold" : "border border-border bg-raised text-muted hover:text-foreground"}`}>{item.label}</button>
                 ))}
-              </ol>
-            </Section>
-
-            <Section title="What each status means" note="One vocabulary, used on every page and in the emails.">
-              <ul className="grid gap-2 sm:grid-cols-2">
-                {TRADE_STATUS_ORDER.filter((key) => key !== "short-ready").map((key) => (
-                  <li key={key} className="rounded-xl border border-slate-200 p-3 text-sm leading-6"><b>{TRADE_STATUS[key].emoji} {TRADE_STATUS[key].label}</b><span className="block text-slate-600">{TRADE_STATUS[key].meaning}</span></li>
-                ))}
-              </ul>
-            </Section>
-
-            <Section id="size" title="Position size calculator" note="Try your own numbers. It uses the same calculation as the stock drawer.">
-              <SizeCalculator />
-              <p className="mt-3 text-xs leading-5 text-slate-500">{GLOSSARY.positionSize.text}</p>
-            </Section>
-
-            <Section title="Which page answers which question">
-              <div className="overflow-auto rounded-xl border border-slate-200">
-                <table className="w-full min-w-[560px] text-left text-sm">
-                  <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Question</th><th className="px-4 py-2">Go to</th></tr></thead>
-                  <tbody>{questions.map(([question, page, href]) => (
-                    <tr key={question} className="border-t border-slate-200"><td className="px-4 py-2.5">{question}</td><td className="px-4 py-2.5"><Link href={href} className="font-bold text-emerald-700 hover:underline">{page}</Link></td></tr>
-                  ))}</tbody>
-                </table>
               </div>
-            </Section>
+            </nav>
 
-            <Section title="What is proven, and what is not" note="Not every tool in the app has the same standing. Know which is which before you rely on one.">
-              <ul className="space-y-2">
-                {EVIDENCE.map(([name, text, level]) => (
-                  <li key={name} className="flex gap-3 rounded-xl border border-slate-200 p-3 text-sm leading-6">
-                    <span className={`mt-0.5 h-fit shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black uppercase ${level === "tested" ? "bg-emerald-100 text-emerald-800" : level === "thin" ? "bg-amber-100 text-amber-900" : "bg-slate-200 text-slate-700"}`}>{level === "tested" ? "Tested" : level === "thin" ? "Thin edge" : "Not proven"}</span>
-                    <span><b>{displayScreenText(name)}.</b> <span className="text-slate-600">{displayScreenText(text)}</span></span>
-                  </li>
-                ))}
-              </ul>
-            </Section>
+            {panel("start", <>
+              <Section title="How the app fits together" note="A navigation map, not a recommendation. You decide what to do; Traders Adda does not place orders.">
+                <figure aria-label="Trading workflow through the app">
+                  <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)_auto_minmax(0,1.6fr)_auto_minmax(0,0.9fr)]">
+                    <article className="rounded-xl border border-border bg-surface p-4">
+                      <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">01 · Start</span>
+                      <h4 className="mt-1 font-bold text-foreground">Today</h4>
+                      <p className="mt-1 text-sm leading-5 text-muted">Get the latest market overview, Daily Brief and Top Picks, and see what may need your attention.</p>
+                      <Link href="/" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Today</Link>
+                    </article>
+                    <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
+                    <article className="rounded-xl border border-border bg-surface p-4">
+                      <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">02 · Explore</span>
+                      <h4 className="mt-1 font-bold text-foreground">Find ideas</h4>
+                      <p className="mt-1 text-sm leading-5 text-muted">Browse setup finders and scanners in one place, compare candidates, then open a stock for more detail.</p>
+                      <Link href="/#scanner-directory" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Find ideas</Link>
+                    </article>
+                    <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
+                    <article className="rounded-xl border border-border bg-surface p-4">
+                      <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">03 · Choose</span>
+                      <h4 className="mt-1 font-bold text-foreground">Choose your next step</h4>
+                      <ul className="mt-2 space-y-2 text-sm leading-5">
+                        <li><Link href="/#watchlist" className="font-bold text-accent hover:underline">Watchlist</Link><span className="block text-xs text-muted">Keep a stock for later review.</span></li>
+                        <li><Link href="/#journal" className="font-bold text-accent hover:underline">Paper trades &amp; journal</Link><span className="block text-xs text-muted">Practise or keep notes.</span></li>
+                        <li><b className="text-foreground">Your broker, if you choose</b><span className="block text-xs text-muted">Any order is placed outside this app, by you.</span></li>
+                      </ul>
+                    </article>
+                    <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
+                    <article className="rounded-xl border border-border bg-surface p-4">
+                      <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">04 · Follow up</span>
+                      <h4 className="mt-1 font-bold text-foreground">Portfolio</h4>
+                      <p className="mt-1 text-sm leading-5 text-muted">Record positions you chose to enter and review your portfolio activity.</p>
+                      <Link href="/positions" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Portfolio</Link>
+                    </article>
+                  </div>
+                </figure>
+              </Section>
 
-            {methodology && <>
-              <Section id="what-it-looks-for" title="What it looks for / What it can miss"
+              <Section id="routine" title="Your routine, step by step" note="Open a step when you need it. The scans use finished daily candles, so there is nothing to gain from watching them minute by minute.">
+                <ol className="space-y-2">
+                  {steps.map((step, index) => (
+                    <li key={step.title} className="rounded-xl border border-border bg-surface">
+                      <details open={index < 2} className="p-4">
+                        <summary className="flex cursor-pointer items-center gap-3 font-bold text-foreground">
+                          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-navy text-xs font-black text-gold" aria-hidden>{index + 1}</span>
+                          {step.title}
+                        </summary>
+                        <div className="mt-3 pl-10">
+                          <p className="text-sm leading-6 text-slate-700">{step.doThis}</p>
+                          <p className="mt-2 rounded-lg bg-raised px-3 py-2 text-xs leading-5 text-muted"><b className="text-foreground">Watch for:</b> {step.watch}</p>
+                          <p className="mt-2 flex flex-wrap items-center gap-2 text-xs"><span className="font-bold text-muted">Where:</span>
+                            {step.where.map((place) => (place.href.startsWith("#")
+                              ? <a key={place.label} href={place.href} className="rounded-full border border-border bg-raised px-2.5 py-1 font-bold text-accent hover:bg-surface">{place.label}</a>
+                              : <Link key={place.label} href={place.href} className="rounded-full border border-border bg-raised px-2.5 py-1 font-bold text-accent hover:bg-surface">{place.label}</Link>))}
+                          </p>
+                        </div>
+                      </details>
+                    </li>
+                  ))}
+                </ol>
+              </Section>
+
+              <Section id="recent" title="Recently added — where to find it" note="Everything below is integrated into the same research workflow, with no extra rules added to your buy checks.">
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {RECENT.map(([title, text, href]) => (
+                    <li key={title} className="rounded-xl border border-border bg-surface p-3 text-sm leading-6">
+                      <button type="button" onClick={() => jump(href)} className="text-left font-bold text-accent hover:underline">{title}</button>
+                      <span className="block text-slate-600">{displayScreenText(text)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            </>)}
+
+            {panel("statuses", <>
+              <Section id="status-meanings" title="What each status means" note="One vocabulary, used on every page and in the emails. Other scores and tags explain one layer; they do not replace this status.">
+                <ul className="grid gap-2 sm:grid-cols-2">
+                  {TRADE_STATUS_ORDER.filter((key) => key !== "short-ready").map((key) => (
+                    <li key={key} className="rounded-xl border border-slate-200 p-3 text-sm leading-6"><b>{TRADE_STATUS[key].emoji} {TRADE_STATUS[key].label}</b><span className="block text-slate-600">{TRADE_STATUS[key].meaning}</span></li>
+                  ))}
+                </ul>
+                <p className="mt-3 text-xs leading-5 text-slate-500">There is one more status, <b>🔴 {TRADE_STATUS["short-ready"].label}</b> ({TRADE_STATUS["short-ready"].meaning.toLowerCase()}) — shown in admin bearish research views only, never sent to customers. So the app has <b>5 canonical statuses</b>: 4 on the long side plus Short ready.</p>
+              </Section>
+
+              <Section id="other-labels" title="Other labels you will see" note="These describe one layer of the analysis. They are not competing stock statuses and never override the status above.">
+                <div className="overflow-auto rounded-xl border border-slate-200">
+                  <table className="w-full min-w-[680px] text-left text-sm">
+                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Where</th><th className="px-4 py-2">Values</th><th className="px-4 py-2">How to read it</th></tr></thead>
+                    <tbody>{OTHER_LABELS.map(([where, values, note]) => (
+                      <tr key={where} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{where}</td><td className="px-4 py-2.5 text-slate-800">{values}</td><td className="px-4 py-2.5 leading-5 text-slate-600">{note}</td></tr>
+                    ))}</tbody>
+                  </table>
+                </div>
+              </Section>
+
+              {methodology && <Section id="what-it-looks-for" title="What it looks for / What it can miss"
                 note="Every label and tool in plain words: the fixed rule on one side, its blind spots on the other. Research descriptions, not forecasts or recommendations.">
                 <div className="space-y-2">
                   {methodology.looksFor.map((item) => (
@@ -341,39 +419,77 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
                     </article>
                   ))}
                 </div>
+              </Section>}
+
+              <Section id="evidence" title="What is proven, and what is not" note="Not every tool in the app has the same standing. Know which is which before you rely on one.">
+                <ul className="space-y-2">
+                  {EVIDENCE.map(([name, text, level]) => (
+                    <li key={name} className="flex gap-3 rounded-xl border border-slate-200 p-3 text-sm leading-6">
+                      <span className={`mt-0.5 h-fit shrink-0 rounded-full px-2 py-0.5 text-[11px] font-black uppercase ${level === "tested" ? "bg-emerald-100 text-emerald-800" : level === "thin" ? "bg-amber-100 text-amber-900" : "bg-slate-200 text-slate-700"}`}>{level === "tested" ? "Tested" : level === "thin" ? "Thin edge" : "Not proven"}</span>
+                      <span><b>{displayScreenText(name)}.</b> <span className="text-slate-600">{displayScreenText(text)}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              </Section>
+            </>)}
+
+            {panel("rules", <>
+              <Section id="live-rules" title={displayScreenText(rules.name)} note="The app's tested rules, in their own words. These lines come straight from the live check.">
+                <ol className="list-decimal space-y-2 pl-5 text-sm leading-6 text-slate-700">{rules.lines.map((line) => <li key={line}>{displayScreenText(line)}</li>)}</ol>
+                <p className="mt-3 text-xs leading-5 text-slate-500"><b>{displayScreenName("Blue sky")}:</b> {GLOSSARY.blueSky.text} <b>{displayScreenName("Multi-year breakout")}:</b> {GLOSSARY.multiYear.text}</p>
               </Section>
 
-              <Section id="data-timing" title="When data updates, and why a number is blank"
-                note="The app pauses signals rather than guessing when a feed is stale or a stock is too new.">
+              {methodology && <>
+                <Section id="data-timing" title="When data updates, and why a number is blank"
+                  note="The app pauses signals rather than guessing when a feed is stale or a stock is too new.">
+                  <div className="overflow-auto rounded-xl border border-slate-200">
+                    <table className="w-full min-w-[560px] text-left text-sm">
+                      <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">When / where</th><th className="px-4 py-2">What the app does</th></tr></thead>
+                      <tbody>{methodology.timing.map((row) => (
+                        <tr key={row.when} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{row.when}</td><td className="px-4 py-2.5 leading-6 text-slate-700">{row.detail}</td></tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                </Section>
+
+                <Section id="rules-version" title="Versioned rules"
+                  note={`Methodology ${methodology.version} · updated ${methodology.updated}. These values come from the live rule constants the scan and checks run on.`}>
+                  <div className="overflow-auto rounded-xl border border-slate-200">
+                    <table className="w-full min-w-[520px] text-left text-sm">
+                      <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Rule</th><th className="px-4 py-2">Current value</th></tr></thead>
+                      <tbody>{methodology.rules.map((row) => (
+                        <tr key={row.name} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{row.name}</td><td className="px-4 py-2.5 leading-6 text-slate-700">{displayScreenText(row.value)}</td></tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
+                  <p className="mt-3 text-xs leading-5 text-slate-500">Research only. Traders Adda is not a SEBI-registered Investment Adviser or Research Analyst; every order is placed by you in your own broker.</p>
+                </Section>
+              </>}
+            </>)}
+
+            {panel("find", <>
+              <Section id="questions" title="Which page answers which question">
                 <div className="overflow-auto rounded-xl border border-slate-200">
                   <table className="w-full min-w-[560px] text-left text-sm">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">When / where</th><th className="px-4 py-2">What the app does</th></tr></thead>
-                    <tbody>{methodology.timing.map((row) => (
-                      <tr key={row.when} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{row.when}</td><td className="px-4 py-2.5 leading-6 text-slate-700">{row.detail}</td></tr>
+                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Question</th><th className="px-4 py-2">Go to</th></tr></thead>
+                    <tbody>{questions.map(([question, page, href]) => (
+                      <tr key={question} className="border-t border-slate-200"><td className="px-4 py-2.5">{question}</td><td className="px-4 py-2.5"><Link href={href} className="font-bold text-emerald-700 hover:underline">{page}</Link></td></tr>
                     ))}</tbody>
                   </table>
                 </div>
               </Section>
 
-              <Section id="rules-version" title="Versioned rules"
-                note={`Methodology ${methodology.version} · updated ${methodology.updated}. These values come from the live rule constants the scan and checks run on.`}>
-                <div className="overflow-auto rounded-xl border border-slate-200">
-                  <table className="w-full min-w-[520px] text-left text-sm">
-                    <thead className="bg-slate-50 text-[11px] uppercase tracking-wide text-slate-500"><tr><th className="px-4 py-2">Rule</th><th className="px-4 py-2">Current value</th></tr></thead>
-                    <tbody>{methodology.rules.map((row) => (
-                      <tr key={row.name} className="border-t border-slate-200"><td className="px-4 py-2.5 font-bold text-foreground">{row.name}</td><td className="px-4 py-2.5 leading-6 text-slate-700">{displayScreenText(row.value)}</td></tr>
-                    ))}</tbody>
-                  </table>
-                </div>
-                <p className="mt-3 text-xs leading-5 text-slate-500">Research only. Traders Adda is not a SEBI-registered Investment Adviser or Research Analyst; every order is placed by you in your own broker.</p>
+              <Section id="size" title="Position size calculator" note="Try your own numbers. It uses the same calculation as the stock drawer.">
+                <SizeCalculator />
+                <p className="mt-3 text-xs leading-5 text-slate-500">{GLOSSARY.positionSize.text}</p>
               </Section>
-            </>}
 
-            <Section title="Common mistakes">
-              <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">{MISTAKES.map((m) => <li key={m}>{displayScreenText(m)}</li>)}</ul>
-            </Section>
+              <Section id="mistakes" title="Common mistakes">
+                <ul className="list-disc space-y-1.5 pl-5 text-sm leading-6 text-slate-700">{MISTAKES.map((m) => <li key={m}>{displayScreenText(m)}</li>)}</ul>
+              </Section>
+            </>)}
 
-            <Section id="about" title="About Traders Adda & risk" note="A short overview of how to use the research tools, what the terms mean and the limits to keep in mind.">
+            {panel("about", <Section id="about" title="About Traders Adda & risk" note="A short overview of how to use the research tools, what the terms mean and the limits to keep in mind.">
               <div className="space-y-5">
                 <div className="grid gap-3 lg:grid-cols-3">
                   {[
@@ -398,7 +514,7 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
                   <p className="mt-1">Traders Adda is a market analytics and charting tool, not investment advice, and not a SEBI-registered adviser or research analyst service. Markets carry risk; you can lose money. Validate every setup yourself and consult a registered adviser where appropriate. Historical results are not a promise of future performance.</p>
                 </div>
               </div>
-            </Section>
+            </Section>)}
           </div>
         </WorkspaceFrame>
       </div>

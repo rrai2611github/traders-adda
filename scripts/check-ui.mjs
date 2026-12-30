@@ -22,7 +22,7 @@ const PAGES = [
   { path: "/tracker", name: "tracker", wait: 3500, expect: ["live strategy check"] },
   { path: "/backtest", name: "backtest", wait: 2500, expect: ["backtest"] },
   { path: "/radar", name: "radar", wait: 3000, expect: ["email track record"] },
-  { path: "/playbook", name: "workflow", wait: 2500, expect: ["how to trade with this app", "how the app fits together"] },
+  { path: "/playbook", name: "workflow", wait: 2500, expect: ["how to use traders adda", "how the app fits together", "recently added"] },
 ];
 
 mkdirSync(OUT, { recursive: true });

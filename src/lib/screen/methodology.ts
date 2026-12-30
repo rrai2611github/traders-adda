@@ -62,6 +62,21 @@ export const LOOKS_FOR: ReadonlyArray<LooksForItem> = [
     canMiss: "Fundamentals, news and regime changes. In our own 2022–2026 daily history, tilt 70+ beat the same-day median stock 53.7% of the time over 20 sessions (50% average, before costs) — a modest descriptive edge, not a forecast, a score of winning chances, or a buy/sell signal.",
   },
   {
+    tag: "Changed since the previous close",
+    looksFor: "Compares named rule grades on the last two completed closes and lists which ones gained or lost a grade, plus the tilt change. The Daily Changes panel also names stocks that entered or left a Stage 2 uptrend, broke out or failed a base.",
+    canMiss: "RS is not compared because only today's rating is stored; a grade changing at a fixed threshold does not mean the whole setup changed. Description of what moved, not a signal or a recommendation.",
+  },
+  {
+    tag: "Breakout checklist (chart tab)",
+    looksFor: `Four measured checks on the latest completed daily close: close above the pivot, volume ≥ ${STAGE2_BASE_RULES.confirmVolumeRatio}x the ${STAGE2_BASE_RULES.volumeAverageSessions}-session average, close in the top half of the day's range, and quiet base volume ≤ ${READY_RULES.dryUpAt}x. Base depth and ${SETUP_BREADTH_MIN}% breadth appear as context.`,
+    canMiss: "News, gaps and the next three sessions' follow-through, which cannot be known on the signal day. Our 2022–26 walk-forward test found volume-confirmed breakouts roughly breakeven after costs and no depth cutoff with an edge, so all four ticks are descriptive, not a buy signal.",
+  },
+  {
+    tag: "Daily Market Brief",
+    looksFor: "Previous-close snapshot, overnight global and commodity context, focus items, our own rule-based Actionable Top Picks and technical levels, in the same order in the email and in the app. Sections with no reliable free feed are named as unavailable rather than estimated.",
+    canMiss: "No reliable free feed for FII/DII cash, an official GIFT Nifty quote, option OI/PCR, IPO/macro calendars or broker-radar triggers, so those are excluded. Delayed prices and an opening bias that can change before the 09:15 open.",
+  },
+  {
     tag: "Support & resistance / chart levels",
     looksFor: "Swing clusters with at least two touches within 25% of the daily close, shown as reference zones.",
     canMiss: "Gaps, news-driven breaks and different levels on weekly, monthly or intraday charts. Zones can fail; touches are not a probability of holding.",

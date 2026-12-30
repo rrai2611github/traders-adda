@@ -56,6 +56,9 @@ test("each tag states both what it looks for and what it can miss", () => {
   assert.ok(tags.has("Positives and negatives"));
   assert.ok(tags.has("Swing stages (weekly)"));
   assert.ok(tags.has("Traders Adda Picks / Daily Brief Actionable"));
+  assert.ok(tags.has("Changed since the previous close"));
+  assert.ok(tags.has("Breakout checklist (chart tab)"));
+  assert.ok(tags.has("Daily Market Brief"));
 });
 
 test("the timing table explains session hours, stale scans, blank fields and delivery flags", () => {
@@ -90,8 +93,14 @@ test("glossary tooltips carry the same looks-for / can-miss limits", () => {
   assert.match(term, /term\.canMiss/);
 });
 
-test("the guide page renders all three anchored sections", () => {
-  for (const fragment of ["#what-it-looks-for", "#data-timing", "#rules-version", "methodology.looksFor.map", "methodology.timing.map", "methodology.rules.map"]) {
-    assert.ok(playbook.includes(fragment), `playbook should include ${fragment}`);
+test("the guide page renders all anchored sections in tab panels", () => {
+  for (const fragment of [
+    "#what-it-looks-for", "#data-timing", "#rules-version", "id=\"about\"", "id=\"size\"",
+    "methodology.looksFor.map", "methodology.timing.map", "methodology.rules.map",
+    "role=\"tablist\"", "hashchange",
+  ]) assert.ok(playbook.includes(fragment), `playbook should include ${fragment}`);
+  // Every deep link used elsewhere in the app belongs to a tab that can be activated.
+  for (const anchor of ["what-it-looks-for", "data-timing", "rules-version", "about"]) {
+    assert.match(playbook, new RegExp(`anchors: \\[.*"${anchor}"`), `guide tab should own #${anchor}`);
   }
 });
