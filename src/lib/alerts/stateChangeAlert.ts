@@ -6,10 +6,9 @@ import { ALERT_BRAND } from "./brand.ts";
 import { alertPicks, shortName } from "./scannerAlert.ts";
 import { entryNoteText, entryState, type EntryKind } from "./entryState.ts";
 import { escapeHtml } from "./telegram.ts";
+import { RULE, tgFooter, tgMessage, tgSection } from "./telegramFormat.ts";
 
 const MAX_EVENTS = 8;
-const TELEGRAM_CHANNEL = "https://t.me/TradersAddaByRR";
-const WEBSITE = "https://traderspro.trade/";
 
 export interface TrackedState {
   status: string;
@@ -162,8 +161,9 @@ function eventLine(n: number, event: StateChangeEvent): string {
   const plan = event.row.readiness?.plan;
   const state = plan ? entryState(event.price, plan.entry, plan.buyZoneHigh) : null;
   const lines = [
-    `<b>${n}. ${escapeHtml(event.symbol)}</b> – ${escapeHtml(shortName(event.name))} · Price ${inr(event.price)} (${pct(event.changePercent)})`,
-    `🔔 ${escapeHtml(event.reason)} · ${statusEmojiFor(event.status)}<b>${escapeHtml(event.status)}</b>${state ? ` · ${escapeHtml(entryNoteText(state))}` : ""}`,
+    `<b>${n}. ${escapeHtml(event.symbol)}</b> – ${escapeHtml(shortName(event.name))} · ${inr(event.price)} (${pct(event.changePercent)})`,
+    `🔔 ${escapeHtml(event.reason)}`,
+    `${statusEmojiFor(event.status)}<b>${escapeHtml(event.status)}</b>${state ? ` · ${escapeHtml(entryNoteText(state))}` : ""}`,
   ];
   if (plan) {
     lines.push(
@@ -177,14 +177,11 @@ export function buildStateChangeMessage(events: StateChangeEvent[], payload: Sca
   const day = payload.candleTimestamp
     ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(payload.candleTimestamp)
     : payload.sessionDateKey;
-  const lines = [
-    `${test ? "[TEST] " : ""}🚨 <b>${escapeHtml(ALERT_BRAND)} – State change alert</b>`,
-    `📅 ${escapeHtml(day)} · Breadth ${payload.breadth.percent == null ? "N/A" : `${payload.breadth.percent}%`}`,
-    ...events.map((event, i) => eventLine(i + 1, event)),
-    `📢 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`,
-    `🌐 <b>Website:</b> ${WEBSITE}`,
-    escapeHtml(HORIZON_RESEARCH_NOTE),
-    "<i>Rule-based technical research alert, not investment advice. Verify live prices before acting.</i>",
-  ];
-  return lines.join("\n\n");
+  return tgMessage([
+    `${test ? "[TEST] " : ""}🚨 <b>${escapeHtml(ALERT_BRAND)} – State change alert</b>\n📅 ${escapeHtml(day)} · Breadth ${payload.breadth.percent == null ? "N/A" : `${payload.breadth.percent}%`}`,
+    tgSection("🔔", `${events.length} change${events.length === 1 ? "" : "s"} to review`, events.map((event, i) => eventLine(i + 1, event)).join("\n\n")),
+    RULE,
+    `${escapeHtml(HORIZON_RESEARCH_NOTE)}\n<i>Rule-based technical research alert, not investment advice. Verify live prices before acting.</i>`,
+    tgFooter(),
+  ]);
 }

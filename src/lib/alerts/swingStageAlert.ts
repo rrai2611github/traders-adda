@@ -1,10 +1,9 @@
 ﻿import type { SwingStagesPayload, SwingStageRow } from "@/lib/screen/swingStages";
 import { formatPercent, formatPrice } from "../format.ts";
 import { escapeHtml } from "./telegram.ts";
+import { RULE, tgFooter, tgMessage, tgSection } from "./telegramFormat.ts";
 import { ALERT_BRAND } from "./brand.ts";
 
-const TELEGRAM_CHANNEL = "https://t.me/TradersAddaByRR";
-const WEBSITE = "https://traderspro.trade/";
 const MAX_EVENTS = 10;
 
 export interface SwingTracked {
@@ -50,21 +49,19 @@ export function evaluateSwingStageChanges(payload: SwingStagesPayload, prev: Rec
 }
 
 export function buildSwingStageMessage(events: SwingEvent[], payload: SwingStagesPayload, test = false): string {
-  const lines = [
-    `${test ? "[TEST] " : ""}🔔 <b>${escapeHtml(ALERT_BRAND)} – Swing Stage Alert</b>`,
-    `📅 ${escapeHtml(payload.sessionDateKey)} · Weekly stage model · Benchmark ${escapeHtml(payload.benchmark)}`,
-    ...events.map((e, i) => {
+  return tgMessage([
+    `${test ? "[TEST] " : ""}🔔 <b>${escapeHtml(ALERT_BRAND)} – Swing Stage Alert</b>\n📅 ${escapeHtml(payload.sessionDateKey)} · Weekly stage model · Benchmark ${escapeHtml(payload.benchmark)}`,
+    tgSection("📌", `${events.length} stage change${events.length === 1 ? "" : "s"} to review`, events.map((e, i) => {
       const r = e.row;
       return [
         `<b>${i + 1}. ${escapeHtml(r.symbol)}</b> – ${escapeHtml(r.name)} · Price ${inr(r.close)} (${pct(r.changePercent)})`,
-        `📌 ${escapeHtml(e.reason)}`,
+        `${escapeHtml(e.reason)}`,
         `Stage ${r.stage} ${escapeHtml(r.stageName)} · 30-week average ${inr(r.ma30)} · Trend slope ${pct(r.maSlopePct)}`,
         `Pivot ${r.pivot ? inr(r.pivot) : "N/A"} (${pct(r.pivotDistPct)}) · Relative strength ${pct(r.rsMansfield)} · Weekly volume ${r.volumeRatio ? `${r.volumeRatio.toFixed(1)}x` : "N/A"}`,
       ].join("\n");
-    }),
-    `🔗 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`,
-    `🌐 <b>Website:</b> ${WEBSITE}`,
+    }).join("\n\n")),
+    RULE,
     "<i>Rule-based technical research alert (Weinstein-style stage model approximation), not investment advice. Verify live prices and manage risk.</i>",
-  ];
-  return lines.join("\n\n");
+    tgFooter(),
+  ]);
 }

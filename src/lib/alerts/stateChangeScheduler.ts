@@ -4,6 +4,7 @@ import { getActiveSession } from "@/lib/market/marketHours";
 import { type ScannerPayload } from "@/lib/screen/chartinkScans";
 import { getScannerResults } from "@/lib/screen/scannerResults";
 import { scanDataIssue } from "@/lib/screen/signalTrust";
+import { shortStatusLabel } from "../screen/tradeStatus";
 import { alertPicks } from "./scannerAlert";
 import { buildStateChangeMessage, evaluateStateChanges, type StateChangeEvent } from "./stateChangeAlert";
 import { sendTelegram, telegramConfig } from "./telegram";
@@ -142,7 +143,7 @@ export async function sendStateChangeTest(): Promise<{ parts: number; events: nu
     symbol: pick.row.symbol,
     name: pick.row.name,
     reason: "[TEST] New Buy Ready / trigger sample (all checks pass)",
-    status: "Buy ready - short",
+    status: shortStatusLabel("buy-ready"),
     price: pick.row.price,
     changePercent: pick.row.changePercent,
     rs: pick.row.rs,
