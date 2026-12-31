@@ -87,7 +87,7 @@ export function resolveBuyStatus(
     symbol: row.symbol,
     key: normalized.key,
     label: normalized.label,
-    displayLabel: `${normalized.label} · ${horizon}`,
+    displayLabel: `${normalized.label} · ${horizon === "short" ? "short term" : horizon === "mid" ? "mid term" : "long term"}`,
     rating: normalized.rating,
     passed: normalized.passed,
     total: normalized.total,

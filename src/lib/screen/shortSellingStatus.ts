@@ -2,7 +2,7 @@ import type { ScanStage } from "@/hooks/useScreenScan";
 import type { RatedCheck } from "./buyingStatus";
 import { TRADE_STATUS } from "./tradeStatus.ts";
 
-/** Short side of the one status vocabulary: Short ready when every bearish check passes, otherwise Avoid. */
+/** Short-selling side of the one status vocabulary: ready only when every bearish check passes, otherwise Avoid. */
 export type ShortSellingStatusKey = "short-ready" | "avoid";
 
 export interface ShortSellingStatus {

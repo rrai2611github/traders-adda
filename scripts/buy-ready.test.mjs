@@ -136,7 +136,7 @@ test("recommendation table includes only Buy-ready rows", () => {
     inside: [row("HIDDEN", ready, 99)],
   });
   const t = buildAlertTable(p, null, { recommendationsOnly: true });
-  assert.deepEqual(t.rows.map((r) => [r.symbol, r.statusLabel]), [["READY", "Buy ready · short"]]);
+  assert.deepEqual(t.rows.map((r) => [r.symbol, r.statusLabel]), [["READY", "Buy ready · short term"]]);
   assert.ok(t.rows.every((r) => r.status === "buy"));
 });
 
@@ -161,7 +161,7 @@ test("recommendations are empty on a weak-breadth day, extras included", () => {
   const t = buildAlertTable(p, null, { recommendationsOnly: true });
   assert.deepEqual(t.rows, []);
   // Strong stocks waiting for the market: every scanner, quality-gated, labelled Watch, never RPCI/Oscillator.
-  assert.deepEqual(t.watch.map((r) => [r.symbol, r.status, r.statusLabel]).sort(), [["SWNG", "watch", "Watch · short"], ["WATCH", "watch", "Watch · short"]]);
+  assert.deepEqual(t.watch.map((r) => [r.symbol, r.status, r.statusLabel]).sort(), [["SWNG", "watch", "Watch · short term"], ["WATCH", "watch", "Watch · short term"]]);
   assert.ok(t.watch.every((r) => r.note === "Pharma"));
   assert.equal(buildAlertTable(p, null).watch, undefined);
 });

@@ -6,9 +6,9 @@ import { NavIcon } from "./NavIcons";
 import { StockSymbolButton } from "./StockDetailContext";
 
 const HORIZONS: ReadonlyArray<{ key: BuyHorizon; label: string }> = [
-  { key: "short", label: "Short" },
-  { key: "mid", label: "Mid" },
-  { key: "long", label: "Long" },
+  { key: "short", label: "Short term" },
+  { key: "mid", label: "Mid term" },
+  { key: "long", label: "Long term" },
 ];
 
 const two = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });

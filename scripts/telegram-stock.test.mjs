@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStockAnalysisTelegramMessage } from "../src/lib/alerts/stockTelegram.ts";
 
@@ -57,6 +57,10 @@ test("stock Telegram brief is short, uses one canonical status and reference lev
   assert.match(message, /Pivot ₹98\.00/);
   assert.match(message, /<b>Chart strength<\/b>/);
   assert.match(message, /RS 90 · PA 82 \(A\)/);
+  assert.match(message, /<b>Horizon status<\/b>/);
+  assert.match(message, /Short term .*Buy ready \(\d+\/\d+\)/);
+  assert.match(message, /Mid term .*(Buy ready|Watch|Extended|Avoid) \(\d+\/\d+\)/);
+  assert.match(message, /Long term .*(Buy ready|Watch|Extended|Avoid) \(\d+\/\d+\)/);
   assert.match(message, /Entry ₹101\.00 · Stop ₹96\.00 \(−4\.95%\)/);
   assert.match(message, /T1 ₹111\.00 \(\+9\.90%\) · T2 ₹116\.00 \(\+14\.85%\)/);
   assert.match(message, /Don't chase above ₹103\.00/);

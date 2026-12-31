@@ -18,14 +18,14 @@ export const TRADE_STATUS: Record<TradeStatusKey, TradeStatusMeta> = {
   watch: { label: "Watch", emoji: "🔵", meaning: "Every stock check passes; waiting for market breadth or for a risk warning to clear." },
   extended: { label: "Extended", emoji: "🟠", meaning: "Good stock, but price has run past the buy zone. Don't chase; wait for a pullback." },
   avoid: { label: "Avoid", emoji: "⚪", meaning: "One or more stock checks fail. Not a trade today." },
-  "short-ready": { label: "Short ready", emoji: "🔴", meaning: "Every bearish check passes. Research only; shorts are not sent to customers." },
+  "short-ready": { label: "Short ready", emoji: "🔴", meaning: "Every bearish check passes (short selling). Research only; short-sell signals are not sent to customers." },
 };
 
 export const TRADE_STATUS_ORDER: readonly TradeStatusKey[] = ["buy-ready", "watch", "extended", "short-ready", "avoid"];
 
 /** Status label with its horizon made explicit, used by scanner digests, Today's Picks and email/image formats. */
 export function shortStatusLabel(key: TradeStatusKey): string {
-  return key === "short-ready" ? TRADE_STATUS[key].label : `${TRADE_STATUS[key].label} · short`;
+  return key === "short-ready" ? TRADE_STATUS[key].label : `${TRADE_STATUS[key].label} · short term`;
 }
 
 /** Check keys that measure how far price has run past the buy zone. */

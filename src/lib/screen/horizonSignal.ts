@@ -47,7 +47,7 @@ export const MAX_RISK_PERCENT: Record<BuyHorizon, number> = { short: 6, mid: 8, 
  * how often its targets were actually reached (horizonBacktest.json).
  */
 export const HORIZON_RESEARCH_NOTE =
-  "Reference levels, not a recommendation. A 4-year test found no consistent edge for these Short/Mid/Long rules; the hit rates show how often each target was actually reached. Today's Picks is the tested buy list.";
+  "Reference levels, not a recommendation. A 4-year test found no consistent edge for these Short-term/Mid-term/Long-term rules; the hit rates show how often each target was actually reached. Today's Picks is the tested buy list.";
 
 /** Historical outcome of a horizon's plan (Buy ready sample) from scripts/backtest-horizons.mjs. */
 export interface TargetOdds {

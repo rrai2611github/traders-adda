@@ -37,7 +37,7 @@ test("same stock, breadth and horizon always produce the same status", () => {
   assert.equal(sameStockStatus(first, again), true);
   assert.equal(first.key, again.key);
   assert.equal(first.displayLabel, again.displayLabel);
-  assert.equal(first.displayLabel, `${first.label} · short`);
+  assert.equal(first.displayLabel, `${first.label} · short term`);
   assert.ok(first.plan);
 });
 
@@ -46,8 +46,8 @@ test("horizon differences are explicit, not contradictory", () => {
   const long = resolveBuyStatus(row({ fromHigh: 30 }), 60, "long", AT);
   assert.equal(short.horizon, "short");
   assert.equal(long.horizon, "long");
-  assert.match(short.displayLabel, / · short$/);
-  assert.match(long.displayLabel, / · long$/);
+  assert.match(short.displayLabel, / · short term$/);
+  assert.match(long.displayLabel, / · long term$/);
   assert.equal(sameStockStatus(short, long), false);
 });
 

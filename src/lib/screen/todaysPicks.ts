@@ -49,7 +49,7 @@ export interface TodaysPick {
   /** Price Action rating: shown next to RS, never used for ranking (it showed no edge in the backtest). */
   pa: PaBrief | null;
   status: PickStatusKey;
-  /** Canonical vocabulary with the short horizon made explicit. */
+  /** Canonical vocabulary with the short-term horizon made explicit. */
   statusLabel: string;
   sector?: string | null;
   /** Every source that flagged the stock, best-plan source first. */

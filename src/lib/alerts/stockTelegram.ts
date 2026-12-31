@@ -1,8 +1,9 @@
-﻿import type { ScanRow, ScreenScan } from "../../hooks/useScreenScan.ts";
+import type { ScanRow, ScreenScan } from "../../hooks/useScreenScan.ts";
 import { formatPercent, formatPrice } from "../format.ts";
 import { movingAverageBreadth } from "../screen/breadth.ts";
 import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "../screen/stockStatus.ts";
-import { SETUP_BREADTH_MIN } from "../screen/setupGate.ts";
+import { horizonSummaries, horizonSummaryLine } from "../screen/horizonSummary.ts";
+import type { BuyHorizon } from "../screen/horizonSignal.ts";
 import { TRADE_STATUS } from "../screen/tradeStatus.ts";
 import { escapeHtml } from "./telegram.ts";
 
@@ -45,9 +46,12 @@ function formatIstTime(timestamp: number): string {
     .format(timestamp).toUpperCase().replace(/\s/g, " ").trim();
 }
 
+const BREADTH_MIN: Record<BuyHorizon, number> = { short: 50, mid: 45, long: 40 };
+
 function statusLines(signal: ResolvedBuyStatus, breadth: number | null): string[] {
   const meta = TRADE_STATUS[signal.key];
   const breadthText = breadth == null ? "unavailable" : `${breadth}%`;
+  const breadthMin = BREADTH_MIN[signal.horizon];
   if (signal.dataIssue) {
     return [
       `${meta.emoji} <b>Status: ${meta.label}</b> — Data not fresh: ${escapeHtml(cleanSentence(signal.dataIssue))}.`,
@@ -56,7 +60,7 @@ function statusLines(signal: ResolvedBuyStatus, breadth: number | null): string[
   }
   const lines = [
     `${meta.emoji} <b>Status: ${meta.label}</b> — ${STATUS_SUMMARY[signal.key]}`,
-    `🌡 Market breadth: ${breadthText}${breadth == null ? "" : breadth >= SETUP_BREADTH_MIN ? " (supports new setups)" : ` (needs ${SETUP_BREADTH_MIN}% for new setups)`}`,
+    `🌡 Market breadth: ${breadthText}${breadth == null ? "" : breadth >= breadthMin ? " (supports new setups)" : ` (needs ${breadthMin}%+ for this horizon)`}`,
   ];
   lines.push(signal.failed.length
     ? `❌ Failed: ${escapeHtml(signal.failed.join(", "))}.`
@@ -95,6 +99,10 @@ export function buildStockAnalysisTelegramMessage(scan: ScreenScan, requestedSym
   );
 
   sections.push(statusLines(signal, breadth).join("\n"));
+
+  if (!signal.dataIssue) {
+    sections.push(`⏳ <b>Horizon status</b>\n${escapeHtml(horizonSummaryLine(horizonSummaries(row, breadth)))}`);
+  }
 
   const move = [
     structureLabel(row.stage),

@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStockAnalysisTelegramMessage } from "../src/lib/alerts/stockTelegram.ts";
 import { buildAlertTable, buildScannerAlert } from "../src/lib/alerts/scannerAlert.ts";
@@ -93,7 +93,7 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   assert.ok(sameStockStatus(canonical, direct));
   assert.ok(sameStockStatus(canonical, viaStockStatus));
   assert.ok(sameStockPlan(canonical.plan, direct.plan));
-  assert.equal(canonical.displayLabel, `Buy ready · short`);
+  assert.equal(canonical.displayLabel, `Buy ready · short term`);
   assert.equal(canonical.breadthPercent, BREADTH);
   assert.equal(canonical.dataAsOf, direct.dataAsOf);
   assert.ok(canonical.plan);
@@ -101,7 +101,7 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   // Ranking and saved calls use the identical resolution.
   assert.equal(rankTopRatedResearch([serverRow], BREADTH)[0].status.label, canonical.label);
   const shortIdea = rankBuyIdeas([serverRow], "short", BREADTH)[0];
-  assert.equal(`${shortIdea.signal.status.label} · ${shortIdea.signal.horizon}`, canonical.displayLabel);
+  assert.equal(`${shortIdea.signal.status.label} · short term`, canonical.displayLabel);
   assert.ok(sameStockPlan(shortIdea.signal.plan, canonical.plan));
   const calls = buildDashboardCalls({ rows: [serverRow], breadthPercent: BREADTH, sessionDateKey: DAY, calledAt: AT, isLive: false });
   const shortCall = calls.find((c) => c.surface === "qualifies" && c.horizon === "short");
@@ -129,9 +129,9 @@ test("horizon and side differences are explicit, not silently conflated", () => 
   const short = resolveBuyStatus(fresh, BREADTH, "short", AT);
   const mid = resolveBuyStatus(fresh, BREADTH, "mid", AT);
   const long = resolveBuyStatus(fresh, BREADTH, "long", AT);
-  assert.equal(short.displayLabel, "Buy ready · short");
-  assert.equal(mid.displayLabel, `${mid.label} · mid`);
-  assert.equal(long.displayLabel, `${long.label} · long`);
+  assert.equal(short.displayLabel, "Buy ready · short term");
+  assert.equal(mid.displayLabel, `${mid.label} · mid term`);
+  assert.equal(long.displayLabel, `${long.label} · long term`);
   assert.equal(sameStockStatus(short, mid), false);
   assert.equal(sameStockStatus(short, long), false);
   assert.ok(!sameStockPlan(short.plan, mid.plan));
@@ -142,7 +142,7 @@ test("stale rows suppress the plan everywhere and cannot be saved as frozen call
   const serverRow = { ...stale, researchStatus: resolveBuyStatus(stale, BREADTH, HEADLINE_HORIZON, AT) };
   const status = canonicalBuyStatus(statusInput(serverRow));
   assert.equal(status.key, "avoid");
-  assert.equal(status.displayLabel, "Avoid · short");
+  assert.equal(status.displayLabel, "Avoid · short term");
   assert.equal(status.plan, null);
   assert.match(status.detail, /Data not fresh/);
   assert.equal(sameStockStatus(status, resolveBuyStatus(row(), BREADTH, HEADLINE_HORIZON, AT)), false);
@@ -169,10 +169,10 @@ test("a stale server-resolved status is ignored in favour of a fresh local resol
 
 test("scanner digest and email/image status labels match the canonical short-horizon vocabulary", () => {
   const expected = {
-    "buy-ready": "Buy ready · short",
-    watch: "Watch · short",
-    extended: "Extended · short",
-    avoid: "Avoid · short",
+    "buy-ready": "Buy ready · short term",
+    watch: "Watch · short term",
+    extended: "Extended · short term",
+    avoid: "Avoid · short term",
   };
   for (const [key, label] of Object.entries(expected)) {
     assert.equal(shortStatusLabel(key), label);

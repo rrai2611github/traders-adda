@@ -97,7 +97,7 @@ export function marketPulse(
   const { mood, label: moodLabel } = MOODS.find((item) => score >= item.min)!;
   const leaders = listSectors(sectors.filter((sector) => sector.avgChange > 0));
   const laggards = listSectors([...sectors].filter((sector) => sector.avgChange < 0).sort((a, b) => a.avgChange - b.avgChange));
-  const countLine = `${counts.buyReady} Buy ready · ${counts.shortReady} Short ready on the latest scan.`;
+  const countLine = `${counts.buyReady} Buy ready · ${counts.shortReady} Short-sell ready on the latest scan.`;
 
   let stance: PulseStance;
   let meaning: string;

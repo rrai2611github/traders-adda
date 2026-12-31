@@ -54,7 +54,7 @@ const METRIC_LABELS: Record<DashboardMetric, string> = {
   above200: "Stocks at or above 200 DMA",
   advancing: "Advancing stocks",
   buyReady: "Buy ready · research",
-  shortReady: "Short ready · F&O research",
+  shortReady: "Short-sell ready · F&O research",
 };
 
 /** Ranked confluence restricted to liquid stocks in the scan universe, joined to their scan row. */
@@ -71,9 +71,9 @@ function liquidConfluence(
 }
 
 const HORIZONS: { key: BuyHorizon; label: string }[] = [
-  { key: "short", label: "Short" },
-  { key: "mid", label: "Mid" },
-  { key: "long", label: "Long" },
+  { key: "short", label: "Short term" },
+  { key: "mid", label: "Mid term" },
+  { key: "long", label: "Long term" },
 ];
 
 const REGIME_STYLES: Record<RegimeKey, { pill: string; dot: string }> = {
@@ -348,7 +348,7 @@ export function CommandCenter({
       buyIdeas.slice(0, 5).map(({ row, signal }) => ({
         symbol: row.symbol,
         name: row.name,
-        statusLabel: `${signal.status.label} · ${signal.horizon}`,
+        statusLabel: `${signal.status.label} · ${HORIZONS.find((item) => item.key === signal.horizon)!.label.toLowerCase()}`,
         rating: signal.status.rating,
         // Horizon plans are not shown (see HORIZON_RESEARCH_NOTE).
         entry: null,

@@ -1,4 +1,4 @@
-﻿import test from "node:test";
+import test from "node:test";
 import assert from "node:assert/strict";
 import { buildStateChangeMessage, evaluateStateChanges } from "../src/lib/alerts/stateChangeAlert.ts";
 
@@ -115,7 +115,7 @@ test("builds an escaped, research-only Telegram state-change message with plan l
   assert.match(message, /State change alert/);
   assert.match(message, /Test &amp; Co &lt;Ltd&gt;/);
   assert.match(message, /Trigger crossed/);
-  assert.match(message, /Buy ready · short/);
+  assert.match(message, /Buy ready · short term/);
   assert.match(message, /Entry ₹100/);
   assert.match(message, /SL ₹95 \(-5\.0%\)/);
   assert.match(message, /Reference levels, not a recommendation/);
@@ -127,5 +127,5 @@ test("builds an escaped, research-only Telegram state-change message with plan l
 test("admin test send can include baseline entries when explicitly requested", () => {
   const { events } = evaluateStateChanges(makePayload([makeRow("AAA", 101, true)]), {}, { includeBaseline: true });
   assert.equal(events.length, 1);
-  assert.equal(events[0].status, "Buy ready · short");
+  assert.equal(events[0].status, "Buy ready · short term");
 });

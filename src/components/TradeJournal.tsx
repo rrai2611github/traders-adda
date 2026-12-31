@@ -6,7 +6,7 @@ import { journalStats, realizedR, type JournalEntry } from "@/lib/screen/tradeJo
 import { StockSymbolButton } from "./StockDetailContext";
 import { EmptyState, WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 
-const HORIZON_LABEL: Record<JournalEntry["horizon"], string> = { short: "Short", mid: "Mid", long: "Long" };
+const HORIZON_LABEL: Record<JournalEntry["horizon"], string> = { short: "Short term", mid: "Mid term", long: "Long term" };
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 

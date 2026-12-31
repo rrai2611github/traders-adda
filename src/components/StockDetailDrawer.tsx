@@ -19,6 +19,7 @@ import type { ScannerPayload } from "@/lib/screen/chartinkScans";
 import { groupScanBySector } from "@/lib/screen/commandCenter";
 import { SCAN_STAGE_LABELS, stockConfluence, type SignalTone } from "@/lib/screen/confluence";
 import { HORIZON_HOLDING, type BuyHorizon } from "@/lib/screen/horizonSignal";
+import { horizonSummaries } from "@/lib/screen/horizonSummary";
 import { canonicalBuyStatus, resolveShortStatus } from "@/lib/screen/stockStatus";
 import type { TradePlan } from "@/lib/screen/tradePlan";
 import { macroSector, UNCLASSIFIED } from "@/lib/industry";
@@ -150,7 +151,7 @@ function UnratedNotice({ symbol, reason }: { symbol: string; reason: UnratedReas
     return (
       <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
         {symbol} is below the liquidity floor (median daily turnover ≥ ₹{LIQUIDITY_FLOOR.turnoverCr} Cr and market cap ≥ ₹{LIQUIDITY_FLOOR.mcapCr} Cr)
-        {reason.turnoverCr != null ? `; its median turnover is about ₹${reason.turnoverCr.toFixed(2)} Cr` : ""}. Thinly traded stocks give unreliable signals and are hard to exit, so it gets no Buy/Short status, trade levels, picks or emails. RS and PA above are reference ratings only (shown from ₹1 Cr a day); RVOL and oscillators are not computed.
+        {reason.turnoverCr != null ? `; its median turnover is about ₹${reason.turnoverCr.toFixed(2)} Cr` : ""}. Thinly traded stocks give unreliable signals and are hard to exit, so it gets no Buy/Short-sell status, trade levels, picks or emails. RS and PA above are reference ratings only (shown from ₹1 Cr a day); RVOL and oscillators are not computed.
       </div>
     );
   }
@@ -248,7 +249,7 @@ export function StockDetailDrawer({
     : unrated?.kind === "recent-listing" ? `Not rated: needs ${MIN_RATED_SESSIONS} sessions of history` : undefined;
   const reference = useReferenceRating(symbol, unrated?.kind === "below-floor");
   const refPa = reference?.paRating.status === "rated" ? reference.paRating : null;
-  const refHint = "Reference only: below the liquidity floor, so no Buy/Short status, trade levels, picks or emails. RS shows where it would rank among liquid stocks.";
+  const refHint = "Reference only: below the liquidity floor, so no Buy/Short-sell status, trade levels, picks or emails. RS shows where it would rank among liquid stocks.";
 
   const price = quote?.ltp ?? row?.price ?? candles.at(-1)?.close ?? null;
   const changePercent = quote?.changePercent ?? row?.changePercent ?? null;
@@ -545,10 +546,26 @@ export function StockDetailDrawer({
                   </section>
                 )}
                 <Card title="Research checks — not a trade plan" subtitle={`${activeHorizon.label} — hold ${activeHorizon.holding}. Separate experimental research rules; ratings are not probabilities. They do not change the main trade plan.`} action={<div className="flex items-center gap-3"><ConfluenceBadge confluence={confluence} compact /><div className="flex overflow-hidden rounded-lg border border-slate-200 bg-slate-50">{HORIZONS.map((option) => (<button key={option.key} type="button" onClick={() => setHorizon(option.key)} className={`px-3 py-1.5 text-[11px] font-black transition ${horizon === option.key ? "bg-[#16894f] text-white" : "text-slate-500 hover:bg-white"}`}>{option.label}</button>))}</div></div>}>
-                  {signal && (<div className="space-y-3"><div className="flex flex-wrap items-center gap-4"><BuyingStatusBadge status={signal.status} showMissing={false} /><p className="text-xs text-slate-500">{signal.status.detail}</p></div>{confluence.conflict && !row.dataIssue && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Scanners disagree on this stock: {confluence.bull.length} famil{confluence.bull.length === 1 ? "y" : "ies"} bullish, {confluence.bear.length} bearish. Treat this stock with extra caution.</p>)}{signal.noTrade && (<p className={`rounded-xl border px-3 py-2 text-xs ${row.dataIssue ? "border-amber-200 bg-amber-50 text-amber-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}><span className="font-black">{signal.noTrade.reason}.</span> {signal.noTrade.detail}</p>)}<CheckList checks={signal.status.checks} /></div>)}
+                  {signal && (<div className="space-y-3"><div className="flex flex-wrap items-center gap-4"><BuyingStatusBadge status={signal.status} showMissing={false} /><p className="text-xs text-slate-500">{signal.status.detail}</p></div>{!row.dataIssue && (() => {
+                    const hs = horizonSummaries(row, breadthPercent);
+                    return (
+                      <div className="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+                        <div className="text-[10px] font-black uppercase tracking-[0.14em] text-slate-500">Status by holding period</div>
+                        <div className="mt-2 grid gap-1.5 sm:grid-cols-3">
+                          {hs.map((h) => (
+                            <div key={h.horizon} className="flex items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px]">
+                              <span className="font-semibold text-slate-600">{h.label}</span>
+                              <span className={`font-bold ${h.key === "buy-ready" ? "text-emerald-700" : h.key === "watch" ? "text-sky-700" : h.key === "extended" ? "text-amber-700" : "text-slate-600"}`}>{h.emoji} {h.statusLabel} <span className="font-mono text-[10px] font-semibold opacity-70">({h.passed}/{h.total})</span></span>
+                            </div>
+                          ))}
+                        </div>
+                        <p className="mt-1.5 text-[10px] leading-4 text-slate-500">Each period uses its own rules (breadth/RS/risk). Not a buy/sell recommendation.</p>
+                      </div>
+                    );
+                  })()}{confluence.conflict && !row.dataIssue && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Scanners disagree on this stock: {confluence.bull.length} famil{confluence.bull.length === 1 ? "y" : "ies"} bullish, {confluence.bear.length} bearish. Treat this stock with extra caution.</p>)}{signal.noTrade && (<p className={`rounded-xl border px-3 py-2 text-xs ${row.dataIssue ? "border-amber-200 bg-amber-50 text-amber-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}><span className="font-black">{signal.noTrade.reason}.</span> {signal.noTrade.detail}</p>)}<CheckList checks={signal.status.checks} /></div>)}
                 </Card>
                 <div className="grid grid-cols-2 gap-4">
-                  <Card title="Short checks" subtitle="Short ready only when every bearish check passes. Research only; borrow, margin and stop placement are not assessed.">{shortStatus && (<div className="space-y-3"><ShortSellingStatusBadge status={shortStatus} />{!fno && (<p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-amber-800">Not in F&amp;O: a cash short must be closed the same day, so this cannot be a swing short.</p>)}<CheckList checks={shortStatus.checks} /></div>)}</Card>
+                  <Card title="Short-sell checks" subtitle="Short ready (short selling) only when every bearish check passes. Research only; borrow, margin and stop placement are not assessed.">{shortStatus && (<div className="space-y-3"><ShortSellingStatusBadge status={shortStatus} />{!fno && (<p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-amber-800">Not in F&amp;O: a cash short-sell must be closed the same day, so this cannot be a swing short.</p>)}<CheckList checks={shortStatus.checks} /></div>)}</Card>
                   <Card title="Scanner matches" subtitle={`${signals.length} signal${signals.length === 1 ? "" : "s"} • ${confluence.bull.length} of 5 families bullish`} action={<ConfluenceBadge confluence={confluence} compact />}>{signals.length ? (<ul className="space-y-1.5">{signals.map((item) => (<li key={`${item.family}-${item.label}`} className={`flex items-center justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-xs ${SIGNAL_TONES[item.tone]}`}><span className="min-w-0"><span className="block text-[10.5px] font-black uppercase tracking-[0.12em] opacity-60">{item.family}</span><span className="font-black">{item.label}</span></span>{item.detail && <span className="shrink-0 text-[11px] font-semibold capitalize opacity-80">{displayScannerSourceText(item.detail, isAdmin)}</span>}</li>))}</ul>) : (<p className="rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">No scanner currently includes {symbol}.</p>)}{(!scanners || !rsiEdge) && (<p className="mt-2 text-[11px] text-slate-400">{!scanners ? "Trade Trigger results loading… " : ""}{!rsiEdge ? "RSI Edge results loading…" : ""}</p>)}</Card>
                 </div>
                 {(row.baseWk != null || row.pivotPrice != null) && (<Card title="Base structure"><div className="grid grid-cols-5 gap-2"><Kpi label="Pivot" value={row.pivotPrice != null ? `INR ${formatPrice(row.pivotPrice)}` : "-"} /><Kpi label="From pivot" value={signed(row.ext)} tone={row.ext != null && row.ext > 10 ? "text-amber-700" : "text-slate-900"} /><Kpi label="Base length" value={row.baseWk != null ? `${row.baseWk} wk` : "-"} /><Kpi label="Base depth" value={row.baseDepth != null ? `${row.baseDepth.toFixed(1)}%` : "-"} /><Kpi label="Volume dry-up" value={row.dry != null ? `${row.dry.toFixed(2)}x` : "-"} /></div></Card>)}

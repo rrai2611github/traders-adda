@@ -460,7 +460,7 @@ export function WatchlistPanel({
         <Summary label="Index members" value="50" tone="text-foreground" />
         <Summary label="Live quotes" value={`${liveQuoteCount}/${trackedSymbols.length}`} tone="text-blue-700" />
         <Summary label="Buy ready" value={String(buyReadyCount)} tone="text-emerald-700" />
-        <Summary label="Short ready" value={String(shortReadyCount)} tone="text-rose-700" />
+        <Summary label="Short-sell ready" value={String(shortReadyCount)} tone="text-rose-700" />
       </div>
       <div className="border-b border-border px-5 py-3">
         <MarketGateBanner breadth={breadthPercent} healthy={breadthPercent != null && breadthPercent >= HEALTHY_BREADTH_PERCENT} compact />

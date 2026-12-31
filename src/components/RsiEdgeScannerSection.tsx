@@ -163,7 +163,7 @@ export function RsiEdgeScannerSection({
                 <th className="px-3 py-3 text-right">Our RSI daily</th>
                 <th className="px-3 py-3 text-right">Our RSI weekly</th>
                 <th className="px-3 py-3 text-right">Our pivot position</th>
-                <th className="px-3 py-3 text-left">{active === "bearish" ? "Short status" : "Buy status"}</th>
+                <th className="px-3 py-3 text-left">{active === "bearish" ? "Short-sell status" : "Buy status"}</th>
               </tr>
             </thead>
             <tbody>
