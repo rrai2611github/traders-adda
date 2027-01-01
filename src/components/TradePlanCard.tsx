@@ -202,7 +202,7 @@ export function TradePlanCard({ symbol, stockName, onPlanChange }: {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h3 className="text-sm font-black text-slate-900">Trade plan</h3>
-          <p className="text-[11px] text-slate-500">Single primary plan · 12% stop and 50-day-average exit. From the {data.provisional ? "forming candle (market open)" : "last close"}. Research only; a plan alone does not qualify a stock for a buy.</p>
+          <p className="text-[11px] text-slate-500">Main tested strategy · 12% stop and 50-day-average exit. From the {data.provisional ? "forming candle (market open)" : "last close"}. Separate from the horizon-specific research checks; a plan alone does not qualify a stock for a buy.</p>
         </div>
         <span className={`rounded-full px-3 py-1 text-[11px] font-black ring-1 ${SIZE_STYLE[data.size.key]}`} title={data.size.detail}>{data.size.label}</span>
       </div>

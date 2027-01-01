@@ -159,6 +159,78 @@ function formatInr(value: number): string {
   return `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
 }
 
+const MOBILE_HIGHLIGHTS = [
+  { title: "Market context", detail: "Breadth and regime frame each setup." },
+  { title: "Explainable scans", detail: "See stages, checks, and risk flags." },
+  { title: "Defined-risk plans", detail: "Review entries, stops, targets, and sizing." },
+  { title: "Track and review", detail: "Save plans; review close-based outcomes." },
+];
+
+function MobileShowcase({ preview }: { preview?: LoginPreview | null }) {
+  const items = preview?.items.slice(0, 3) ?? [];
+
+  return (
+    <div className="mt-4 space-y-3 lg:hidden">
+      {preview && items.length > 0 && (
+        <section aria-labelledby="mobile-scan-title" className="overflow-hidden rounded-2xl border border-[#294064] bg-gradient-to-br from-[#0d1b32] to-[#081225] p-3 shadow-[0_14px_36px_-24px_rgba(230,181,60,0.45)]">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="flex items-center gap-1.5 text-[9px] font-black uppercase tracking-[0.16em] text-[#e6b53c]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#e6b53c]" aria-hidden="true" />
+                Latest NSE scan
+              </p>
+              <h3 id="mobile-scan-title" className="mt-1 truncate text-sm font-black text-[#f4f7ff]">
+                {preview.title.replace(/\s+\(live scan\)$/i, "")}
+              </h3>
+              <p className="mt-0.5 text-[10px] leading-4 text-[#8fa4c7]">{preview.subtitle}</p>
+            </div>
+            {preview.breadth50 != null && (
+              <div className="shrink-0 rounded-xl border border-[#2b3f61] bg-[#0a1527]/80 px-2 py-1.5 text-right">
+                <p className="text-[8px] font-bold uppercase tracking-[0.1em] text-[#7f93b8]">50-DMA breadth</p>
+                <p className="mt-0.5 text-sm font-black tabular-nums text-[#e8eefb]">{preview.breadth50.toFixed(0)}%</p>
+              </div>
+            )}
+          </div>
+
+          <ul className="mt-2 divide-y divide-[#1b2a42] rounded-xl border border-[#1b2a42] bg-[#071224]/70 px-2.5">
+            {items.map((item) => (
+              <li key={item.symbol} className="flex min-w-0 items-center justify-between gap-2 py-2">
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-black text-[#f4f7ff]">
+                    {item.symbol} <span className="ml-1 font-semibold text-[#9db0d0]">{formatInr(item.price)}</span>
+                  </p>
+                  <p className="truncate text-[9px] text-[#7f93b8]">{item.name} · RS {item.rs}</p>
+                </div>
+                <span className={`shrink-0 rounded-full px-2 py-1 text-[9px] font-bold ${TONE_CLASS[item.tone]}`}>{item.status}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-[9px] leading-4 text-[#7187aa]">
+            Snapshot as of {preview.asOf} IST · {preview.source}. Research only, not a recommendation.
+          </p>
+        </section>
+      )}
+
+      <section aria-labelledby="mobile-highlights-title">
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <h3 id="mobile-highlights-title" className="text-[9px] font-black uppercase tracking-[0.16em] text-[#8fa4c7]">
+            Inside your research workspace
+          </h3>
+          <span className="text-[9px] font-semibold text-[#647a9d]">NSE · Research only</span>
+        </div>
+        <ul className="grid grid-cols-2 gap-2" aria-label="Workspace highlights">
+          {MOBILE_HIGHLIGHTS.map((item) => (
+            <li key={item.title} className="rounded-xl border border-[#1b2a42] bg-gradient-to-br from-[#0b172b]/90 to-[#081225]/80 px-2.5 py-2">
+              <p className="text-[10.5px] font-bold leading-4 text-[#e8eefb]">{item.title}</p>
+              <p className="mt-0.5 text-[9.5px] leading-4 text-[#8fa4c7]">{item.detail}</p>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </div>
+  );
+}
+
 export function AuthForm({ googleEnabled, preview }: { googleEnabled: boolean; preview?: LoginPreview | null }) {
   const router = useRouter();
   const [email, setEmail] = useState("");
@@ -347,19 +419,7 @@ export function AuthForm({ googleEnabled, preview }: { googleEnabled: boolean; p
             <p className="mt-2 text-sm leading-6 text-[#9db0d0]">
               Read the market, understand each setup, define risk, and review your research process.
             </p>
-            <ul className="mt-4 grid grid-cols-2 gap-2 lg:hidden" aria-label="Workspace highlights">
-              {[
-                { title: "Market context", detail: "Check breadth and regime before setups." },
-                { title: "Explainable research", detail: "See stages, checks, and risk flags." },
-                { title: "Defined-risk plans", detail: "Review entry zones, stops, targets, and sizing." },
-                { title: "Track and review", detail: "Save plans and review close-based outcomes." },
-              ].map((item) => (
-                <li key={item.title} className="rounded-lg border border-[#1b2a42] bg-[#081225]/70 px-2.5 py-2">
-                  <p className="text-[10.5px] font-bold leading-4 text-[#e8eefb]">{item.title}</p>
-                  <p className="mt-0.5 text-[9.5px] leading-4 text-[#8fa4c7]">{item.detail}</p>
-                </li>
-              ))}
-            </ul>
+            <MobileShowcase preview={preview} />
 
             {googleEnabled ? (
               <button

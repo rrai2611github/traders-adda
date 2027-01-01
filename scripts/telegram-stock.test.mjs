@@ -47,12 +47,12 @@ const scan = {
 
 test("stock Telegram brief is short, uses one canonical status and reference levels", () => {
   const message = buildStockAnalysisTelegramMessage(scan, "aaa");
-  assert.match(message, /AAA – STOCK ANALYSIS/);
+  assert.match(message, /📊 <b>AAA — SHORT-TERM BUY READY<\/b>/);
   assert.match(message, /A&amp;B &lt;Industries&gt; \| NSE: AAA/);
   assert.match(message, /Price ₹100\.00 \(\+1\.00%\)/);
   assert.match(message, /Delayed Feed/);
   assert.match(message, /🟢 <b>Short term checklist: Buy ready<\/b>/);
-  assert.match(message, /☑️ 9 of 9 checks pass\./);
+  assert.match(message, /☑️ 9 of 9 checklist checks pass\./);
   assert.match(message, /Primary plan gate: OPEN \(100%; needs 35%\)/);
   assert.match(message, /<b>Where in the move<\/b>/);
   assert.match(message, /Pivot ₹98\.00 \(\+2\.0% vs pivot\)/);
@@ -110,9 +110,59 @@ test("Telegram separates the 35% primary-plan gate from short-term research chec
   ];
   const message = buildStockAnalysisTelegramMessage({ ...scan, rows }, "AAA");
   assert.match(message, /Short term checklist: Avoid/);
-  assert.match(message, /Market breadth: 40% \(needs 50%\+ for short term\)/);
-  assert.match(message, /Primary plan gate: OPEN \(40%; needs 35%\)/);
-  assert.match(message, /not a stock Buy ready signal/);
+  assert.match(message, /Market breadth: 40% \(below the short term threshold of 50%\)/);
+  assert.match(message, /Primary plan gate: OPEN \(40%; needs 35%\)\. Separate market filter; it does not override the short term checklist or make a stock Buy ready\./);
+});
+
+test("Watch headline states the horizon is not Buy ready when only its breadth check fails", () => {
+  const marketRows = Array.from({ length: 100 }, (_, index) => ({
+    ...row,
+    key: `MKT${index}`,
+    symbol: `MKT${index}`,
+    vs50: index < 37 ? 1 : -1,
+  }));
+  const message = buildStockAnalysisTelegramMessage({ ...scan, marketRows }, "AAA");
+  assert.match(message, /📊 <b>AAA — SHORT-TERM WATCH · NOT BUY-READY<\/b>/);
+  assert.match(message, /Every stock check passes; wait for market breadth to recover\./);
+  assert.match(message, /Market breadth: 37% \(below the short term threshold of 50%\)/);
+  assert.match(message, /Failed checklist: Market breadth\./);
+  assert.match(message, /Primary plan gate: OPEN \(37%; needs 35%\)/);
+});
+
+test("Watch status explains a blocking risk warning instead of implying breadth failed", () => {
+  const message = buildStockAnalysisTelegramMessage({
+    ...scan,
+    rows: [{
+      ...row,
+      riskFlags: [{ key: "gap-fade", label: "Gap-up faded", severity: "high", detail: "The opening gap faded." }],
+    }],
+  }, "AAA");
+  assert.match(message, /📊 <b>AAA — SHORT-TERM WATCH · NOT BUY-READY<\/b>/);
+  assert.match(message, /Every check passes, but wait: gap-up faded\./);
+  assert.match(message, /Market breadth: 100% \(meets the short term threshold of 50%\)/);
+  assert.doesNotMatch(message, /Failed checklist:/);
+});
+
+test("status headline adapts for extended and stale data", () => {
+  const extended = buildStockAnalysisTelegramMessage({
+    ...scan,
+    rows: [{ ...row, price: 105 }],
+  }, "AAA");
+  assert.match(extended, /📊 <b>AAA — SHORT-TERM EXTENDED · NOT BUY-READY<\/b>/);
+
+  const stale = buildStockAnalysisTelegramMessage({
+    ...scan,
+    rows: [{ ...row, dataIssue: "Quote is delayed/stale." }],
+  }, "AAA");
+  assert.match(stale, /📊 <b>AAA — SHORT-TERM AVOID · NOT BUY-READY<\/b>/);
+});
+
+test("RVOL is labeled as context, not an extra checklist condition", () => {
+  const message = buildStockAnalysisTelegramMessage({
+    ...scan,
+    rows: [{ ...row, rvol: { ratio: 0.5, projected: true } }],
+  }, "AAA");
+  assert.match(message, /Projected RVOL ~0\.5x \(context only; not a checklist failure\)/);
 });
 
 test("Telegram breadth uses unfiltered liquid-market rows rather than the selected universe", () => {
@@ -127,7 +177,7 @@ test("Telegram breadth uses unfiltered liquid-market rows rather than the select
     { ...row, key: "THIN", symbol: "THIN", liquid: false, vs50: 1 },
   ];
   const message = buildStockAnalysisTelegramMessage({ ...scan, rows: [row], marketRows }, "AAA");
-  assert.match(message, /Market breadth: 20% \(needs 50%\+ for short term\)/);
+  assert.match(message, /Market breadth: 20% \(below the short term threshold of 50%\)/);
   assert.match(message, /Primary plan gate: BLOCKED \(20%; needs 35%\)/);
 });
 

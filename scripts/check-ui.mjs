@@ -191,7 +191,10 @@ try {
     await pick.click();
     await page.waitForTimeout(5000);
     const drawer = (await page.locator('[role="dialog"]').innerText()).toLowerCase();
-    for (const needed of ["setup check", "company health", "trade plan"]) if (!drawer.includes(needed)) fail(where, `missing: ${needed}`);
+    for (const needed of ["market-wide setup check", "company health", "trade plan", "trend lifecycle:", "session move", "research · mid term:"]) {
+      if (!drawer.includes(needed)) fail(where, `missing: ${needed}`);
+    }
+    if (!drawer.includes("provider/session time") && !drawer.includes("data as of")) fail(where, "missing the displayed data timestamp");
     if (drawer.includes("status ·")) fail(where, "the old status chip is back");
     if (await sideways()) fail(where, "the page scrolls sideways"); else ok(where, "opens, no sideways scrolling");
     if (problems.length) fail(where, [...new Set(problems)].slice(0, 4).join(" | "));

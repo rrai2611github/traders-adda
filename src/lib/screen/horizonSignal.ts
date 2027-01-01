@@ -3,6 +3,8 @@ import { classifyBuyingStatus, withRiskFlags, type BuyingStatus, type RatedCheck
 
 export type BuyHorizon = "short" | "mid" | "long";
 
+export const HORIZON_BREADTH_MIN: Record<BuyHorizon, number> = { short: 50, mid: 45, long: 40 };
+
 export interface HorizonPlan {
   entry: number;
   buyZoneHigh: number;
@@ -187,7 +189,7 @@ export function withPatternTargets(plan: HorizonPlan | null, row: Pick<ScanRow, 
 function shortTermSignal(row: ScanRow, breadthPercent: number | null): HorizonSignal {
   const plan = withPatternTargets(planFromLevels(row.oscillatorScore?.levels ?? null), row);
   const checks: RatedCheck[] = [
-    { key: "breadth", label: "Market breadth", pass: breadthPercent != null && breadthPercent >= 50 },
+    { key: "breadth", label: "Market breadth", pass: breadthPercent != null && breadthPercent >= HORIZON_BREADTH_MIN.short },
     { key: "liquid", label: "Liquidity", pass: row.turnoverCr != null && row.turnoverCr >= 5 },
     { key: "rs", label: "RS at least 70", pass: row.rs != null && row.rs >= 70 },
     { key: "trend", label: "Above 50/200-day averages", pass: row.vs50 != null && row.vs50 > 0 && row.vs200 != null && row.vs200 > 0 },
@@ -205,7 +207,7 @@ function midTermSignal(row: ScanRow, breadthPercent: number | null): HorizonSign
   const plan = swingStopPlan(row, entry, "mid");
   const activeStage = row.stage === "forming" || row.stage === "breakout" || row.stage === "climbing";
   const checks: RatedCheck[] = [
-    { key: "breadth", label: "Market breadth at least 45%", pass: breadthPercent != null && breadthPercent >= 45 },
+    { key: "breadth", label: "Market breadth at least 45%", pass: breadthPercent != null && breadthPercent >= HORIZON_BREADTH_MIN.mid },
     { key: "liquid", label: "Liquidity", pass: row.turnoverCr != null && row.turnoverCr >= 5 },
     { key: "rs", label: "RS at least 75", pass: row.rs != null && row.rs >= 75 },
     { key: "trend", label: "Above 50/200-day averages", pass: row.vs50 != null && row.vs50 > 0 && row.vs200 != null && row.vs200 > 0 },
@@ -221,7 +223,7 @@ function midTermSignal(row: ScanRow, breadthPercent: number | null): HorizonSign
 function longTermSignal(row: ScanRow, breadthPercent: number | null): HorizonSignal {
   const plan = swingStopPlan(row, row.price, "long");
   const checks: RatedCheck[] = [
-    { key: "breadth", label: "Market breadth at least 40%", pass: breadthPercent != null && breadthPercent >= 40 },
+    { key: "breadth", label: "Market breadth at least 40%", pass: breadthPercent != null && breadthPercent >= HORIZON_BREADTH_MIN.long },
     { key: "liquid", label: "Liquidity", pass: row.turnoverCr != null && row.turnoverCr >= 5 },
     { key: "rs", label: "RS at least 80", pass: row.rs != null && row.rs >= 80 },
     { key: "trend200", label: "Above 200-day average", pass: row.vs200 != null && row.vs200 > 0 },

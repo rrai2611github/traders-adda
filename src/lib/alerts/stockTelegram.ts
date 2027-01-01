@@ -2,8 +2,8 @@ import { formatPercent, formatPrice } from "../format.ts";
 import { movingAverageBreadth } from "../screen/breadth.ts";
 import { SETUP_BREADTH_MIN, setupStatus } from "../screen/setupGate.ts";
 import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "../screen/stockStatus.ts";
-import { horizonSummaries, horizonSummaryLine } from "../screen/horizonSummary.ts";
-import type { BuyHorizon } from "../screen/horizonSignal.ts";
+import { HORIZON_LABELS, horizonSummaries, horizonSummaryLine } from "../screen/horizonSummary.ts";
+import { HORIZON_BREADTH_MIN, type BuyHorizon } from "../screen/horizonSignal.ts";
 import { TRADE_STATUS } from "../screen/tradeStatus.ts";
 import { escapeHtml } from "./telegram.ts";
 import { tgFooter } from "./telegramFormat.ts";
@@ -12,13 +12,6 @@ const rupee = (value: number) => `₹${formatPrice(value)}`;
 const signedPct = (value: number | null | undefined) => value == null ? "N/A" : formatPercent(value);
 const plainPct = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
 const cleanSentence = (text: string) => text.trim().replace(/[.]+$/, "");
-
-const STATUS_SUMMARY: Record<ResolvedBuyStatus["key"], string> = {
-  "buy-ready": "All checks pass for this horizon.",
-  watch: "Stock checks pass; waiting on market/breadth or a risk warning to clear.",
-  extended: "Price has run past the buy zone; wait for a pullback/reset.",
-  avoid: "Does not meet the full checklist for a fresh trade now.",
-};
 
 function structureLabel(stage: import("../../hooks/useScreenScan.ts").ScanRow["stage"]): string {
   if (stage === "climbing") return "Climbing (active breakout 5+ sessions)";
@@ -43,13 +36,16 @@ function formatIstTime(timestamp: number): string {
     .format(timestamp).toUpperCase().replace(/\s/g, " ").trim();
 }
 
-const BREADTH_MIN: Record<BuyHorizon, number> = { short: 50, mid: 45, long: 40 };
-
 function statusLines(signal: ResolvedBuyStatus, breadth: number | null): string[] {
   const meta = TRADE_STATUS[signal.key];
   const breadthText = breadth == null ? "unavailable" : `${breadth}%`;
-  const breadthMin = BREADTH_MIN[signal.horizon];
-  const horizonLabel = signal.horizon === "short" ? "Short term" : signal.horizon === "mid" ? "Mid term" : "Long term";
+  const breadthMin = HORIZON_BREADTH_MIN[signal.horizon];
+  const horizonLabel = HORIZON_LABELS[signal.horizon];
+  const breadthNote = breadth == null
+    ? ""
+    : breadth >= breadthMin
+      ? ` (meets the ${horizonLabel.toLowerCase()} threshold of ${breadthMin}%)`
+      : ` (below the ${horizonLabel.toLowerCase()} threshold of ${breadthMin}%)`;
   if (signal.dataIssue) {
     return [
       `${meta.emoji} <b>${horizonLabel} checklist: ${meta.label}</b> — Data not fresh: ${escapeHtml(cleanSentence(signal.dataIssue))}.`,
@@ -57,21 +53,21 @@ function statusLines(signal: ResolvedBuyStatus, breadth: number | null): string[
     ];
   }
   const lines = [
-    `${meta.emoji} <b>${horizonLabel} checklist: ${meta.label}</b> — ${STATUS_SUMMARY[signal.key]}`,
-    `🌡 Market breadth: ${breadthText}${breadth == null ? "" : breadth >= breadthMin ? ` (supports ${horizonLabel.toLowerCase()} setups)` : ` (needs ${breadthMin}%+ for ${horizonLabel.toLowerCase()})`}`,
+    `${meta.emoji} <b>${horizonLabel} checklist: ${meta.label}</b> — ${escapeHtml(cleanSentence(signal.detail))}.`,
+    `🌡 Market breadth: ${breadthText}${breadthNote}`,
   ];
   lines.push(signal.failed.length
-    ? `❌ Failed: ${escapeHtml(signal.failed.join(", "))}.`
-    : `☑️ ${signal.passed} of ${signal.total} checks pass.`);
+    ? `❌ Failed checklist: ${escapeHtml(signal.failed.join(", "))}.`
+    : `☑️ ${signal.passed} of ${signal.total} checklist checks pass.`);
   return lines;
 }
 
-function primaryPlanGateLine(breadth: number | null): string {
+function primaryPlanGateLine(breadth: number | null, horizon: BuyHorizon): string {
   if (breadth == null) {
     return "🧭 Primary-plan market gate: Unavailable; real-buy eligibility cannot be confirmed.";
   }
   const gate = setupStatus(breadth);
-  return `🧭 Primary plan gate: ${gate.allowed ? "OPEN" : "BLOCKED"} (${breadth}%; needs ${SETUP_BREADTH_MIN}%). Market filter only—not a stock Buy ready signal.`;
+  return `🧭 Primary plan gate: ${gate.allowed ? "OPEN" : "BLOCKED"} (${breadth}%; needs ${SETUP_BREADTH_MIN}%). Separate market filter; it does not override the ${HORIZON_LABELS[horizon].toLowerCase()} checklist or make a stock Buy ready.`;
 }
 
 /**
@@ -95,21 +91,23 @@ export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useS
   const dateLine = formatIstDate(asOf);
   const timeLine = formatIstTime(asOf);
   const feed = feedLabel(scan);
-  const horizonLabel = signal.horizon === "short" ? "Short term" : signal.horizon === "mid" ? "Mid term" : "Long term";
+  const horizonLabel = HORIZON_LABELS[signal.horizon];
+  const headlineHorizon = horizonLabel.replace(" ", "-").toUpperCase();
+  const notBuyReady = signal.key === "buy-ready" ? "" : " · NOT BUY-READY";
 
   const sections: string[] = [];
 
   sections.push(
-    `📊 <b>${escapeHtml(symbol)} – STOCK ANALYSIS</b>\n` +
+    `📊 <b>${escapeHtml(symbol)} — ${headlineHorizon} ${escapeHtml(signal.label.toUpperCase())}${notBuyReady}</b>\n` +
     `🏭 ${escapeHtml(row.name)} | NSE: ${escapeHtml(symbol)}\n` +
     `📅 ${escapeHtml(dateLine)} · Price ${rupee(row.price)} (${formatPercent(row.changePercent)}) as of ${escapeHtml(timeLine)} IST (${escapeHtml(feed)})`
   );
 
-  sections.push([...statusLines(signal, breadth), primaryPlanGateLine(breadth)].join("\n"));
+  sections.push([...statusLines(signal, breadth), primaryPlanGateLine(breadth, signal.horizon)].join("\n"));
 
   if (!signal.dataIssue) {
     sections.push(
-      `⏳ <b>Status by horizon</b>\n${escapeHtml(horizonSummaryLine(horizonSummaries(row, breadth)))}\n<i>The app status chip follows its selected horizon; Trade Plan uses separate rules.</i>`
+      `⏳ <b>Status by horizon</b>\n${escapeHtml(horizonSummaryLine(horizonSummaries(row, breadth)))}\n<i>Each horizon has separate checks; these statuses can differ.</i>`
     );
   }
 
@@ -119,7 +117,9 @@ export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useS
     row.baseWk != null ? `Base ${row.baseWk.toFixed(1)} weeks` : "",
     row.baseDepth != null ? `Depth ${row.baseDepth.toFixed(1)}%` : "",
     row.pivotPrice != null ? `Pivot ${rupee(row.pivotPrice)}${pivotVsPrice == null ? "" : ` (${pivotVsPrice >= 0 ? "+" : ""}${pivotVsPrice.toFixed(1)}% vs pivot)`}` : "",
-    row.rvol?.ratio != null ? `Volume ${row.rvol.ratio.toFixed(1)}x` : "",
+    row.rvol?.ratio != null
+      ? `${row.rvol.projected ? "Projected RVOL ~" : "RVOL "}${row.rvol.ratio.toFixed(1)}x (context only; not a checklist failure)`
+      : "",
   ].filter((part) => part && part !== "N/A");
 
   const strength = [
@@ -144,7 +144,7 @@ export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useS
       `Entry ${rupee(plan.entry)} · Stop ${rupee(plan.stop)} (−${plan.riskPercent.toFixed(2)}%) · ` +
       `T1 ${rupee(plan.target1)} (${toTarget(plan.target1)}) · T2 ${rupee(plan.target2)} (${toTarget(plan.target2)}) · ` +
       `Don't chase above ${rupee(plan.buyZoneHigh)}\n` +
-      `<i>Different from app Trade Plan. Reference only; not a buy call.</i>`
+      `<i>Reference only; separate from the app Trade Plan and not a recommendation.</i>`
     );
   } else {
     const reason = signal.dataIssue

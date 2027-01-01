@@ -12,6 +12,7 @@ import { formatPercent, formatPrice } from "@/lib/format";
 import { isFnO } from "@/lib/market/indexUniverses";
 import type { Quote } from "@/lib/market/types";
 import { quoteSourceLabel } from "@/lib/market/quoteQuality";
+import { formatDataAsOf } from "@/lib/screen/signalTrust";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { SETUP_BREADTH_MIN, setupStatus } from "@/lib/screen/setupGate";
 import type { RatedCheck } from "@/lib/screen/buyingStatus";
@@ -162,6 +163,19 @@ function UnratedNotice({ symbol, reason }: { symbol: string; reason: UnratedReas
   );
 }
 
+function lifecycleDescription(stage: NonNullable<ScreenScan["rows"][number]["stage"]>): string {
+  switch (stage) {
+    case "forming":
+      return "A base is forming. This describes the setup phase, not today's price move or a buy signal.";
+    case "breakout":
+      return "A fresh breakout. This describes the setup phase, not today's price move or a buy signal.";
+    case "climbing":
+      return "The breakout has remained active for 5+ sessions under completed-close exit rules. Price can still fall today; this is not a buy-zone or buy-ready signal.";
+    case "played-out":
+      return "This breakout setup has ended. The lifecycle label does not describe today's price move or a new trade signal.";
+  }
+}
+
 /** Display-only RS/PA for a stock below the liquidity floor; null while loading or when it is under ₹1 Cr a day. */
 function useReferenceRating(symbol: string, enabled: boolean): ReferenceRating | null {
   const [result, setResult] = useState<{ symbol: string; rating: ReferenceRating | null } | null>(null);
@@ -253,6 +267,11 @@ export function StockDetailDrawer({
 
   const price = quote?.ltp ?? row?.price ?? candles.at(-1)?.close ?? null;
   const changePercent = quote?.changePercent ?? row?.changePercent ?? null;
+  const hasSessionMove = quote != null || row?.quoteTimestamp != null;
+  const priceDataAsOf = formatDataAsOf(
+    row ?? { quoteTimestamp: null, candleTimestamp: candles.at(-1)?.t ?? null },
+    scan?.updatedAt,
+  );
   const name = quote?.name ?? row?.name ?? symbol;
   const sector = quote?.sector ?? row?.sector;
   const fno = isFnO(symbol);
@@ -361,9 +380,8 @@ export function StockDetailDrawer({
               <div className="min-w-0">
                 <p
                   className="text-[11px] font-black uppercase tracking-[0.2em] text-[#f0c14b]"
-                  title={row?.stage === "climbing" ? "Lifecycle label: an active breakout held for 5+ sessions under completed-daily-close exit rules. Price can be down intraday; this is not a Buy signal or buy-zone check." : undefined}
                 >
-                  {sector ?? "NSE equity"}{row?.stage ? ` · ${STAGE_LABELS[row.stage]}` : ""}
+                  {sector ?? "NSE equity"}{row?.stage ? ` · Trend lifecycle: ${STAGE_LABELS[row.stage]}` : ""}
                   {sectorRank && (
                     <span
                       title={`${sectorRank.sector} sector: ranked ${sectorRank.rank} of ${sectorRank.total} by average move today (${signed(sectorRank.avgChange)}). Same ranking as the Sector strength page.`}
@@ -388,6 +406,11 @@ export function StockDetailDrawer({
                   {symbol}
                   <span className="truncate text-sm font-semibold text-slate-400">{name !== symbol ? name : ""}</span>
                 </h2>
+                {row?.stage && (
+                  <p className="mt-1 max-w-2xl text-[11px] leading-4 text-slate-300">
+                    <span className="font-bold text-slate-200">Trend lifecycle:</span> {lifecycleDescription(row.stage)}
+                  </p>
+                )}
               </div>
             </div>
             <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -430,8 +453,13 @@ export function StockDetailDrawer({
           </div>
           <div className="mt-4 flex flex-wrap items-end gap-x-6 gap-y-2">
             <div className="font-mono text-3xl font-black tabular-nums">{price != null ? `₹${formatPrice(price)}` : "—"}</div>
-            {changePercent != null && (
-              <span className={`mb-1 rounded-md px-2 py-0.5 font-mono text-sm font-black ${changePercent >= 0 ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}>
+            {hasSessionMove && changePercent != null && (
+              <span
+                aria-label={`Session move versus previous close: ${formatPercent(changePercent)}`}
+                title="Current price change versus the previous session close; separate from the trend lifecycle."
+                className={`mb-1 rounded-md px-2 py-0.5 font-mono text-sm font-black ${changePercent >= 0 ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}
+              >
+                <span className="mr-1 font-sans text-[10px] font-bold uppercase tracking-wide opacity-75">Session move</span>
                 {formatPercent(changePercent)}
               </span>
             )}
@@ -440,11 +468,15 @@ export function StockDetailDrawer({
             </span>
             <TimeframeAgreementBadge agreement={agreement} dark />
           </div>
-          {quote && <p className="mt-2 text-xs text-slate-400">
-            Provider/session time {new Date(quote.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
-            {quote.fetchedAt ? ` · Fetched ${new Date(quote.fetchedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST` : ""}
-            {" · Cached quotes may be stale; do not assume this is an executable price."}
-          </p>}
+          {quote ? (
+            <p className="mt-2 text-xs text-slate-400">
+              Provider/session time {new Date(quote.timestamp).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST
+              {quote.fetchedAt ? ` · Fetched ${new Date(quote.fetchedAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })} IST` : ""}
+              {" · Cached quotes may be stale; do not assume this is an executable price."}
+            </p>
+          ) : (
+            <p className="mt-2 text-xs text-slate-400">Data as of {priceDataAsOf}{scan?.sessionDateKey ? ` · Scan session ${scan.sessionDateKey}` : ""}.</p>
+          )}
           <div className="mt-3 flex flex-wrap gap-2">
             <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Summarize ${symbol} setup`)}`} className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/20">Ask assistant</a>
             <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`What are the main risks for ${symbol}?`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Risks</a>
@@ -469,14 +501,15 @@ export function StockDetailDrawer({
             <div className="mt-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 text-[11px] sm:ml-auto sm:mt-0 sm:flex-wrap sm:overflow-visible">
               <span className="rounded-full border border-border bg-surface px-2.5 py-1 font-semibold text-muted">{quote ? "Quote snapshot" : row ? "Scan snapshot" : "Daily close history"}</span>
               <span className={`rounded-full border px-2.5 py-1 font-semibold ${setupStatus(breadthPercent).allowed ? "tile-good text-up" : "tile-bad text-down"}`}>Gate {setupStatus(breadthPercent).allowed ? "open" : "blocked"}</span>
-              {row && signal && !row.dataIssue && <span className={`rounded-full border px-2.5 py-1 font-semibold ${signal.status.key === "buy-ready" ? "tile-good text-up" : signal.status.key === "watch" ? "tile-warn text-warn" : signal.status.key === "extended" ? "tile-neutral text-accent" : "tile-bad text-down"}`}>{signal.status.label}</span>}
+              {row && signal && !row.dataIssue && <span title="Horizon-specific research checklist; separate from the primary Trade plan." className={`rounded-full border px-2.5 py-1 font-semibold ${signal.status.key === "buy-ready" ? "tile-good text-up" : signal.status.key === "watch" ? "tile-warn text-warn" : signal.status.key === "extended" ? "tile-neutral text-accent" : "tile-bad text-down"}`}>Research · {activeHorizon.label}: {signal.status.label}</span>}
               {row?.dataIssue && <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Data not fresh</span>}
             </div>
           </div>
           <p className="ui-note mb-4 text-xs">Research only. The decision and chart are rule-based checks on app data, not investment advice; validate prices and place orders in your own broker.</p>
 
           <div className="space-y-4">
-          <MarketGateBanner label="Setup check" breadth={breadthPercent} healthy={setupStatus(breadthPercent).allowed} threshold={SETUP_BREADTH_MIN} allowedText="real buys allowed" blockedText="paper trade only" compact />
+          <MarketGateBanner label="Market-wide setup check" breadth={breadthPercent} healthy={setupStatus(breadthPercent).allowed} threshold={SETUP_BREADTH_MIN} allowedText="strategy gate open" blockedText="new buys blocked" compact />
+          <p className="text-[11px] text-slate-500">Market breadth is a market-wide filter, not this stock&apos;s Buy-ready verdict.</p>
 
           {tab === 'overview' && <>
             {row && (

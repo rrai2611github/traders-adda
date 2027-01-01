@@ -56,6 +56,15 @@ test("long-term signal uses swing structure and wider targets", () => {
   assert.equal(signal.plan.rewardRisk2, 4);
 });
 
+test("each horizon applies its own market-breadth threshold", () => {
+  for (const [horizon, threshold] of [["short", 50], ["mid", 45], ["long", 40]]) {
+    const below = horizonBuySignal(row, horizon, threshold - 1);
+    const at = horizonBuySignal(row, horizon, threshold);
+    assert.equal(below.status.checks.find((check) => check.key === "breadth").pass, false, `${horizon} below threshold`);
+    assert.equal(at.status.checks.find((check) => check.key === "breadth").pass, true, `${horizon} at threshold`);
+  }
+});
+
 test("long-term signal fails when price is far below the 52-week high", () => {
   const signal = horizonBuySignal({ ...row, fromHigh: 25 }, "long", 60);
   assert.notEqual(signal.status.label, "Buy ready");
