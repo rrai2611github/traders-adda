@@ -385,6 +385,28 @@ export function CommandCenter({
         {loading && view !== "today" && <p className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs text-slate-500">{loadingMessage ?? "Loading the NSE universe scan…"}</p>}
 
         {view === "today" && (
+          <TodayBoard
+            rows={marketRows}
+            sectors={sectors}
+            sessionDateLabel={sessionLabel(scan?.sessionDateKey)}
+            watchlistSymbols={watchlistSymbols}
+            watchlistReady={watchlistReady}
+            onAddToWatchlist={onAddToWatchlist}
+            sessionDateKey={scan?.sessionDateKey ?? null}
+            top10SourceId={scan?.source.id ?? null}
+            top10History={scan?.top10History ?? []}
+            top10HistoryComparable={Boolean(scan?.top10HistoryComparable && !scan?.refreshFailure && !error)}
+            top10HistoryReason={scan?.top10HistoryReason ?? null}
+            top10HistoryError={scan?.top10HistoryError ?? null}
+            advancing={regime.advancing}
+            declining={regime.declining}
+            breakouts={changes.breakouts}
+            failed={changes.failed}
+            onNavigate={(target) => onNavigate(target)}
+          />
+        )}
+
+        {view === "today" && (
           <div className="today-two-col">
             <QualifiesTodayCard
               ideas={briefIdeas}
@@ -409,28 +431,6 @@ export function CommandCenter({
               </div>
             </details>
           </div>
-        )}
-
-        {view === "today" && (
-          <TodayBoard
-            rows={marketRows}
-            sectors={sectors}
-            sessionDateLabel={sessionLabel(scan?.sessionDateKey)}
-            watchlistSymbols={watchlistSymbols}
-            watchlistReady={watchlistReady}
-            onAddToWatchlist={onAddToWatchlist}
-            sessionDateKey={scan?.sessionDateKey ?? null}
-            top10SourceId={scan?.source.id ?? null}
-            top10History={scan?.top10History ?? []}
-            top10HistoryComparable={Boolean(scan?.top10HistoryComparable && !scan?.refreshFailure && !error)}
-            top10HistoryReason={scan?.top10HistoryReason ?? null}
-            top10HistoryError={scan?.top10HistoryError ?? null}
-            advancing={regime.advancing}
-            declining={regime.declining}
-            breakouts={changes.breakouts}
-            failed={changes.failed}
-            onNavigate={(target) => onNavigate(target)}
-          />
         )}
 
         {view === "metrics" && <section id="dashboard-metric-results" aria-labelledby="dashboard-metric-title" className="overflow-hidden rounded-2xl border border-border bg-surface">

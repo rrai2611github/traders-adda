@@ -6,7 +6,7 @@ export const WEBSITE = "https://traderspro.trade/";
 export const RULE = "━━━━━━━━━━━━━━━━━━";
 
 export const RESEARCH_DISCLAIMER =
-  "<i>Technical research for educational purposes only. Levels are indicative, not buy/sell recommendations. Verify live prices and manage your risk.</i>";
+  "<i>Technical research for educational purposes only. Levels are indicative, not buy/sell recommendations. Not investment advice. Verify live prices and manage your risk.</i>";
 
 export function tgHeader(title: string, lines: string[] = []): string {
   return [`📊 <b>${escapeHtml(title)}</b>`, ...lines].join("\n");
@@ -18,8 +18,11 @@ export function tgSection(icon: string, title: string, body: string | string[]):
   return `${icon} <b>${escapeHtml(title)}</b>\n${text}`;
 }
 
-export function tgFooter(): string {
-  return `🔗 <b>Telegram:</b> ${TELEGRAM_CHANNEL}\n🌐 <b>Website:</b> ${WEBSITE}\n⚠️ ${RESEARCH_DISCLAIMER}`;
+export function tgFooter(extra?: string): string {
+  const lines = [`🔗 <b>Telegram:</b> ${TELEGRAM_CHANNEL}`, `🌐 <b>Website:</b> ${WEBSITE}`];
+  if (extra) lines.push(extra);
+  lines.push(`⚠️ ${RESEARCH_DISCLAIMER}`);
+  return lines.join("\n");
 }
 
 export function tgMessage(blocks: Array<string | null | false | undefined>): string {

@@ -50,7 +50,7 @@ test("swing stage Telegram message is plain, UTF-8, rupee-denominated and resear
   assert.match(message, /Price ₹430\.85 \(\+5\.81%\)/);
   assert.match(message, /30-week average ₹410\.00/);
   assert.match(message, /Pivot ₹427\.55/);
-  assert.match(message, /📌 Entered Stage 2/);
+  assert.match(message, /Entered Stage 2/);
   assert.match(message, /Weekly volume 2\.4x/);
   assert.match(message, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(message, /https:\/\/traderspro\.trade\//);

@@ -6,6 +6,7 @@ import { scannerBacktestStat } from "@/lib/screen/scannerBacktest";
 import { buildAlertTable, buildScannerAlert, type AlertTable, type BacktestLine } from "./scannerAlert";
 import { checkStateChangeAlerts, stateChangeStatus } from "./stateChangeScheduler";
 import { checkSwingStageAlerts, swingStageStatus } from "./swingStageScheduler";
+import { checkMorningTelegramAlert, morningTelegramStatus } from "./morningTelegram";
 import { sendTelegram, telegramConfig } from "./telegram";
 import { reportAlertSendFailure } from "./systemAlertHelpers";
 
@@ -58,6 +59,7 @@ export function alertStatus() {
     configured: telegramConfig() != null,
     autoSend: process.env.TELEGRAM_AUTO_SEND === "1",
     ...readState(),
+    morning: morningTelegramStatus(),
     stateChanges: stateChangeStatus(),
     swingStages: swingStageStatus(),
   };
@@ -88,9 +90,10 @@ export async function sendAlertNow(): Promise<{ parts: number; dateKey: string }
   }
 }
 
-/** Sends the full digest once per trading day after close, plus deduplicated state changes on every tick. */
+/** Sends the morning brief in the pre-open window, the full digest once after close, plus deduplicated state changes on every tick. */
 async function autoSendTick() {
   if (process.env.TELEGRAM_AUTO_SEND !== "1" || !telegramConfig()) return;
+  await checkMorningTelegramAlert();
   const session = getActiveSession();
   if (session.progress === 1 && !session.isLive && readState().lastSentDateKey !== session.dateKey) {
     const preview = previewAlert();
@@ -109,6 +112,7 @@ async function autoSendTick() {
 export function startAlertScheduler() {
   const g = globalThis as typeof globalThis & { __telegramAlertTimer?: ReturnType<typeof setInterval> };
   if (g.__telegramAlertTimer) return;
+  void autoSendTick();
   g.__telegramAlertTimer = setInterval(() => void autoSendTick(), CHECK_EVERY_MS);
   g.__telegramAlertTimer.unref?.();
 }

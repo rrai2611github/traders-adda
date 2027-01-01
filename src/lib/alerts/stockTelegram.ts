@@ -6,9 +6,7 @@ import { horizonSummaries, horizonSummaryLine } from "../screen/horizonSummary.t
 import type { BuyHorizon } from "../screen/horizonSignal.ts";
 import { TRADE_STATUS } from "../screen/tradeStatus.ts";
 import { escapeHtml } from "./telegram.ts";
-
-const TELEGRAM_CHANNEL = "https://t.me/TradersAddaByRR";
-const WEBSITE = "https://traderspro.trade/";
+import { tgFooter, tgMessage, tgSection } from "./telegramFormat.ts";
 
 const rupee = (value: number) => `₹${formatPrice(value)}`;
 const signedPct = (value: number | null | undefined) => value == null ? "N/A" : formatPercent(value);
@@ -144,11 +142,7 @@ export function buildStockAnalysisTelegramMessage(scan: ScreenScan, requestedSym
     sections.push(`🎯 <b>Reference levels</b>\nNo reference plan available. ${escapeHtml(reason)}`);
   }
 
-  sections.push(
-    `🔗 <b>Telegram:</b> ${TELEGRAM_CHANNEL}\n` +
-    `🌐 <b>Website:</b> ${WEBSITE}\n` +
-    `⚠️ <i>Technical research for educational purposes only. Levels are indicative, not buy/sell recommendations. Verify live prices and manage your risk.</i>`,
-  );
+  sections.push(tgFooter());
 
   return sections.join("\n\n");
 }

@@ -867,6 +867,15 @@ export function TodayBoard({ rows, sectors, sessionDateLabel, sessionDateKey, to
         <TrendCard breadth={breadth} />
         <StatsCard lists={statLists} open={openStat} toggle={toggleStat} advancing={advancing} declining={declining} qualifying={top5?.qualifying ?? null} above200={breadth?.latest?.above[200] ?? null} />
       </div>
+      {openStat && <StatList key={openStat} statKey={openStat} items={statLists[openStat]} outOf={openStat === "above200" ? rows.filter((r) => r.vs200 != null).length : undefined} onClose={() => setOpenStat(null)} />}
+
+      <TopPicksSection rows={rows} />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <SectorCard sectors={sectors} onAll={() => onNavigate("sectors")} />
+        <PaperCard onOpen={() => onNavigate("journal")} />
+      </div>
+
       <TopRatedResearchSection
         rows={rows}
         breadthPercent={breadthPercent}
@@ -881,13 +890,7 @@ export function TodayBoard({ rows, sectors, sessionDateLabel, sessionDateKey, to
         watchlistReady={watchlistReady}
         onAddToWatchlist={onAddToWatchlist}
       />
-      {openStat && <StatList key={openStat} statKey={openStat} items={statLists[openStat]} outOf={openStat === "above200" ? rows.filter((r) => r.vs200 != null).length : undefined} onClose={() => setOpenStat(null)} />}
-      <TopPicksSection rows={rows} />
       <MoversCard rows={rows} />
-      <div className="grid gap-4 md:grid-cols-2">
-        <SectorCard sectors={sectors} onAll={() => onNavigate("sectors")} />
-        <PaperCard onOpen={() => onNavigate("journal")} />
-      </div>
     </div>
   );
 }

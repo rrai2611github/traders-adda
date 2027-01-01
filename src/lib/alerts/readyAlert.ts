@@ -6,13 +6,15 @@ import { getUniverseSnapshot } from "@/lib/market/universeSnapshot";
 import { movingAverageBreadth } from "@/lib/screen/breadth";
 import { readyToRun } from "@/lib/screen/readyToRun";
 import { scanUniverse } from "@/lib/screen/scan";
-import { notifyOwner, ownerAlertAddress } from "./personal";
+import { emailConfig, sendEmail } from "./smtp";
+import { formatRecipientSummary, scheduledAlertRecipients } from "./recipients";
+import { brandFooter, brandHeader, BRAND, BRAND_FONT, BRAND_STYLE } from "./brand";
 import { acknowledgeReadyAlert, decideReadyAlert, EMPTY_READY_STATE, readyAlertMessage, type ReadyAlertState } from "./readyAlertRules";
 import { deliverAlertBatch } from "./alertDelivery";
 
 /**
- * Emails the owner (PERSONAL_ALERT_EMAIL) when a "Ready to run" stock breaks out, and after the close when new stocks join the list.
- * Checked every 15 minutes on trading days. Never sent to the customer list.
+ * Emails verified registered users (EMAIL_TO fallback) when a "Ready to run" stock breaks out, and after the close when new stocks join the list.
+ * Checked every 15 minutes on trading days.
  */
 const FILE = join(process.cwd(), ".cache", "ready-alert.json");
 const CHECK_MS = 15 * 60_000;
@@ -31,8 +33,37 @@ function writeState(state: ReadyAlertState) {
   writeFileSync(FILE, JSON.stringify(state));
 }
 
+const esc = (value: string) => value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function readyAlertHtml(subject: string, lines: string[]): string {
+  const body = lines.map((line) => `<p style="margin:0 0 12px 0;font:14px/1.7 ${BRAND_FONT};color:${BRAND.ink};white-space:pre-line">${esc(line)}</p>`).join("");
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(subject)}</title>${BRAND_STYLE}</head>
+<body style="margin:0;padding:0;background:${BRAND.page};-webkit-font-smoothing:antialiased">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${BRAND.page}"><tr><td align="center" style="padding:24px 10px">
+<table role="presentation" width="620" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:620px;background:#ffffff;border-radius:16px;overflow:hidden;border-collapse:separate">
+${brandHeader({ kicker: "Research alert", title: subject.replace(/^Ready to run:\s*/i, ""), subtitle: "Ready to run · rule-based research" })}
+<tr><td style="padding:22px 24px 10px 24px">${body}</td></tr>
+${brandFooter(["Automated, rule-based research output — not investment advice. Markets carry risk; please do your own diligence."], "Traders Adda")}
+</table></td></tr></table></body></html>`;
+}
+
+async function notifyMembers(subject: string, lines: string[]): Promise<boolean> {
+  const config = emailConfig();
+  if (!config || !lines.length) return false;
+  const delivery = await scheduledAlertRecipients();
+  if (delivery.recipients.length === 0) {
+    console.error("[ready-alert] no email recipients configured.");
+    return false;
+  }
+  const text = lines.join("\n\n");
+  const html = readyAlertHtml(subject, lines);
+  await sendEmail(subject, html, text, [], delivery.recipients, "other");
+  console.log(`[ready-alert] sent to ${formatRecipientSummary(delivery.recipients, delivery.source)}.`);
+  return true;
+}
+
 async function check(now = Date.now()) {
-  if (store.running || !ownerAlertAddress() || !isTradingDay(now)) return;
+  if (store.running || !emailConfig() || !isTradingDay(now)) return;
   const shifted = new Date(now + 19_800_000);
   const minutes = shifted.getUTCHours() * 60 + shifted.getUTCMinutes();
   if (minutes < 9 * 60 + 30 || minutes > 16 * 60 + 30) return;
@@ -57,7 +88,7 @@ async function check(now = Date.now()) {
       const breadth50 = movingAverageBreadth(eligible, "vs50").percent;
       await deliverAlertBatch(previous, decision, async (alert) => {
         const message = readyAlertMessage(alert, { breadth50, resultsInDays });
-        return notifyOwner(message.subject, message.lines);
+        return notifyMembers(message.subject, message.lines);
       }, (state, alert) => acknowledgeReadyAlert(state, alert, reading), writeState);
     } else {
       writeState(decision.state);

@@ -678,22 +678,12 @@ export function Dashboard() {
       <FyersBanner />
       {activeNav !== "today" && <MarketStrip />}
       {activeNav === "today" && <TodayStrip />}
-      {activeNav === "today" && <SavedScanMatchesCard scan={universeScan} scanError={scanError} onOpenStock={openStock} onManageScans={() => selectNav("screener", "stock-screener")} />}
 
       {activeNav !== "metrics" && <section aria-label="Market index snapshot" className="scroll-mt-36">
         <IndexStrip quotes={indices.quotes} lastUpdate={indices.lastUpdate} error={indices.error} />
       </section>}
 
-      {activeNav === "today" && (
-        <Link href="/playbook" className="board-card flex items-center gap-3 px-4 py-2.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-raised text-accent" aria-hidden><NavIcon name="about" size={17} /></span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-[13px] font-bold text-foreground">New to Traders Adda? See how to use the app</span>
-            <span className="mt-0.5 block text-[11px] text-muted">Workflow, glossary, methodology and risk information in one guide.</span>
-          </span>
-          <span className="shrink-0 text-xs font-bold text-accent">Open guide <span aria-hidden>→</span></span>
-        </Link>
-      )}
+      {activeNav === "today" && <SavedScanMatchesCard scan={universeScan} scanError={scanError} onOpenStock={openStock} onManageScans={() => selectNav("screener", "stock-screener")} />}
 
       <div key={activeNav} className="page-enter">
       {activeNav !== "today" && activeNav !== "metrics" && activeNav !== "directory" && (
