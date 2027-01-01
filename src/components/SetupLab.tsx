@@ -85,6 +85,9 @@ export function SetupLab() {
       <div className="space-y-4 p-4 sm:p-5">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{error}{data ? " Showing the previous result." : ""}</p>}
         <DataQualityNotice health={data} updatedAt={data?.updatedAt} />
+        <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
+          <strong>Evidence · Exploratory, not validated:</strong> Historical pattern comparisons use today&apos;s listed stocks and about four years of history, overlap repeated stock-days, and exclude costs. A promising filter is a hypothesis, not a proven strategy.
+        </p>
         <details className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900">
           <summary className="cursor-pointer font-bold">Read this before trusting a result</summary>
           <ul className="mt-2 list-disc space-y-1 pl-5">

@@ -2,6 +2,7 @@ import { requireAdminResponse } from "@/lib/auth-session";
 import { GET as screenGET } from "@/app/api/market/screen/route";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import { alertStatus, previewAlert, sendAlertNow } from "@/lib/alerts/dailyAlert";
+import { buildMorningTelegramPreview, sendMorningTelegramNow } from "@/lib/alerts/morningTelegram";
 import { previewStateChanges, sendStateChangeNow, sendStateChangeTest } from "@/lib/alerts/stateChangeScheduler";
 import { buildStockAnalysisTelegramMessage } from "@/lib/alerts/stockTelegram";
 import { sendTelegram, telegramConfig } from "@/lib/alerts/telegram";
@@ -22,10 +23,19 @@ export async function GET(request: Request) {
   try {
     const preview = previewAlert();
     const changes = previewStateChanges();
+    let morningPreview: string | null = null;
+    let morningPreviewError: string | null = null;
+    try {
+      morningPreview = (await buildMorningTelegramPreview()).text;
+    } catch (error) {
+      morningPreviewError = error instanceof Error ? error.message : "Morning brief preview unavailable.";
+    }
     return Response.json({
       ...alertStatus(),
       preview: preview.ok ? preview.text : null,
       previewError: preview.ok ? null : preview.reason,
+      morningPreview,
+      morningPreviewError,
       changesPreview: changes.ok ? changes.text : null,
       changesPreviewError: changes.ok ? null : changes.reason,
     }, { headers: noStore });
@@ -60,6 +70,9 @@ export async function POST(request: Request) {
     if (body.type === "daily") {
       return Response.json({ ok: true, ...(await sendAlertNow()) }, { headers: noStore });
     }
+    if (body.type === "morning") {
+      return Response.json({ ok: true, ...(await sendMorningTelegramNow()) }, { headers: noStore });
+    }
     if (body.type === "changes") {
       return Response.json({ ok: true, ...(await sendStateChangeNow()) }, { headers: noStore });
     }
@@ -81,7 +94,7 @@ export async function POST(request: Request) {
       const parts = await sendTelegram(text);
       return Response.json({ ok: true, symbol, parts }, { headers: noStore });
     }
-    return Response.json({ ok: false, error: "Choose type 'daily', 'changes', 'changes_test', or provide a valid stock symbol with type 'stock'." }, { status: 400, headers: noStore });
+    return Response.json({ ok: false, error: "Choose type 'daily', 'morning', 'changes', 'changes_test', or provide a valid stock symbol with type 'stock'." }, { status: 400, headers: noStore });
   } catch (error) {
     console.error("[telegram] send failed:", error);
     return Response.json({ ok: false, error: error instanceof Error ? error.message : "Telegram message could not be sent." }, { status: 502, headers: noStore });

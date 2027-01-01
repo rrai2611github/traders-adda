@@ -91,10 +91,10 @@ const PATTERN_ITEMS = [
     key: "climbing",
     value: "40",
     label: "Climbing",
-    detail: "broke out earlier, still rising",
-    title: "Climbing Ã¢â‚¬â€ the move underway",
+    detail: "active breakout, 5+ sessions old",
+    title: "Climbing Ã¢â‚¬â€ active breakout lifecycle",
     description:
-      "Broke out 5 or more sessions ago and has not closed below its 50-day average or 8% under the breakout close. Screened on its breakout-day facts.",
+      "An active breakout from 5 or more sessions ago that has not met its close-based exit rules. This is a lifecycle label, not a claim that price is rising today: the day change below uses a provider quote when available, otherwise the scan snapshot. Intraday moves do not change this stage until a daily close triggers an exit.",
     badge: "RS rating 90",
   },
   {
@@ -141,7 +141,6 @@ type StockRow = {
   exitDate?: string;
   exitTimestamp?: number;
   history?: ScanRow["history"];
-  status?: string;
   baseAgeWeeks?: number;
   baseDepth?: number;
   priceVs200Ma?: number;
@@ -181,7 +180,7 @@ const HISTORY_CANDLES = 300;
 const STAGE_RULES: Record<PatternKey, string[]> = {
   forming: ["base at least 2 weeks old", "pivot = base's highest close", "no close above it yet"],
   breakouts: ["first close above the pivot within 5 sessions", "no close below the 50D MA or 8% under entry since"],
-  climbing: ["breakout 5+ sessions ago", "no close below the 50D MA or 8% under entry since"],
+  climbing: ["breakout 5+ sessions ago", "no close 8% below breakout close or below the armed 50D trail"],
   "played-out": ["broke out in the last 12 months", "then closed 8% under entry or below the 50D MA"],
 };
 
@@ -785,7 +784,6 @@ function formatScanDate(timestamp: number | null): string | undefined {
 }
 
 function scanRowToStockRow(row: ScanRow): StockRow {
-  const isClimbing = row.stage === "climbing";
   return {
     name: row.name,
     symbol: `NSE:${row.symbol}`,
@@ -829,7 +827,6 @@ function scanRowToStockRow(row: ScanRow): StockRow {
     rvol: row.rvol ?? null,
     riskFlags: row.riskFlags,
     dataIssue: row.dataIssue ?? null,
-    status: isClimbing ? (row.changePercent >= 0 ? "Powering up" : "Cooling off") : undefined,
   };
 }
 
@@ -1214,8 +1211,8 @@ export function LivePatternSection({
               </div>
             )}
           </div>
-          <a href="/backtest" title={displayScreenText("Ten-year backtest of buying this screen's breakouts on their own, 1% risk a trade: 8% stop, exit on a close under the 50-day average, only while 50%+ of stocks are above their 50-day average, costs included. Trading Blue sky and Multi-year together with 2% risk and a 35% breadth gate made about 46% a year. Today's stock list, so delisted stocks are missing.")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:border-emerald-500 hover:text-emerald-700">
-            10-yr test: {SETUP_EVIDENCE[setupFilter]}
+          <a href="/backtest" title={displayScreenText("Individual-screen historical test, separate from the combined live strategy. The backtest used 1% risk per trade, an 8% stop, exit on a close under the 50-day average, and a 50% breadth gate, with costs included. Today's-stock history omits delisted companies, so results may be optimistic.")} className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-[11px] font-bold text-slate-600 hover:border-emerald-500 hover:text-emerald-700">
+            Individual-screen historical test: {SETUP_EVIDENCE[setupFilter]}
           </a>
           <button
             type="button"
@@ -1789,8 +1786,8 @@ export function LivePatternSection({
                       <div className="whitespace-nowrap font-mono text-sm font-black text-slate-700">
                         {price == null ? "Ã¢â‚¬â€" : `Ã¢â€šÂ¹${formatPatternPrice(price)}`}
                         {changePercent == null ? null : (
-                          <span className={`ml-1 text-[11px] ${toneClass(changePercent)}`}>
-                            ({formatCompactPercent(changePercent)})
+                          <span title="Change vs previous close; provider quote when available, otherwise the scan snapshot." className={`ml-1 text-[11px] ${toneClass(changePercent)}`}>
+                            Day {formatCompactPercent(changePercent)}
                           </span>
                         )}
                       </div>
@@ -1805,8 +1802,8 @@ export function LivePatternSection({
                         <span>H {formatPatternPrice(lastCandle.high)}</span>
                         <span>L {formatPatternPrice(lastCandle.low)}</span>
                         <span>C {formatPatternPrice(lastCandle.close)}</span>
-                        <span className={toneClass(changePercent ?? 0)}>
-                          {changePercent == null ? "Ã¢â‚¬â€" : `(${formatCompactPercent(changePercent)})`}
+                        <span title="Change vs previous close; provider quote when available, otherwise the scan snapshot." className={toneClass(changePercent ?? 0)}>
+                          {changePercent == null ? "Ã¢â‚¬â€" : `Day ${formatCompactPercent(changePercent)}`}
                         </span>
                       </div>
                       <div className="text-right font-mono">
@@ -2094,7 +2091,9 @@ export function LivePatternSection({
                         {changePercent == null ? null : (
                           <div className={`mt-1 inline-flex rounded-md px-1.5 py-0.5 font-mono text-[11px] font-black ${
                             changePercent > 0 ? "bg-emerald-50 text-emerald-700" : changePercent < 0 ? "bg-red-50 text-red-600" : "bg-slate-100 text-slate-500"
-                          }`}>{formatCompactPercent(changePercent)}</div>
+                          }`} title="Change vs previous close; provider quote when available, otherwise the scan snapshot.">
+                            Day {formatCompactPercent(changePercent)}
+                          </div>
                         )}
                       </td>
                       <td className="border-b border-slate-100 px-3 py-3">

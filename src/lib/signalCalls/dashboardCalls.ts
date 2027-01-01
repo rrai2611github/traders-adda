@@ -46,6 +46,8 @@ export function buildDashboardCalls(input: DashboardCallsInput): SignalCall[] {
       breadth50: breadthPercent,
       passed: status.passed,
       total: status.total,
+      rating: status.rating,
+      checks: status.checks,
       dataAsOf: status.dataAsOf,
     }));
   }
@@ -77,6 +79,8 @@ export function buildDashboardCalls(input: DashboardCallsInput): SignalCall[] {
         breadth50: breadthPercent,
         passed: status.passed,
         total: status.total,
+        rating: status.rating,
+        checks: status.checks,
         dataAsOf: status.dataAsOf,
       }));
     }

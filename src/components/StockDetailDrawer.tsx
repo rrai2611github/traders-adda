@@ -284,6 +284,14 @@ export function StockDetailDrawer({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  useEffect(() => {
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previousOverflow;
+    };
+  }, []);
+
   const activeHorizon = HORIZONS.find((option) => option.key === horizon)!;
 
   const copyLink = async () => {
@@ -319,21 +327,25 @@ export function StockDetailDrawer({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-950/40 backdrop-blur-[2px] drawer-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 backdrop-blur-[2px] drawer-backdrop sm:items-stretch sm:justify-end" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <aside
         role="dialog"
         aria-modal="true"
         aria-label={`${symbol} stock details`}
-        className="flex h-full w-[min(1020px,94vw)] flex-col overflow-hidden bg-[#f4f7f6] shadow-[-30px_0_80px_rgba(15,23,42,0.35)] drawer-panel"
+        className="drawer-panel flex h-[100dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-[#f4f7f6] shadow-[0_-20px_70px_rgba(15,23,42,0.32)] sm:h-full sm:w-[min(1020px,94vw)] sm:rounded-none sm:shadow-[-30px_0_80px_rgba(15,23,42,0.35)]"
       >
-        <header className="shrink-0 bg-gradient-to-r from-slate-950 to-slate-800 px-4 py-4 text-white sm:px-6 sm:py-5">
+        <header className="stock-detail-header shrink-0 bg-gradient-to-r from-slate-950 to-slate-800 px-3 py-3 text-white sm:px-6 sm:py-5">
+          <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-white/30 sm:hidden" aria-hidden />
           <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap sm:gap-4">
             <div className="flex min-w-0 flex-1 basis-[200px] items-center gap-4">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#f0c14b]/15 text-sm font-black text-[#f0c14b] ring-1 ring-[#f0c14b]/30">
                 {symbol.slice(0, 2)}
               </div>
               <div className="min-w-0">
-                <p className="text-[11px] font-black uppercase tracking-[0.2em] text-[#f0c14b]">
+                <p
+                  className="text-[11px] font-black uppercase tracking-[0.2em] text-[#f0c14b]"
+                  title={row?.stage === "climbing" ? "Lifecycle label: an active breakout held for 5+ sessions under completed-daily-close exit rules. Price can be down intraday; this is not a Buy signal or buy-zone check." : undefined}
+                >
                   {sector ?? "NSE equity"}{row?.stage ? ` · ${STAGE_LABELS[row.stage]}` : ""}
                   {sectorRank && (
                     <span
@@ -425,17 +437,19 @@ export function StockDetailDrawer({
           <p className="mt-2 text-[11px] text-slate-300">Research only — no orders, no guaranteed outcomes. Answers use approved app data, never an LLM.</p>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto p-3 sm:p-5">
-          <div className="workspace-tabs mb-4 flex flex-wrap items-center gap-1 rounded-xl border border-border bg-raised p-1">
-            {([
-              ["plan", "Decision"],
-              ["chart", "Chart"],
-              ["overview", "Quick read"],
-              ["research", "Research"],
-            ] as const).map(([key, label]) => (
-              <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className="rounded-lg px-3 py-2 text-xs font-bold transition">{label}</button>
-            ))}
-            <div className="ml-auto flex flex-wrap items-center gap-2 px-2 text-[11px]">
+        <div className="stock-detail-scroll min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-3 sm:p-5">
+          <div className="workspace-tabs sticky top-0 z-20 mb-4 rounded-xl border border-border bg-raised/95 p-1 shadow-sm backdrop-blur sm:flex sm:flex-wrap sm:items-center sm:gap-1">
+            <div className="flex gap-1 overflow-x-auto overscroll-x-contain">
+              {([
+                ["plan", "Decision"],
+                ["chart", "Chart"],
+                ["overview", "Quick read"],
+                ["research", "Research"],
+              ] as const).map(([key, label]) => (
+                <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition">{label}</button>
+              ))}
+            </div>
+            <div className="mt-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 text-[11px] sm:ml-auto sm:mt-0 sm:flex-wrap sm:overflow-visible">
               <span className="rounded-full border border-border bg-surface px-2.5 py-1 font-semibold text-muted">{quote ? "Quote snapshot" : row ? "Scan snapshot" : "Daily close history"}</span>
               <span className={`rounded-full border px-2.5 py-1 font-semibold ${setupStatus(breadthPercent).allowed ? "tile-good text-up" : "tile-bad text-down"}`}>Gate {setupStatus(breadthPercent).allowed ? "open" : "blocked"}</span>
               {row && signal && !row.dataIssue && <span className={`rounded-full border px-2.5 py-1 font-semibold ${signal.status.key === "buy-ready" ? "tile-good text-up" : signal.status.key === "watch" ? "tile-warn text-warn" : signal.status.key === "extended" ? "tile-neutral text-accent" : "tile-bad text-down"}`}>{signal.status.label}</span>}
@@ -514,7 +528,7 @@ export function StockDetailDrawer({
           </>}
 
           {tab === 'plan' && <>
-            <TradePlanCard key={symbol} symbol={symbol} onPlanChange={onPlanChange} />
+            <TradePlanCard key={symbol} symbol={symbol} stockName={row?.name} onPlanChange={onPlanChange} />
             {row && <TradeChecklist row={row} candles={candles} />}
             <FundamentalsPanel symbol={symbol} sector={sector} />
             <details className="rounded-xl border border-slate-200 bg-white p-4">
@@ -564,11 +578,11 @@ export function StockDetailDrawer({
                     );
                   })()}{confluence.conflict && !row.dataIssue && (<p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">Scanners disagree on this stock: {confluence.bull.length} famil{confluence.bull.length === 1 ? "y" : "ies"} bullish, {confluence.bear.length} bearish. Treat this stock with extra caution.</p>)}{signal.noTrade && (<p className={`rounded-xl border px-3 py-2 text-xs ${row.dataIssue ? "border-amber-200 bg-amber-50 text-amber-900" : "border-rose-200 bg-rose-50 text-rose-900"}`}><span className="font-black">{signal.noTrade.reason}.</span> {signal.noTrade.detail}</p>)}<CheckList checks={signal.status.checks} /></div>)}
                 </Card>
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid gap-4 sm:grid-cols-2">
                   <Card title="Short-sell checks" subtitle="Short ready (short selling) only when every bearish check passes. Research only; borrow, margin and stop placement are not assessed.">{shortStatus && (<div className="space-y-3"><ShortSellingStatusBadge status={shortStatus} />{!fno && (<p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-semibold leading-4 text-amber-800">Not in F&amp;O: a cash short-sell must be closed the same day, so this cannot be a swing short.</p>)}<CheckList checks={shortStatus.checks} /></div>)}</Card>
                   <Card title="Scanner matches" subtitle={`${signals.length} signal${signals.length === 1 ? "" : "s"} • ${confluence.bull.length} of 5 families bullish`} action={<ConfluenceBadge confluence={confluence} compact />}>{signals.length ? (<ul className="space-y-1.5">{signals.map((item) => (<li key={`${item.family}-${item.label}`} className={`flex items-center justify-between gap-3 rounded-lg border px-2.5 py-1.5 text-xs ${SIGNAL_TONES[item.tone]}`}><span className="min-w-0"><span className="block text-[10.5px] font-black uppercase tracking-[0.12em] opacity-60">{item.family}</span><span className="font-black">{item.label}</span></span>{item.detail && <span className="shrink-0 text-[11px] font-semibold capitalize opacity-80">{displayScannerSourceText(item.detail, isAdmin)}</span>}</li>))}</ul>) : (<p className="rounded-xl bg-slate-50 px-3 py-6 text-center text-xs text-slate-500">No scanner currently includes {symbol}.</p>)}{(!scanners || !rsiEdge) && (<p className="mt-2 text-[11px] text-slate-400">{!scanners ? "Trade Trigger results loading… " : ""}{!rsiEdge ? "RSI Edge results loading…" : ""}</p>)}</Card>
                 </div>
-                {(row.baseWk != null || row.pivotPrice != null) && (<Card title="Base structure"><div className="grid grid-cols-5 gap-2"><Kpi label="Pivot" value={row.pivotPrice != null ? `INR ${formatPrice(row.pivotPrice)}` : "-"} /><Kpi label="From pivot" value={signed(row.ext)} tone={row.ext != null && row.ext > 10 ? "text-amber-700" : "text-slate-900"} /><Kpi label="Base length" value={row.baseWk != null ? `${row.baseWk} wk` : "-"} /><Kpi label="Base depth" value={row.baseDepth != null ? `${row.baseDepth.toFixed(1)}%` : "-"} /><Kpi label="Volume dry-up" value={row.dry != null ? `${row.dry.toFixed(2)}x` : "-"} /></div></Card>)}
+                {(row.baseWk != null || row.pivotPrice != null) && (<Card title="Base structure"><div className="grid grid-cols-2 gap-2 sm:grid-cols-5"><Kpi label="Pivot" value={row.pivotPrice != null ? `INR ${formatPrice(row.pivotPrice)}` : "-"} /><Kpi label="From pivot" value={signed(row.ext)} tone={row.ext != null && row.ext > 10 ? "text-amber-700" : "text-slate-900"} /><Kpi label="Base length" value={row.baseWk != null ? `${row.baseWk} wk` : "-"} /><Kpi label="Base depth" value={row.baseDepth != null ? `${row.baseDepth.toFixed(1)}%` : "-"} /><Kpi label="Volume dry-up" value={row.dry != null ? `${row.dry.toFixed(2)}x` : "-"} /></div></Card>)}
               </>
             )}
           </>}

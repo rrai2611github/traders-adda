@@ -8,6 +8,10 @@ test("members can reach saved scans and the fixed member backtest, but not admin
   assert.deepEqual(routeAccess("/api/visitor", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/api/market/call-history", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/backtest", false, "user"), { kind: "allow" });
+  assert.deepEqual(routeAccess("/plans", false, "user"), { kind: "allow" });
+  assert.deepEqual(routeAccess("/research-scorecard", false, "user"), { kind: "allow" });
+  assert.deepEqual(routeAccess("/api/user/plans", true, "user"), { kind: "allow" });
+  assert.deepEqual(routeAccess("/api/user/research-scorecard", true, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/indices/nifty50", false, "user"), { kind: "allow" });
   assert.deepEqual(routeAccess("/api/backtest", true, "user"), {
     kind: "forbidden",

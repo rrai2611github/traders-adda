@@ -114,6 +114,7 @@ export function RsiEdgeScannerSection({
           <span className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-emerald-700">Exact source membership</span>
           <span className="rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1 text-amber-700">{isAdmin ? "Chartink delayed market data" : "Delayed source market data"}</span>
           <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-600">Hidden clauses — no guessed near matches</span>
+          <span className="rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-slate-600">Evidence · Not independently tested</span>
         </div>
       </div>
 

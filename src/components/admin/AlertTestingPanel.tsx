@@ -15,6 +15,8 @@ type ApiResult = {
   chats?: TelegramChat[];
   preview?: string | null;
   previewError?: string | null;
+  morningPreview?: string | null;
+  morningPreviewError?: string | null;
   changesPreview?: string | null;
   changesPreviewError?: string | null;
   stateChanges?: { lastCheckedAt: number | null; lastSentAt: number | null; lastError: string | null; trackedCount: number };
@@ -56,6 +58,7 @@ export function AlertTestingPanel() {
   const [tgError, setTgError] = useState("");
   const [tgResult, setTgResult] = useState("");
   const [tgPreview, setTgPreview] = useState("");
+  const [tgMorningPreview, setTgMorningPreview] = useState("");
   const [tgChangesPreview, setTgChangesPreview] = useState("");
   const [tgChangesStatus, setTgChangesStatus] = useState<NonNullable<ApiResult["stateChanges"]> | null>(null);
   const [tgSymbol, setTgSymbol] = useState("RELIANCE");
@@ -90,7 +93,7 @@ export function AlertTestingPanel() {
     return () => { active = false; };
   }, []);
 
-  async function runTelegram(action: "preview" | "daily" | "stock" | "changes" | "changes_test") {
+  async function runTelegram(action: "preview" | "daily" | "morning" | "stock" | "changes" | "changes_test") {
     setTgBusy(action);
     setTgError("");
     setTgResult("");
@@ -100,10 +103,12 @@ export function AlertTestingPanel() {
         const data = await readJson(res);
         if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Telegram preview failed (${res.status}).`));
         setTgPreview(data.preview || "");
+        setTgMorningPreview(data.morningPreview || "");
         setTgChangesPreview(data.changesPreview || "");
         setTgChangesStatus(data.stateChanges ?? null);
         setTgResult(`Telegram config ${data.configured ? "looks configured" : "is missing"}. ${data.autoSend ? "Auto-send is on." : "Auto-send is off."}`);
         if (data.previewError) setTgError(String(data.previewError));
+        else if (data.morningPreviewError) setTgError(String(data.morningPreviewError));
         else if (data.changesPreviewError) setTgError(String(data.changesPreviewError));
         return;
       }
@@ -120,8 +125,9 @@ export function AlertTestingPanel() {
       if (!res.ok || data.ok === false) throw new Error(fmtErr(data, `Telegram send failed (${res.status}).`));
       if (action === "stock") setTgResult(`Telegram stock alert sent for ${data.symbol || body.symbol}.`);
       else if (action === "daily") setTgResult(`Telegram daily alert sent (${data.parts ?? 1} message part${(data.parts ?? 1) === 1 ? "" : "s"}).`);
+      else if (action === "morning") setTgResult(`Telegram morning brief sent (${data.parts ?? 1} message part${(data.parts ?? 1) === 1 ? "" : "s"}).`);
       else if (action === "changes") setTgResult(data.message || `State-change alerts sent (${data.events ?? 0} event${(data.events ?? 0) === 1 ? "" : "s"}).`);
-      else setTgResult(`[TEST] state-change alert sent (${data.events ?? 0} sample event${(data.events ?? 0) === 1 ? "" : "s"}).`);
+      else if (action === "changes_test") setTgResult(`[TEST] state-change alert sent (${data.events ?? 0} sample event${(data.events ?? 0) === 1 ? "" : "s"}).`);
     } catch (e) {
       setTgError(e instanceof Error ? e.message : "Telegram request failed.");
     } finally {
@@ -255,6 +261,9 @@ export function AlertTestingPanel() {
             <button type="button" disabled={tgBusy !== null} onClick={() => void runTelegram("daily")} className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">
               {tgBusy === "daily" ? "Sending..." : "Send daily alert"}
             </button>
+            <button type="button" disabled={tgBusy !== null} onClick={() => void runTelegram("morning")} className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-bold text-emerald-800 disabled:opacity-50">
+              {tgBusy === "morning" ? "Sending..." : "Send morning brief"}
+            </button>
           </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-2">
@@ -311,6 +320,12 @@ export function AlertTestingPanel() {
             <details className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
               <summary className="cursor-pointer text-xs font-bold text-slate-700">Telegram daily preview message</summary>
               <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{tgPreview}</pre>
+            </details>
+          )}
+          {tgMorningPreview && (
+            <details className="mt-3 rounded-lg border border-emerald-200 bg-white p-3">
+              <summary className="cursor-pointer text-xs font-bold text-slate-700">Telegram morning brief preview</summary>
+              <pre className="mt-2 max-h-56 overflow-auto whitespace-pre-wrap text-xs text-slate-600">{tgMorningPreview}</pre>
             </details>
           )}
           {tgChangesPreview && (

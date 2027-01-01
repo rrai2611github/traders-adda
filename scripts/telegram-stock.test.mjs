@@ -51,13 +51,14 @@ test("stock Telegram brief is short, uses one canonical status and reference lev
   assert.match(message, /A&amp;B &lt;Industries&gt; \| NSE: AAA/);
   assert.match(message, /Price ₹100\.00 \(\+1\.00%\)/);
   assert.match(message, /Delayed Feed/);
-  assert.match(message, /🟢 <b>Status: Buy ready<\/b>/);
+  assert.match(message, /🟢 <b>Short term checklist: Buy ready<\/b>/);
   assert.match(message, /☑️ 9 of 9 checks pass\./);
+  assert.match(message, /Primary plan gate: OPEN \(100%; needs 35%\)/);
   assert.match(message, /<b>Where in the move<\/b>/);
-  assert.match(message, /Pivot ₹98\.00/);
+  assert.match(message, /Pivot ₹98\.00 \(\+2\.0% vs pivot\)/);
   assert.match(message, /<b>Chart strength<\/b>/);
   assert.match(message, /RS 90 · PA 82 \(A\)/);
-  assert.match(message, /<b>Horizon status<\/b>/);
+  assert.match(message, /<b>Status by horizon<\/b>/);
   assert.match(message, /Short term .*Buy ready \(\d+\/\d+\)/);
   assert.match(message, /Mid term .*(Buy ready|Watch|Extended|Avoid) \(\d+\/\d+\)/);
   assert.match(message, /Long term .*(Buy ready|Watch|Extended|Avoid) \(\d+\/\d+\)/);
@@ -73,7 +74,7 @@ test("stock Telegram brief is short, uses one canonical status and reference lev
   assert.doesNotMatch(message, /POSITION SIZING|Reference Quantity|Capital Required|Maximum Planned Risk/i);
   assert.doesNotMatch(message, /TRADERS ADDA VIEW|MARKET STATUS|CMP:|SL:|MA30|Mansfield RS/i);
   assert.doesNotMatch(message, /Based on \d+ historical trades|T1 Hit:|Average Outcome/i);
-  assert.ok(message.length < 1000, `expected a short brief, got ${message.length} characters`);
+  assert.ok(message.length < 1600, `expected a concise Telegram brief, got ${message.length} characters`);
 });
 
 test("stale row suppresses the plan and states the freshness limitation", () => {
@@ -82,7 +83,7 @@ test("stale row suppresses the plan and states the freshness limitation", () => 
     rows: [{ ...row, dataIssue: "Quote is delayed/stale." }],
   };
   const message = buildStockAnalysisTelegramMessage(staleScan, "AAA");
-  assert.match(message, /⚪ <b>Status: Avoid<\/b>/);
+  assert.match(message, /⚪ <b>Short term checklist: Avoid<\/b>/);
   assert.match(message, /No reference plan available/);
   assert.match(message, /Data not fresh/);
   assert.match(message, /Quote is delayed\/stale\./);
@@ -95,4 +96,44 @@ test("stale row suppresses the plan and states the freshness limitation", () => 
 
 test("stock Telegram brief refuses symbols without a liquid current scan row", () => {
   assert.throws(() => buildStockAnalysisTelegramMessage(scan, "MISSING"), /No current liquid scan analysis/);
+});
+
+test("Telegram separates the 35% primary-plan gate from short-term research checks", () => {
+  const rows = [
+    { ...row, oscillatorScore: { ...row.oscillatorScore, score: 8 } },
+    ...[false, false, false, true].map((above, index) => ({
+      ...row,
+      key: `BBB${index}`,
+      symbol: `BBB${index}`,
+      vs50: above ? 1 : -1,
+    })),
+  ];
+  const message = buildStockAnalysisTelegramMessage({ ...scan, rows }, "AAA");
+  assert.match(message, /Short term checklist: Avoid/);
+  assert.match(message, /Market breadth: 40% \(needs 50%\+ for short term\)/);
+  assert.match(message, /Primary plan gate: OPEN \(40%; needs 35%\)/);
+  assert.match(message, /not a stock Buy ready signal/);
+});
+
+test("Telegram breadth uses unfiltered liquid-market rows rather than the selected universe", () => {
+  const marketRows = [
+    row,
+    ...[false, false, false, false].map((above, index) => ({
+      ...row,
+      key: `CCC${index}`,
+      symbol: `CCC${index}`,
+      vs50: above ? 1 : -1,
+    })),
+    { ...row, key: "THIN", symbol: "THIN", liquid: false, vs50: 1 },
+  ];
+  const message = buildStockAnalysisTelegramMessage({ ...scan, rows: [row], marketRows }, "AAA");
+  assert.match(message, /Market breadth: 20% \(needs 50%\+ for short term\)/);
+  assert.match(message, /Primary plan gate: BLOCKED \(20%; needs 35%\)/);
+});
+
+test("Telegram explains climbing as an active, older breakout rather than a buy signal", () => {
+  const message = buildStockAnalysisTelegramMessage({ ...scan, rows: [{ ...row, stage: "climbing" }] }, "AAA");
+  assert.match(message, /Climbing \(active breakout 5\+ sessions\)/);
+  assert.match(message, /Active breakout held 5\+ sessions without exit/);
+  assert.match(message, /not a buy signal or buy-zone status/);
 });

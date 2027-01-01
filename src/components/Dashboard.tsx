@@ -571,11 +571,13 @@ export function Dashboard() {
                 <SideItem icon="signals" label="Idea board" current={activeNav === "research"} collapsed={sidebarCollapsed} onClick={() => selectNav("research")} />
               </ToolSection>
               <ToolSection label="Advanced" collapsed={sidebarCollapsed}>
+                <SideItem icon="breadth" label="Research scorecard" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/research-scorecard")} />
                 <SideItem icon="setups" label="Setup library" current={activeNav === "screens"} collapsed={sidebarCollapsed} onClick={() => selectNav("screens")} />
                 <SideItem icon="signals" label="Momentum checks" current={signalsView} collapsed={sidebarCollapsed} onClick={() => selectNav("signals")} />
                 <SideItem icon="setups" label="Pattern lab" current={activeNav === "setupLab"} collapsed={sidebarCollapsed} onClick={() => selectNav("setupLab")} />
               </ToolSection>
               <ToolSection label="Practice & help" collapsed={sidebarCollapsed}>
+                <SideItem icon="journal" label="My Plans" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/plans")} />
                 <SideItem icon="journal" label="Paper journal" current={journalView} collapsed={sidebarCollapsed} onClick={() => selectNav("journal")} />
                 <SideItem icon="signals" label="Strategy tracker" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/positions#strategy-check")} />
                 <SideItem icon="signals" label="Rule tester" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/backtest")} />

@@ -97,9 +97,9 @@ const STEPS: Step[] = [
   },
   {
     title: "Review",
-    where: [{ label: "Results", href: "/performance" }, { label: "Email track record", href: "/radar" }, { label: "Backtest (10 years)", href: "/backtest" }],
-    doThis: <>Each week, compare closed trades, win rate and worst drop with what the backtest said is normal. Use the email track record to see how past emailed picks did, and click any stock for its own Call history in the detail drawer. Use the Results page to confirm the data and automation are healthy. Historical strategy tests use fixed rules; they do not replay your saved screener filters.</>,
-    watch: <>A result that sits far outside the normal range is a reason to pause and look, not to change the rules after a few trades.</>,
+    where: [{ label: "Research scorecard", href: "/research-scorecard" }, { label: "My Plans", href: "/plans" }, { label: "Results", href: "/performance" }, { label: "Email track record", href: "/radar" }, { label: "Backtest (10 years)", href: "/backtest" }],
+    doThis: <>Use <b>My Plans</b> for the ideas you personally save. Use the <b>Research scorecard</b> for up to 10 Top 10 research calls and 5 qualifying ideas per horizon from each eligible, quality-checked after-close scan. It compares 5/20/60-session close-to-close movement with Nifty, estimates 0.25% costs per side, and shows adverse/favorable daily-range movement. Then compare your actual recorded trades and strategy results separately in Portfolio and Results. Historical strategy tests use fixed rules; they do not replay your saved screener filters.</>,
+    watch: <>The scorecard is a selected research sample, not the whole market, actual fills or a proven strategy. Small cohorts stay provisional; even 100 samples are not proof. Pending or unavailable means the window or comparable data is not ready—not zero return. Pause and investigate unusual results rather than changing rules after a few observations.</>,
   },
 ];
 
@@ -118,6 +118,7 @@ const QUESTIONS: [string, string, string][] = [
   ["How did a supported strategy behave historically?", "Historical backtest (fixed presets)", "/backtest"],
   ["How did past emailed picks do?", "Email track record", "/radar"],
   ["What did the app highlight for a stock earlier?", "Click any stock - Call history in its detail drawer", "/"],
+  ["How did the app's displayed research calls move afterward?", "Research scorecard (completed-session results)", "/research-scorecard"],
   ["What do I hold, and what needs action?", "Positions & strategy", "/positions"],
   ["How is the paper strategy doing?", "Positions & strategy - Live strategy check", "/positions#strategy-check"],
   ["Is the data and automation healthy?", "Results", "/performance"],
@@ -129,7 +130,7 @@ const QUESTIONS: [string, string, string][] = [
 
 /** Everything beyond the one stock status fits into three supporting answers. */
 const OTHER_LABELS: [string, string, string][] = [
-  ["1 · Where in the move?", "Forming · Breakout · Climbing · Played out | Weekly: Stage 1 Basing · Stage 2 Advancing · Stage 3 Topping · Stage 4 Declining", "Phase of a base or trend, never a verdict. Inside Live Pattern tables you can still filter the finer states (Coiled, Near pivot, In buy zone, etc.) and read their rules in a tooltip. Weekly stages are separate from the daily 'Stage 2 uptrend' used by Breakout bases and Sector Stage 2."],
+  ["1 · Where in the move?", "Forming · Breakout · Climbing · Played out | Weekly: Stage 1 Basing · Stage 2 Advancing · Stage 3 Topping · Stage 4 Declining", "Phase of a base or trend, never a verdict or a claim about today's direction. A Climbing breakout may be down intraday; its lifecycle changes only when a completed daily close triggers an exit rule. Live Pattern shows the day change separately. Inside its tables you can still filter finer states (Coiled, Near pivot, In buy zone, etc.) and read their rules in a tooltip. Weekly stages are separate from the daily 'Stage 2 uptrend' used by Breakout bases and Sector Stage 2."],
   ["2 · How strong is the chart?", "One line: +N / −N (tilt) · PA A+…D · Momentum Strong/Bullish/Neutral/Bearish · N/5 scanner families", "Graded chart facts, quality and momentum in one Chart evidence line on the drawer's Chart tab, with every named rule below it. Descriptive only — never a probability of winning or a buy signal, including a tilt of 70+."],
   ["3 · Is it safe to act today?", "Setup check passed / not passed · Risk flags · Results in N days · Market mood", "The market gate, risk warnings and timing around the one status above. If the setup check fails, paper trade only. Market mood and outlook are expandable detail, not extra stock statuses."],
 ];
@@ -140,6 +141,7 @@ const RECENT: [string, string, string][] = [
   ["Breakout checklist", "'Is this breakout valid?' on the Chart tab, using our own 1.5× volume, 0.9× dry-up and 35% breadth thresholds.", "/"],
   ["Daily Market Brief & shared Top Picks", "Broker-style pre-open brief and 'Traders Adda Picks (live scan)' with real prices in the login preview, email and app.", "/"],
   ["Honest methodology in the Guide", "'What it looks for / What it can miss', data timing and versioned rules built straight from the live constants.", "/playbook#what-it-looks-for"],
+  ["Research scorecard", "Top 10 and qualifying calls are frozen only after eligible completed scans; review 5/20/60-session close-based outcomes, estimated costs, Nifty-relative movement and sample sizes.", "/research-scorecard"],
   ["Swing stages & state-change alerts", "Weekly Weinstein-style stages, deduped state-change Telegram alerts and a refreshed NSE equity universe.", "/#swing-stages"],
 ];
 
@@ -148,6 +150,7 @@ const EVIDENCE: [string, string, "tested" | "thin" | "none"][] = [
   ["The market check (at least 35% of stocks above their 50-day average)", "The gate the ten-year backtest used. A Nifty 200-day filter was dropped after it proved fragile.", "tested"],
   ["Positives / negatives tilt and the 70+ screener preset", "Checked on Traders Adda's own 2022–2026 daily history: tilt 70+ beat the same-day median stock 53.7% over 20 sessions (50% average, before costs); 35–69 had no edge. Modest and descriptive only, not a buy signal.", "thin"],
   ["Supported historical backtests", "Members can compare fixed strategy presets. They do not backtest personal saved-scan thresholds, predict future results, or include delisted stocks.", "none"],
+  ["Research scorecard", "A selected, automatically captured sample of eligible completed-session calls. It measures close-based market movement—not fills, personal trade returns or an independently validated strategy. Small samples are provisional.", "none"],
   ["Breakout bases (Stage 2 bases)", "Backtested in this project: breakouts on thin volume lost money in both halves of the period; volume-confirmed breakouts were close to breakeven. No proven edge. A watch list.", "thin"],
   ["Swing stages (weekly 30W MA)", "Rule-based Weinstein-style stage/pivot/RS model (approximation). Useful as a research view, not backtested in this app and not a recommendation.", "none"],
   ["Bottomed Out", "Only the deep tier (50%+ below the high) held up, with a thin edge. Experimental.", "thin"],
@@ -266,12 +269,6 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
       {children}
     </div>
   );
-  const jump = (hash: string) => {
-    const owner = TABS.find((item) => (item.anchors as readonly string[]).includes(hash));
-    if (owner) setTab(owner.id);
-    requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
-
   return (
     <AppShell current="playbook">
       <div className="mx-auto max-w-5xl space-y-5 p-4 lg:p-6">
@@ -301,7 +298,7 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
             </nav>
 
             {panel("start", <>
-              <Section title="How the app fits together" note="A navigation map, not a recommendation. You decide what to do; Traders Adda does not place orders.">
+              <Section id="workflow" title="How the app fits together" note="A navigation map, not a recommendation. You decide what to do; Traders Adda does not place orders.">
                 <figure aria-label="Trading workflow through the app">
                   <div className="grid items-stretch gap-2 lg:grid-cols-[minmax(0,0.9fr)_auto_minmax(0,1.1fr)_auto_minmax(0,1.6fr)_auto_minmax(0,0.9fr)]">
                     <article className="rounded-xl border border-border bg-surface p-4">
@@ -323,6 +320,7 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
                       <h4 className="mt-1 font-bold text-foreground">Choose your next step</h4>
                       <ul className="mt-2 space-y-2 text-sm leading-5">
                         <li><Link href="/#watchlist" className="font-bold text-accent hover:underline">Watchlist</Link><span className="block text-xs text-muted">Keep a stock for later review.</span></li>
+                        <li><Link href="/plans" className="font-bold text-accent hover:underline">My Plans</Link><span className="block text-xs text-muted">Save analysis snapshots, monitor completed-session status changes and review 5/20/60-session market movement; these are not fills and no orders are placed.</span></li>
                         <li><Link href="/#journal" className="font-bold text-accent hover:underline">Paper trades &amp; journal</Link><span className="block text-xs text-muted">Practise or keep notes.</span></li>
                         <li><b className="text-foreground">Your broker, if you choose</b><span className="block text-xs text-muted">Any order is placed outside this app, by you.</span></li>
                       </ul>
@@ -330,9 +328,11 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
                     <span className="flex items-center justify-center text-xl text-emerald-700" aria-hidden><span className="lg:hidden">↓</span><span className="hidden lg:inline">→</span></span>
                     <article className="rounded-xl border border-border bg-surface p-4">
                       <span className="text-[11px] font-black uppercase tracking-wide text-emerald-700">04 · Follow up</span>
-                      <h4 className="mt-1 font-bold text-foreground">Portfolio</h4>
-                      <p className="mt-1 text-sm leading-5 text-muted">Record positions you chose to enter and review your portfolio activity.</p>
-                      <Link href="/positions" className="mt-3 inline-flex rounded-full border border-border bg-raised px-3 py-1.5 text-xs font-bold text-accent hover:bg-surface">Open Portfolio</Link>
+                      <h4 className="mt-1 font-bold text-foreground">Track and review</h4>
+                      <ul className="mt-2 space-y-2 text-sm leading-5">
+                        <li><Link href="/positions" className="font-bold text-accent hover:underline">Portfolio</Link><span className="block text-xs text-muted">Record positions you chose to enter and review your activity.</span></li>
+                        <li><Link href="/research-scorecard" className="font-bold text-accent hover:underline">Research scorecard</Link><span className="block text-xs text-muted">Review eligible app-displayed calls against later closes; these are not actual fills.</span></li>
+                      </ul>
                     </article>
                   </div>
                 </figure>
@@ -366,7 +366,7 @@ export function PlaybookPage({ rules, methodology }: { rules: PlaybookRules; met
                 <ul className="grid gap-2 sm:grid-cols-2">
                   {RECENT.map(([title, text, href]) => (
                     <li key={title} className="rounded-xl border border-border bg-surface p-3 text-sm leading-6">
-                      <button type="button" onClick={() => jump(href)} className="text-left font-bold text-accent hover:underline">{title}</button>
+                      <Link href={href} className="font-bold text-accent hover:underline">{title}</Link>
                       <span className="block text-slate-600">{displayScreenText(text)}</span>
                     </li>
                   ))}

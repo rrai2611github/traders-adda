@@ -50,6 +50,16 @@ test("each status the page explains exists, and the short status is the only one
   assert.match(page, /RECENT/);
 });
 
+test("the guide explains where personal plans end and app research evidence begins", () => {
+  assert.match(page, /Section id="workflow"/);
+  assert.match(page, /Research scorecard/);
+  assert.match(page, /up to 10 Top 10 research calls and 5 qualifying ideas per horizon/);
+  assert.match(page, /5\/20\/60-session close-to-close movement/);
+  assert.match(page, /not the whole market, actual fills or a proven strategy/);
+  assert.match(page, /href="\/research-scorecard"/);
+  assert.match(page, /<Link href=\{href\}/, "guide shortcuts should navigate to their destinations");
+});
+
 test("the glossary lines the page prints carry the same numbers as the rules", () => {
   assert.match(GLOSSARY.positionSize.text, /2%/);
   assert.match(GLOSSARY.positionSize.text, /20%/);

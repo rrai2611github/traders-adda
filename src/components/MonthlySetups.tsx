@@ -75,7 +75,7 @@ export function MonthlySetups({ scan, scanError, keep }: {
           {data.source.id === "mock" && " SIMULATED DATA — not actual market signals."}
         </p>}
         <p className="rounded-xl border border-sky-200 bg-sky-50 p-3 text-xs leading-5 text-sky-800">
-          Monthly labels describe completed-month structure, not a buy recommendation. Daily entry readiness is a separate short-term buy assessment: Avoid means no qualifying daily entry, not an invalid monthly setup. This is not a short-selling rating.
+          <strong>Evidence · Not validated:</strong> Monthly labels describe completed-month structure; no historical profitability has been established. This is not a buy recommendation or short-selling rating. Daily entry readiness is separate: Avoid means no qualifying daily entry, not an invalid monthly setup.
         </p>
         <details className="rounded-xl border border-border bg-raised p-3 text-xs leading-5 text-muted">
           <summary className="cursor-pointer font-bold text-foreground">Rules & data source</summary>

@@ -1,6 +1,6 @@
 /** Minimal Telegram Bot API client for personal alerts. The token never leaves the server. */
 
-const MAX_MESSAGE = 4000;
+const MAX_MESSAGE = 3800; // keep margin under Telegram's hard 4096-char limit
 
 export interface TelegramConfig {
   token: string;
@@ -15,16 +15,43 @@ export function telegramConfig(): TelegramConfig | null {
 
 export const escapeHtml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-/** Splits on blank lines so each message stays under Telegram's 4096-character limit. */
+function hardSplit(text: string, max: number): string[] {
+  const out: string[] = [];
+  let rest = text;
+  while (rest.length > max) {
+    let cut = rest.lastIndexOf("\n", max);
+    if (cut < Math.floor(max * 0.5)) cut = rest.lastIndexOf(" ", max);
+    if (cut < Math.floor(max * 0.5)) cut = max;
+    const chunk = rest.slice(0, cut);
+    if (chunk) out.push(chunk);
+    rest = rest.slice(cut).replace(/^\n+/, "");
+  }
+  if (rest) out.push(rest);
+  return out;
+}
+
+/** Splits on blank lines, then lines, then hard cuts so each message stays safely under Telegram's limit. */
 export function splitMessage(text: string, max = MAX_MESSAGE): string[] {
   const parts: string[] = [];
   let current = "";
   for (const block of text.split("\n\n")) {
     const next = current ? `${current}\n\n${block}` : block;
-    if (next.length <= max) current = next;
-    else {
-      if (current) parts.push(current);
-      current = block.slice(0, max);
+    if (next.length <= max) {
+      current = next;
+      continue;
+    }
+    if (current) { parts.push(current); current = ""; }
+    if (block.length <= max) { current = block; continue; }
+    for (const line of block.split("\n")) {
+      const candidate = current ? `${current}\n${line}` : line;
+      if (candidate.length <= max) { current = candidate; continue; }
+      if (current) { parts.push(current); current = ""; }
+      if (line.length <= max) { current = line; continue; }
+      const chunks = hardSplit(line, max);
+      for (let i = 0; i < chunks.length; i++) {
+        if (i === chunks.length - 1) current = chunks[i];
+        else parts.push(chunks[i]);
+      }
     }
   }
   if (current) parts.push(current);

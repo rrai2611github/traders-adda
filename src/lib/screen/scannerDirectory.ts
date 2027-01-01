@@ -37,6 +37,55 @@ export interface DirectoryEntry {
     | { kind: "rsi-edge"; key: RsiEdgeScanKey };
 }
 
+export type ScannerEvidenceLevel = "historical" | "limited" | "unvalidated";
+export interface ScannerEvidence {
+  level: ScannerEvidenceLevel;
+  label: string;
+  detail: string;
+}
+
+export function scannerEvidence(entry: DirectoryEntry): ScannerEvidence {
+  switch (entry.source.kind) {
+    case "screen":
+      return {
+        level: "historical",
+        label: "Historical test",
+        detail: "This individual screen has a historical backtest. It is not the combined live strategy, and today's-listed-stock history is survivorship-biased.",
+      };
+    case "trigger":
+      return {
+        level: "historical",
+        label: "Historical test",
+        detail: "Tested on Oct 2022–Sep 2026 data with a fixed next-open entry, 2×ATR stop, 3R target, 40-session exit and 0.25% costs. Results vary by scanner and market breadth; this is not proof of future performance.",
+      };
+    case "bottomed":
+      return {
+        level: "limited",
+        label: "Limited evidence",
+        detail: "The deep reversal tier showed a thin positive result over about two years; the early tier lost money. Both use today's listed stocks and need prospective confirmation.",
+      };
+    case "monthly":
+      return {
+        level: "unvalidated",
+        label: "Not validated",
+        detail: "Monthly structures are descriptive research; no historical profitability test has established an edge.",
+      };
+    case "rpci":
+    case "oscillator":
+      return {
+        level: "unvalidated",
+        label: "Not validated",
+        detail: "No standalone outcome test has established this as a profitable strategy. Treat matches as research context, not a proven signal.",
+      };
+    case "rsi-edge":
+      return {
+        level: "unvalidated",
+        label: "Not independently tested",
+        detail: "Membership comes from a third-party scan with hidden rules; Traders Adda has not independently validated its performance.",
+      };
+  }
+}
+
 const rpci = RPCI_APPROX_RULES;
 
 const trigger = (key: ScannerKey, direction: DirectoryDirection, rule: string): DirectoryEntry => ({

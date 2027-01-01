@@ -115,7 +115,7 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   assert.equal(shortCall.target2, canonical.plan.target2);
 
   const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA");
-  assert.match(brief, /🟢 <b>Status: Buy ready<\/b>/);
+  assert.match(brief, /🟢 <b>Short term checklist: Buy ready<\/b>/);
   assert.match(brief, new RegExp(`Entry ₹${canonical.plan.entry.toFixed(2)}`));
   assert.match(brief, new RegExp(`Stop ₹${canonical.plan.stop.toFixed(2)}`));
   assert.match(brief, new RegExp(`T1 ₹${canonical.plan.target1.toFixed(2)}`));

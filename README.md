@@ -234,6 +234,22 @@ order review, paper strategy and email delivery activity are collapsed.
 Existing `#strategy-check`, `#order-approvals` and `#email-activity` links open
 their section automatically, and add-position prefills still work.
 Real, paper and replay balances/results remain separate.
+My Plans (`/plans`), under More tools, keeps your saved stock-analysis levels
+and a frozen analysis snapshot private to your account. Plan statuses are
+checked against completed daily closes; 5/20/60-session reviews compare market
+movement from the saved price with Nifty, not actual fills or trade returns.
+The app never places orders or sends external plan alerts.
+The **Research scorecard** (`/research-scorecard`) freezes only eligible,
+quality-checked after-close calls shown in Top 10 research and the qualifying
+ideas surfaces. It tracks 5/20/60 completed-session close-to-close movement,
+Nifty-relative performance, a disclosed 0.25%-per-side cost estimate, and
+adverse/favorable daily-range movement. Repeated same-symbol calls are
+de-overlapped by each outcome window; even a 100-sample cohort is not proof of
+an independent or profitable strategy. Missing sessions remain pending or
+unavailable. This descriptive research sample does not change Today’s Picks,
+trading rules, or plan status and does not represent actual fills. The account
+migration creates its shared evidence table; run `npm run db:account:migrate`
+before enabling the scorecard in a deployment.
 Navigation regression checks: `node --test scripts/workspace-navigation.test.mjs scripts/app-route.test.mjs`.
 With the built app running, `node scripts/check-navigation.mjs` verifies desktop
 and phone navigation, collapsed sections, deep links, prefills and page overflow

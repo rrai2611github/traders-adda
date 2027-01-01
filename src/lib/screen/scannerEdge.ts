@@ -42,14 +42,22 @@ export function scannerEdge(key: string): ScannerEdge | null {
   return { level, ...row };
 }
 
-export const EDGE_TAG: Record<EdgeLevel, string> = { edge: "edge", weak: "weak", none: "no edge" };
+export const EDGE_TAG: Record<EdgeLevel, string> = {
+  edge: "positive sample",
+  weak: "near-flat sample",
+  none: "negative sample",
+};
 
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2)}R`;
 
 /** One plain sentence on what the scanner did in strong and weak markets. */
 export function scannerEdgeSentence(label: string, edge: ScannerEdge): string {
-  const verdict = edge.level === "edge" ? "A real edge, but only in strong markets." : edge.level === "weak" ? "Barely above break-even: use it only to confirm a stock." : "No edge: it lost money even in strong markets.";
-  return `${label}: ${signed(edge.full.avgR)} a trade when 60%+ of stocks are in an uptrend (${edge.full.trades.toLocaleString("en-IN")} trades), ${signed(edge.under50.avgR)} when under 50%. ${verdict}`;
+  const verdict = edge.level === "edge"
+    ? "Positive in this historical sample, but not proof of a durable edge."
+    : edge.level === "weak"
+      ? "Near break-even in this sample; no durable edge is established."
+      : "Negative in this sample, even when breadth was 60%+.";
+  return `${label}: ${signed(edge.full.avgR)} a trade when 60%+ of stocks are in an uptrend (${edge.full.trades.toLocaleString("en-IN")} trades), ${signed(edge.under50.avgR)} when under 50%. ${verdict} Historical simulation: Oct 2022–Sep 2026, after 0.25% costs, using next-open entry, a 2×ATR stop, 3R target and 40-session exit.`;
 }
 
 /** Keys ordered best first by their strong-market result; scanners without a backtest go last in their original order. */

@@ -10,7 +10,7 @@ export const WORKSPACE_NAVIGATION = [
 export function workspaceForLocation(pathname: string, hash = ""): WorkspaceKey {
   if (pathname === "/positions" || pathname === "/tracker" || (pathname === "/" && hash === "#journal")) return "portfolio";
   if (pathname === "/" && hash === "#watchlist") return "watchlist";
-  if (pathname === "/backtest" || pathname === "/radar" || pathname === "/performance" || pathname === "/assistant" || pathname === "/playbook" || pathname === "/opencode" || pathname === "/admin" || pathname.startsWith("/scalp")) return "research";
+  if (pathname === "/plans" || pathname === "/research-scorecard" || pathname === "/backtest" || pathname === "/radar" || pathname === "/performance" || pathname === "/assistant" || pathname === "/playbook" || pathname === "/opencode" || pathname === "/admin" || pathname.startsWith("/scalp")) return "research";
   if (pathname === "/" && hash && !hash.startsWith("#metric-")) return "research";
   return "today";
 }

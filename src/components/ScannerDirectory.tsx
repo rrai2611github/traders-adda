@@ -11,8 +11,10 @@ import {
   directoryCounts,
   directoryDataAsOf,
   directoryPreviewSymbols,
+  scannerEvidence,
   type DirectoryDirection,
   type DirectoryEntry,
+  type ScannerEvidenceLevel,
   type DirectoryFamily,
   type DirectoryTarget,
 } from "@/lib/screen/scannerDirectory";
@@ -36,6 +38,12 @@ const HORIZON_CHIP: Record<DirectoryEntry["horizon"], string> = {
   short: "border-violet-200 bg-violet-50 text-violet-800",
   mid: "border-indigo-200 bg-indigo-50 text-indigo-800",
   long: "border-slate-300 bg-slate-100 text-slate-800",
+};
+
+const EVIDENCE_STYLES: Record<ScannerEvidenceLevel, string> = {
+  historical: "border-sky-200 bg-sky-50 text-sky-800",
+  limited: "border-amber-200 bg-amber-50 text-amber-900",
+  unvalidated: "border-slate-200 bg-slate-50 text-slate-700",
 };
 
 export function StyleTag({ horizon }: { horizon: DirectoryEntry["horizon"] }) {
@@ -104,6 +112,7 @@ export function ScannerDirectory({
                       const preview = previews.get(entry.id);
                       const symbols = preview?.symbols ?? [];
                       const direction = DIRECTION_STYLES[entry.direction];
+                      const evidence = scannerEvidence(entry);
                       return (
                         <article
                           key={entry.id}
@@ -120,8 +129,12 @@ export function ScannerDirectory({
                           <div className="mt-1.5 flex flex-wrap gap-1">
                             <StyleTag horizon={entry.horizon} />
                             <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-black ${direction.chip}`}>{direction.label}</span>
+                            <span className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-black ${EVIDENCE_STYLES[evidence.level]}`}>
+                              Evidence · {evidence.label}
+                            </span>
                           </div>
                           <p className="mt-2 flex-1 text-[11px] leading-4 text-slate-600">{displayScannerSourceText(displayScreenText(entry.rule), isAdmin)}</p>
+                          <p className="mt-2 rounded-lg bg-slate-50 px-2 py-1.5 text-[10px] leading-4 text-slate-600">{evidence.detail}</p>
                           <div className="mt-2 flex items-center justify-between gap-2 text-[11px]">
                             <span className="min-w-0">
                               <span className="block truncate font-semibold text-slate-400">{displayScannerSourceText(count?.detail ?? (count?.count == null ? "Waiting for scan data…" : count.count === 0 ? "No matches today" : "Current scan results"), isAdmin)}</span>

@@ -1,4 +1,4 @@
-﻿import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { getMarketCues } from "@/lib/market/globalCues";
 import { getGiftNifty } from "@/lib/market/giftNifty";
@@ -87,8 +87,7 @@ export function buildMorningTelegramMessage(input: {
   ]);
 }
 
-export async function sendMorningTelegramNow(now = Date.now()): Promise<{ parts: number; slotKey: string | null }> {
-  const slotKey = morningTelegramSlotKey(now);
+export async function buildMorningTelegramPreview(now = Date.now()): Promise<{ text: string; slotKey: string | null }> {
   await getFreshUniverseSnapshot();
   const loaded = getScannerResults("completed");
   if (loaded.status === "warming") throw new Error("The NSE universe is still loading.");
@@ -110,9 +109,6 @@ export async function sendMorningTelegramNow(now = Date.now()): Promise<{ parts:
   let cues;
   try { cues = await getMarketCues(now); } catch { cues = { cues: [], sessions: [], unavailable: ["Overnight global cues"], generatedAt: now }; }
   const [gift, indexContext] = await Promise.all([getGiftNifty(now).catch(() => null), getIndexContext("completed", now).catch(() => null)]);
-  const niftyClose = indexContext?.analysis?.NIFTY50 ? payload.breadth.percent != null ? null : null : null; // not needed
-  void niftyClose;
-  // Use GIFT Nifty move vs previous Nifty close when available, else futures % move.
   const prevNiftyClose = indexContext?.analysis?.NIFTY50 && (indexContext as unknown as { quotes?: Record<string, { previousClose?: number }> }).quotes?.NIFTY50?.previousClose;
   const giftGapPercent = gift
     ? (typeof prevNiftyClose === "number" && prevNiftyClose > 0 ? ((gift.price - prevNiftyClose) / prevNiftyClose) * 100 : gift.changePercent)
@@ -121,15 +117,22 @@ export async function sendMorningTelegramNow(now = Date.now()): Promise<{ parts:
     generatedAt: now, sessionLabel: payload.sessionDateKey, cues: cues.cues, sessions: cues.sessions, ideas: [], unavailable: cues.unavailable,
   }).bias, giftGapPercent);
 
+  return {
+    slotKey: morningTelegramSlotKey(now),
+    text: buildMorningTelegramMessage({
+      generatedAt: now, sessionLabel: payload.sessionDateKey, biasLabel: bias.label, biasSummary: bias.summary,
+      giftGapPercent, breadthPercent: breadth, ideas,
+    }),
+  };
+}
+
+export async function sendMorningTelegramNow(now = Date.now()): Promise<{ parts: number; slotKey: string | null }> {
+  const preview = await buildMorningTelegramPreview(now);
   const prior = readState();
-  const text = buildMorningTelegramMessage({
-    generatedAt: now, sessionLabel: payload.sessionDateKey, biasLabel: bias.label, biasSummary: bias.summary,
-    giftGapPercent, breadthPercent: breadth, ideas,
-  });
   try {
-    const parts = await sendTelegram(text);
-    writeState({ lastSentSlotKey: slotKey, lastSentAt: Date.now(), lastError: null });
-    return { parts, slotKey };
+    const parts = await sendTelegram(preview.text);
+    writeState({ lastSentSlotKey: preview.slotKey, lastSentAt: Date.now(), lastError: null });
+    return { parts, slotKey: preview.slotKey };
   } catch (error) {
     writeState({ ...prior, lastError: error instanceof Error ? error.message : String(error) });
     throw error;

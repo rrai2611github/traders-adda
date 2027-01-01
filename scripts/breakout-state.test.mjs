@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { breakoutState, STATES_BY_STAGE } from "../src/lib/screen/breakoutState.ts";
+
+const livePatternPage = readFileSync(new URL("../src/components/LivePatternSection.tsx", import.meta.url), "utf8");
 
 test("forming bases split into coiled, near pivot and building", () => {
   assert.equal(breakoutState("forming", { pivot: -2, coil: 0.6 }), "coiled");
@@ -32,4 +35,10 @@ test("every stage state is reachable from its own stage list", () => {
   for (const [stage, states] of Object.entries(STATES_BY_STAGE)) {
     assert.ok(states.length === 3, stage);
   }
+});
+
+test("the climbing study distinguishes lifecycle from the day move", () => {
+  assert.match(livePatternPage, /not a claim that price is rising today/);
+  assert.match(livePatternPage, /no close 8% below breakout close/);
+  assert.match(livePatternPage, /Day \$\{formatCompactPercent\(changePercent\)\}/);
 });

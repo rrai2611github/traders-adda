@@ -71,11 +71,16 @@ test("dashboard calls cover Top 10 Research and every selectable horizon, with r
   assert.equal(research.length, 1);
   assert.equal(research[0].stop, null);
   assert.equal(research[0].start, "same-session");
+  assert.equal(research[0].checks.length, research[0].total);
+  assert.equal(research[0].checks.filter((check) => check.pass).length, research[0].passed);
+  assert.equal(research[0].rating, Math.round((research[0].passed / research[0].total) * 100));
   assert.deepEqual([...new Set(qualifies.map((call) => (call.statusLabel.split(" · ").pop() ?? "")))].sort(), ["long term", "mid term", "short term"]);
   for (const call of qualifies) {
     assert.ok(call.buy != null && call.stop != null && call.target1 != null);
     assert.equal(call.sessionDate, DAY);
     assert.ok(call.dataAsOf);
+    assert.equal(call.checks.length, call.total);
+    assert.equal(call.checks.filter((check) => check.pass).length, call.passed);
   }
 });
 

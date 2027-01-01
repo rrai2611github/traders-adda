@@ -100,6 +100,9 @@ export function StockScreener({ scan, error, loadingMessage, keep, comparisonSym
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">Scan refresh failed.{scan ? " Retained results may be stale." : " No results substituted."}</p>}
         {savedError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{savedError}</p>}
         <DataQualityNotice health={scan} updatedAt={scan?.updatedAt} />
+        <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">
+          <strong>Evidence · Not validated:</strong> Custom and saved filter combinations are not historically replayed. Treat matches as candidates; your filters do not change the tested Today&apos;s Picks.
+        </p>
         {!scan ? (error ? <EmptyState tone="error" title="Screener unavailable">The feed will retry automatically.</EmptyState> : <LoadingState rows={5} message={loadingMessage ?? "Loading the scan."} />) : (<>
           <div className="space-y-3 rounded-xl border border-border bg-raised p-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">

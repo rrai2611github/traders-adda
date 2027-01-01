@@ -1,5 +1,6 @@
 import { getDataSource } from "@/lib/market/engine";
 import { getUniverseSnapshot } from "@/lib/market/universeSnapshot";
+import type { UniverseSnapshot } from "@/lib/market/universeSnapshot";
 import type { Candle } from "@/lib/market/types";
 import { marketProviderErrorResponse, universeWarmingResponse } from "@/lib/market/apiErrors";
 import { getActiveSession } from "@/lib/market/marketHours";
@@ -51,6 +52,8 @@ import { rowSignalDataIssue } from "@/lib/screen/signalTrust";
 import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "@/lib/screen/stockStatus";
 import { buildDashboardCalls } from "@/lib/signalCalls/dashboardCalls";
 import { recordSignalCalls } from "@/lib/signalCalls/callLog";
+import { captureAndEvaluateResearchEvidence, type EvidenceCaptureStatus } from "@/lib/signalCalls/researchEvidenceServer";
+import type { SignalCall } from "@/lib/signalCalls/callLog";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
@@ -299,6 +302,7 @@ interface ResearchAlertScanPayload {
   updatedAt: number;
   sessionDateKey: string;
   marketOpen: boolean;
+  breadthPercent: number | null;
   feedDay: string | null;
   unavailable: string[];
   insufficientHistory?: string[];
@@ -307,6 +311,39 @@ interface ResearchAlertScanPayload {
   feed: FeedEvent[];
   top10History: Top10ResearchSnapshot[];
   top10HistoryError: string | null;
+}
+
+type SignalEvidenceEvaluation = EvidenceCaptureStatus | {
+  status: "skipped" | "failed";
+  capturedSignals: number;
+  skippedSignals: number;
+  updatedOutcomes: number;
+  reason: string | null;
+};
+
+async function captureCompletedScanEvidence(
+  calls: ReadonlyArray<SignalCall>,
+  snapshot: UniverseSnapshot,
+  readiness: ReturnType<typeof top10HistoryReadiness>,
+  db: ReturnType<typeof requireAuthDb> | null,
+): Promise<SignalEvidenceEvaluation> {
+  if (!readiness.record) {
+    return { status: "skipped", capturedSignals: 0, skippedSignals: 0, updatedOutcomes: 0, reason: readiness.reason };
+  }
+  if (snapshot.providerId === "mock") {
+    return { status: "skipped", capturedSignals: 0, skippedSignals: 0, updatedOutcomes: 0, reason: "Simulated market data is not recorded." };
+  }
+  const regularClose = Date.parse(`${snapshot.sessionDateKey}T15:30:00+05:30`);
+  if (!Number.isFinite(regularClose) || snapshot.completedAt < regularClose) {
+    return { status: "skipped", capturedSignals: 0, skippedSignals: 0, updatedOutcomes: 0, reason: "The scan completed before the regular NSE close." };
+  }
+  try {
+    return await captureAndEvaluateResearchEvidence(calls, snapshot, db ?? requireAuthDb());
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Research evidence could not be saved.";
+    console.error("[research-evidence] capture or outcome evaluation failed:", error);
+    return { status: "failed", capturedSignals: 0, skippedSignals: calls.length, updatedOutcomes: 0, reason };
+  }
 }
 
 function screenerRows(payload: ResearchAlertScanPayload): ScreenerRow[] {
@@ -550,6 +587,26 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
     && !(scheduledAlertEvaluation && scanCache.payload.top10HistoryError)
   ) {
     const cachedPayload = { ...(scanCache.payload as ResearchAlertScanPayload), refreshFailure: state.refreshFailure };
+    const readiness = top10HistoryReadiness({
+      sessionDateKey: cachedPayload.sessionDateKey,
+      snapshotSessionDateKey: snapshot.sessionDateKey,
+      marketOpen: cachedPayload.marketOpen,
+      refreshFailure: state.refreshFailure,
+      unavailable: cachedPayload.unavailable,
+      dataQuality: cachedPayload.dataQuality,
+    });
+    const cachedCalls = readiness.comparable
+      ? buildDashboardCalls({
+        rows: cachedPayload.rows,
+        breadthPercent: cachedPayload.breadthPercent,
+        sessionDateKey: cachedPayload.sessionDateKey,
+        calledAt: snapshot.completedAt,
+        isLive: cachedPayload.marketOpen,
+      })
+      : [];
+    const signalEvidenceEvaluation = scheduledAlertEvaluation
+      ? await captureCompletedScanEvidence(cachedCalls, snapshot, readiness, null)
+      : null;
     if (scheduledAlertEvaluation) {
       const scheduledResearchAlertEvaluation = await evaluateResearchAlertsForAllAccounts(
         cachedPayload,
@@ -557,7 +614,7 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
         scanCache.closingPrices,
         state.refreshFailure,
       );
-      return Response.json({ ...cachedPayload, scheduledResearchAlertEvaluation }, { headers: noStore });
+      return Response.json({ ...cachedPayload, signalEvidenceEvaluation, scheduledResearchAlertEvaluation }, { headers: noStore });
     }
     const researchAlertEvaluation = await evaluateResearchAlertsForRequest(
       request,
@@ -566,7 +623,7 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
       scanCache.closingPrices,
       state.refreshFailure,
     );
-    return Response.json({ ...cachedPayload, researchAlertEvaluation }, { headers: noStore });
+    return Response.json({ ...cachedPayload, signalEvidenceEvaluation, researchAlertEvaluation }, { headers: noStore });
   }
 
   const { metrics, candlesBySymbol, rawCandlesBySymbol, insufficientHistory } = scanUniverse(snapshot);
@@ -988,6 +1045,7 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
   let top10History: Awaited<ReturnType<typeof readTop10ResearchHistory>> = [];
   let top10HistoryError: string | null = null;
   let callsDb: ReturnType<typeof requireAuthDb> | null = null;
+  let evidenceCalls: SignalCall[] = [];
   try {
     const db = requireAuthDb();
     callsDb = db;
@@ -1013,12 +1071,14 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
         calledAt: snapshot.completedAt,
         isLive: session.isLive,
       });
+      evidenceCalls = calls;
       if (calls.length > 0) await recordSignalCalls(calls, snapshot.completedAt, callsDb ?? undefined);
     } catch (error) {
       console.error("[signal-calls] could not record today's research:", error instanceof Error ? error.message : error);
     }
   }
 
+  const signalEvidenceEvaluation = await captureCompletedScanEvidence(evidenceCalls, snapshot, top10Readiness, callsDb);
   const responsePayload = {
     ...payload,
     top10History,
@@ -1026,6 +1086,7 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
     top10HistoryReason: top10Readiness.reason ?? (top10Candidates.length === 0 ? "No eligible stocks were available for this scan." : null),
     top10HistoryError,
     refreshFailure: state.refreshFailure,
+    signalEvidenceEvaluation,
   };
   const newHighSymbols = currentClosingHighSymbols(metrics, candlesBySymbol, session.dateKey);
   const closingPrices = currentSessionClosingPrices(snapshot.histories, session.dateKey);

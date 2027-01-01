@@ -69,6 +69,13 @@ export function startMarketAutoRefresh() {
                 retryable: boolean;
                 skippedReason: string | null;
               };
+              signalEvidenceEvaluation?: {
+                status: "completed" | "skipped" | "failed";
+                capturedSignals: number;
+                skippedSignals: number;
+                updatedOutcomes: number;
+                reason: string | null;
+              };
             };
             const result = body.scheduledResearchAlertEvaluation;
             if (
@@ -81,6 +88,36 @@ export function startMarketAutoRefresh() {
               || (result.skippedReason !== null && typeof result.skippedReason !== "string")
             ) {
               throw new Error("Scheduled market scan returned no research-alert evaluation status.");
+            }
+            const evidence = body.signalEvidenceEvaluation;
+            if (
+              !evidence
+              || !["completed", "skipped", "failed"].includes(evidence.status)
+              || !Number.isInteger(evidence.capturedSignals)
+              || !Number.isInteger(evidence.skippedSignals)
+              || !Number.isInteger(evidence.updatedOutcomes)
+              || (evidence.reason !== null && typeof evidence.reason !== "string")
+            ) {
+              throw new Error("Scheduled market scan returned no research-evidence evaluation status.");
+            }
+            if (evidence.status === "failed") {
+              throw new Error(`Research evidence could not be updated: ${evidence.reason ?? "storage failure"}`);
+            }
+            if (evidence.status === "skipped" && snapshot.providerId !== "mock") {
+              console.warn("[research-evidence] scheduled capture skipped:", evidence.reason ?? "scan is not eligible.");
+            } else if (evidence.status === "completed") {
+              console.info(`[research-evidence] captured ${evidence.capturedSignals} signal(s), skipped ${evidence.skippedSignals}, updated ${evidence.updatedOutcomes} outcome record(s).`);
+            }
+            const { evaluateActiveUserPlansFromSnapshot } = await import("../plans/server");
+            const planMonitoring = await evaluateActiveUserPlansFromSnapshot(snapshot);
+            if (planMonitoring.failedAccounts > 0) {
+              throw new Error(`My Plans status checks failed for ${planMonitoring.failedAccounts} account(s).`);
+            }
+            if (planMonitoring.skippedReason) {
+              console.warn("[plans] scheduled status check skipped:", planMonitoring.skippedReason);
+              if (snapshot.providerId !== "mock") throw new Error(`My Plans status check could not run: ${planMonitoring.skippedReason}`);
+            } else if (planMonitoring.configuredAccounts > 0) {
+              console.info(`[plans] checked ${planMonitoring.evaluatedAccounts} of ${planMonitoring.configuredAccounts} account(s) against completed closes.`);
             }
             const finishedAt = new Date().toISOString();
             if (result.retryable) {

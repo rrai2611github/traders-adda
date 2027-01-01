@@ -36,6 +36,9 @@ export async function GET(request: Request) {
     return Response.json({
       symbol,
       asOf: used[used.length - 1].t,
+      sessionDateKey: istDateKey(used[used.length - 1].t),
+      dataSourceId: state.snapshot.providerId,
+      benchmarkPrice: state.snapshot.benchmark?.[state.snapshot.benchmark.length - 1]?.close ?? null,
       provisional: live,
       inputs,
       plan: buildTradePlan(inputs),

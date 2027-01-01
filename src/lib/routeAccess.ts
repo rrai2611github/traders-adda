@@ -4,9 +4,9 @@ export type RouteAccess =
   | { kind: "forbidden"; error: string };
 
 const ADMIN_PAGES = ["/admin", "/performance", "/radar", "/scalp", "/opencode"];
-const USER_PAGES = ["/", "/assistant", "/backtest", "/playbook", "/positions", "/tracker"];
+const USER_PAGES = ["/", "/assistant", "/backtest", "/playbook", "/plans", "/positions", "/research-scorecard", "/tracker"];
 const USER_PAGE_PREFIXES = ["/indices"];
-const USER_API_PREFIXES = ["/api/market", "/api/assistant", "/api/member/backtest", "/api/paper", "/api/user/watchlist", "/api/user/saved-scans", "/api/positions", "/api/tracker", "/api/strategy-health", "/api/visitor"];
+const USER_API_PREFIXES = ["/api/market", "/api/assistant", "/api/member/backtest", "/api/paper", "/api/user/watchlist", "/api/user/saved-scans", "/api/user/plans", "/api/user/research-scorecard", "/api/positions", "/api/tracker", "/api/strategy-health", "/api/visitor"];
 const ADMIN_API_PREFIXES = ["/api/paper/index", "/api/scalp"];
 
 function matchesPath(path: string, prefixes: string[]): boolean {

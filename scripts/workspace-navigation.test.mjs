@@ -15,7 +15,7 @@ test("desktop, mobile and command palette share exactly four ordered destination
 });
 
 test("secondary pages belong to Research and portfolio deep links stay in Portfolio", () => {
-  for (const pathname of ["/performance", "/radar", "/backtest"]) {
+  for (const pathname of ["/performance", "/radar", "/backtest", "/research-scorecard"]) {
     assert.equal(workspaceForLocation(pathname), "research");
   }
   for (const hash of ["", "#strategy-check", "#order-approvals", "#email-activity"]) {
@@ -27,6 +27,7 @@ test("secondary pages belong to Research and portfolio deep links stay in Portfo
   assert.equal(workspaceForLocation("/tracker"), "portfolio");
   assert.equal(workspaceForLocation("/scalp"), "research");
   assert.equal(workspaceForLocation("/playbook"), "research"); // the playbook teaches the research tools
+  assert.equal(workspaceForLocation("/plans"), "research");
 });
 
 test("existing dashboard tools belong to Research, while metrics remain in Today", () => {

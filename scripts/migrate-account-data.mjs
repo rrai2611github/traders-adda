@@ -64,6 +64,36 @@ try {
       updated_at timestamptz NOT NULL DEFAULT now()
     )
   `);
+
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_plans (
+      id bigserial PRIMARY KEY,
+      user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+      symbol text NOT NULL,
+      name text NOT NULL DEFAULT '',
+      horizon text NOT NULL DEFAULT 'swing',
+      status text NOT NULL DEFAULT 'watching' CHECK (status IN ('watching','triggered','active','hit_t1','hit_t2','stopped','invalidated','closed','expired')),
+      trigger_price double precision,
+      stop_price double precision,
+      target1_price double precision,
+      target2_price double precision,
+      quantity integer,
+      risk_amount double precision,
+      note text NOT NULL DEFAULT '',
+      source text NOT NULL DEFAULT 'manual',
+      plan_payload jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(plan_payload) = 'object'),
+      status_note text NOT NULL DEFAULT '',
+      status_price double precision,
+      status_at timestamptz,
+      last_evaluated_at timestamptz,
+      last_evaluated_price double precision,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS user_plans_user_updated_idx ON user_plans (user_id, updated_at DESC, id DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS user_plans_user_status_idx ON user_plans (user_id, status, updated_at DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS user_plans_user_symbol_idx ON user_plans (user_id, symbol, updated_at DESC)");
   await pool.query(`
     CREATE TABLE IF NOT EXISTS top10_research_snapshots (
       session_date date PRIMARY KEY,
@@ -85,6 +115,22 @@ try {
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS signal_calls_symbol_idx ON signal_calls (symbol, session_date DESC, called_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS signal_calls_called_at_idx ON signal_calls (called_at DESC)");
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS research_signal_evidence (
+      id text PRIMARY KEY,
+      symbol text NOT NULL,
+      session_date date NOT NULL,
+      surface text NOT NULL CHECK (surface IN ('top-10-research','qualifies')),
+      horizon text NOT NULL CHECK (horizon IN ('short','mid','long')),
+      source_id text NOT NULL,
+      captured_at timestamptz NOT NULL,
+      snapshot jsonb NOT NULL CHECK (jsonb_typeof(snapshot) = 'object'),
+      outcomes jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(outcomes) = 'object'),
+      UNIQUE (session_date, symbol, surface, horizon, source_id)
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS research_signal_evidence_cohort_idx ON research_signal_evidence (surface, horizon, session_date DESC, source_id)");
+  await pool.query("CREATE INDEX IF NOT EXISTS research_signal_evidence_pending_idx ON research_signal_evidence (session_date) WHERE outcomes->'5'->>'state' = 'pending' OR outcomes->'20'->>'state' = 'pending' OR outcomes->'60'->>'state' = 'pending'");
   // One-time backfill from the old local cache. Existing ids win, so this never rewrites a stored call.
   const legacyCalls = join(process.cwd(), ".cache", "signal-calls.jsonl");
   if (existsSync(legacyCalls)) {

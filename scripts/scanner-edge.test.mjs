@@ -18,8 +18,10 @@ test("the sentence names both markets and the verdict", () => {
   const s = scannerEdgeSentence("Relative Leader", scannerEdge("leader"));
   assert.match(s, /\+0\.34R/);
   assert.match(s, /−0\.12R/);
-  assert.match(s, /strong markets/);
-  assert.match(scannerEdgeSentence("Range Breakout", scannerEdge("range")), /No edge/);
+  assert.match(s, /Positive in this historical sample/);
+  assert.match(s, /Oct 2022–Sep 2026/);
+  assert.match(s, /0\.25% costs/);
+  assert.match(scannerEdgeSentence("Range Breakout", scannerEdge("range")), /Negative in this sample/);
 });
 
 test("sorting puts the best strong-market scanner first and unknown ones last", () => {

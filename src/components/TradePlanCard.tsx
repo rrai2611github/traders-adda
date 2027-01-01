@@ -16,6 +16,9 @@ import { displayScreenText } from "@/lib/screen/screenDisplayNames";
 interface PlanResponse {
   symbol: string;
   asOf: number;
+  sessionDateKey: string;
+  dataSourceId: string;
+  benchmarkPrice: number | null;
   provisional: boolean;
   inputs: PlanInputs;
   breadth50: number | null;
@@ -75,8 +78,9 @@ function useHeldPositions(): Array<{ symbol: string; quantity: number; last: num
   return held;
 }
 
-export function TradePlanCard({ symbol, onPlanChange }: {
+export function TradePlanCard({ symbol, stockName, onPlanChange }: {
   symbol: string;
+  stockName?: string;
   onPlanChange?: (symbol: string, plan: TradePlan | null) => void;
 }) {
   const [data, setData] = useState<PlanResponse | null>(null);
@@ -84,6 +88,8 @@ export function TradePlanCard({ symbol, onPlanChange }: {
   // One account size for the whole app (shared with the position-size calculator and My positions).
   const { accountSize: capital, setAccountSize: setCapital } = useAccountSize();
   const [riskOverride, setRiskOverride] = useState<number | null>(null);
+  const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [saveMsg, setSaveMsg] = useState("");
 
   // The saved risk is read in the browser once the card is on screen (it is not known on the server).
   useEffect(() => {
@@ -140,6 +146,57 @@ export function TradePlanCard({ symbol, onPlanChange }: {
       { accountValue: capital, openPositions: held, newToday: 0, dayChangePercent: null, marketOk },
     )
     : null;
+  const savedSizing = s && s.quantity > 0 && s.maxLoss > 0
+    ? { capital: s.capital, riskPercent: s.riskPercent, quantity: s.quantity, invested: s.invested, maxLoss: s.maxLoss }
+    : null;
+
+  const saveToMyPlans = async () => {
+    setSaveState("saving");
+    setSaveMsg("");
+    try {
+      const response = await fetch("/api/user/plans", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "create",
+          plan: {
+            symbol,
+            name: stockName ?? symbol,
+            horizon: "swing",
+            triggerPrice: plan.entry,
+            stopPrice: plan.stop,
+            target1Price: plan.t1,
+            target2Price: plan.t2,
+            quantity: savedSizing?.quantity ?? null,
+            riskAmount: savedSizing?.maxLoss ?? null,
+            note: `${data.provisional ? "Provisional plan from a forming candle. " : ""}Primary app plan: 12% stop; exit on a close below the 50-day average.`,
+            source: "app-primary-plan",
+            analysisSnapshot: {
+              version: 1,
+              asOf: data.asOf,
+              sessionDateKey: data.sessionDateKey,
+              dataSourceId: data.dataSourceId,
+              provisional: data.provisional,
+              inputs: data.inputs,
+              marketBreadthPercent: data.breadth50,
+              benchmarkPrice: data.benchmarkPrice,
+              sizing: savedSizing,
+            },
+          },
+        }),
+      });
+      const result = await response.json() as { plan?: { id: number }; error?: string };
+      if (!response.ok || !result.plan) {
+        throw new Error(result.error ?? `Could not save plan (${response.status}).`);
+      }
+      setSaveState("saved");
+      setSaveMsg(`${symbol}${data.provisional ? " provisional" : ""} plan saved to your private My Plans list.`);
+    } catch (failure) {
+      setSaveState("error");
+      setSaveMsg(failure instanceof Error ? failure.message : "Could not save plan.");
+    }
+  };
+
   return (
     <section aria-label="Trade plan" className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -218,6 +275,19 @@ export function TradePlanCard({ symbol, onPlanChange }: {
       >
         Bought it? Add it to My positions with this plan filled in →
       </a>
+
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          disabled={saveState === "saving" || saveState === "saved"}
+          onClick={() => void saveToMyPlans()}
+          className="rounded-xl bg-emerald-700 px-3.5 py-2.5 text-xs font-bold text-white shadow-sm hover:bg-emerald-800 disabled:cursor-default disabled:opacity-60"
+        >
+          {saveState === "saving" ? "Saving..." : saveState === "saved" ? "Saved to My Plans" : saveState === "error" ? "Retry saving plan" : "Save to My Plans"}
+        </button>
+        {saveMsg && <p role={saveState === "error" ? "alert" : "status"} className={`text-xs ${saveState === "error" ? "text-rose-700" : "text-emerald-700"}`}>{saveMsg}</p>}
+        {saveState === "saved" && <a href="/plans" className="text-xs font-bold text-emerald-700 underline">View My Plans</a>}
+      </div>
 
       <p className="mt-2 text-[11px] leading-4 text-slate-400">
         {displayScreenText("10-year backtest (2016–2026): buying Blue sky and Multi-year breakouts with a 12% stop and the exit under the 50-day average made about 46% a year with a worst drop of about 21%, but only about 45% of trades win. The history only includes stocks listed today, so real results are likely lower. Fixed targets did worse than holding with the exit. Research output, not advice.")}

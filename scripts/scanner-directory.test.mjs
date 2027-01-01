@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { SCANNER_DIRECTORY, TRADING_STYLES, directoryCounts, directoryDataAsOf, directoryPreviewSymbols } from "../src/lib/screen/scannerDirectory.ts";
+import { SCANNER_DIRECTORY, TRADING_STYLES, directoryCounts, directoryDataAsOf, directoryPreviewSymbols, scannerEvidence } from "../src/lib/screen/scannerDirectory.ts";
 import { VISIBLE_SCANNER_KEYS } from "../src/lib/screen/chartinkScans.ts";
 import { RSI_EDGE_SCAN_KEYS } from "../src/lib/screen/rsiEdgeSource.ts";
 
@@ -15,6 +15,21 @@ test("directory lists exactly the visible scanners, each with a rule and style",
   for (const entry of SCANNER_DIRECTORY) {
     assert.ok(entry.rule.length > 20, entry.id);
     assert.ok(TRADING_STYLES[entry.horizon], entry.id);
+  }
+});
+
+test("every visible scanner has an explicit evidence grade and a relevant caveat", () => {
+  for (const entry of SCANNER_DIRECTORY) {
+    const evidence = scannerEvidence(entry);
+    assert.ok(evidence.label.length > 5, entry.id);
+    assert.ok(evidence.detail.length > 40, entry.id);
+    if (entry.source.kind === "screen" || entry.source.kind === "trigger") {
+      assert.equal(evidence.level, "historical", entry.id);
+    } else if (entry.source.kind === "bottomed") {
+      assert.equal(evidence.level, "limited", entry.id);
+    } else {
+      assert.equal(evidence.level, "unvalidated", entry.id);
+    }
   }
 });
 

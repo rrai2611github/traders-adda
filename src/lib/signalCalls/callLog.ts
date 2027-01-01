@@ -39,6 +39,8 @@ export interface SignalCall {
   breadth50: number | null;
   passed: number | null;
   total: number | null;
+  rating?: number | null;
+  checks?: { key: string; label: string; pass: boolean }[];
   dataAsOf: string | null;
 }
 
@@ -81,6 +83,12 @@ export function makeCall(input: Omit<SignalCall, "id">): SignalCall {
   if (input.start !== "same-session" && input.start !== "next-session") throw new Error("Unknown call start.");
   if (!Number.isFinite(input.price) || input.price <= 0) throw new Error("A saved call needs a positive price.");
   if (!Number.isFinite(input.calledAt) || input.calledAt <= 0) throw new Error("A saved call needs a timestamp.");
+  if (input.rating != null && (!Number.isInteger(input.rating) || input.rating < 0 || input.rating > 100)) {
+    throw new Error("A saved call rating must be a whole percentage.");
+  }
+  if (input.checks?.some((check) => !check.key.trim() || !check.label.trim() || typeof check.pass !== "boolean")) {
+    throw new Error("A saved call check is invalid.");
+  }
   return {
     ...input,
     id: callId({ surface: input.surface, sessionDate: input.sessionDate, symbol, statusLabel: input.statusLabel }),
@@ -96,6 +104,8 @@ export function makeCall(input: Omit<SignalCall, "id">): SignalCall {
     breadth50: numberOrNull(input.breadth50),
     passed: numberOrNull(input.passed),
     total: numberOrNull(input.total),
+    rating: numberOrNull(input.rating),
+    checks: input.checks?.map(({ key, label, pass }) => ({ key, label, pass })),
     buy: numberOrNull(input.buy),
     stop: numberOrNull(input.stop),
     target1: numberOrNull(input.target1),
@@ -130,7 +140,10 @@ function isCall(value: unknown): value is SignalCall {
     && (call.surface === "email" || call.surface === "top-10-research" || call.surface === "qualifies")
     && (call.start === "same-session" || call.start === "next-session")
     && typeof call.statusLabel === "string" && typeof call.price === "number" && call.price > 0
-    && typeof call.calledAt === "number" && call.calledAt > 0;
+    && typeof call.calledAt === "number" && call.calledAt > 0
+    && (call.rating == null || (typeof call.rating === "number" && Number.isInteger(call.rating) && call.rating >= 0 && call.rating <= 100))
+    && (call.checks == null || (Array.isArray(call.checks) && call.checks.every((check) =>
+      check != null && typeof check.key === "string" && typeof check.label === "string" && typeof check.pass === "boolean")));
 }
 
 function readSignalCallsFile(): SignalCall[] {

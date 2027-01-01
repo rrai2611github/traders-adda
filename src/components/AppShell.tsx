@@ -11,9 +11,11 @@ import { useNow } from "@/hooks/useNow";
 import { getMarketStatus } from "@/lib/market/marketHours";
 import { authClient } from "@/lib/auth-client";
 
-export type ShellPage = "positions" | "backtest" | "radar" | "performance" | "assistant" | "opencode" | "playbook";
+export type ShellPage = "plans" | "scorecard" | "positions" | "backtest" | "radar" | "performance" | "assistant" | "opencode" | "playbook";
 
 const TITLES: Record<ShellPage, string> = {
+  plans: "My Plans",
+  scorecard: "Research scorecard",
   positions: "Portfolio",
   backtest: "Backtest",
   radar: "Email track record",
@@ -54,7 +56,7 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
             <SideItem icon="today" label="Today" current={false} collapsed={false} onClick={go("/")} />
             <SideItem icon="watchlist" label="Watchlist" current={false} collapsed={false} onClick={go("/#watchlist")} />
             <SideItem icon="journal" label="Portfolio" current={current === "positions"} collapsed={false} onClick={go("/positions")} />
-            <SideItem icon="search" label="Find ideas" current={current !== "positions"} collapsed={false} onClick={go("/#scanner-directory")} />
+            <SideItem icon="search" label="Find ideas" current={current !== "positions" && current !== "plans"} collapsed={false} onClick={go("/#scanner-directory")} />
           </SideGroup>
 
           <details className="sidenav-tools">
@@ -84,6 +86,8 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
                 <SideItem icon="signals" label="Idea board" current={false} collapsed={false} onClick={go("/#research")} />
               </ToolSection>
               <ToolSection label="Advanced" collapsed={false}>
+                <SideItem icon="breadth" label="Research scorecard" current={current === "scorecard"} collapsed={false} onClick={go("/research-scorecard")} />
+                <SideItem icon="journal" label="My Plans" current={current === "plans"} collapsed={false} onClick={go("/plans")} />
                 <SideItem icon="setups" label="Setup library" current={false} collapsed={false} onClick={go("/#setups")} />
                 <SideItem icon="signals" label="Momentum checks" current={false} collapsed={false} onClick={go("/#signals")} />
                 <SideItem icon="setups" label="Pattern lab" current={false} collapsed={false} onClick={go("/#setup-lab")} />
