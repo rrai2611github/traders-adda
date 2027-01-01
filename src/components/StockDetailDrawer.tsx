@@ -285,10 +285,27 @@ export function StockDetailDrawer({
   }, [onClose]);
 
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    const body = document.body;
+    const scrollY = window.scrollY;
+    const previousStyles = {
+      overflow: body.style.overflow,
+      position: body.style.position,
+      top: body.style.top,
+      left: body.style.left,
+      right: body.style.right,
+      width: body.style.width,
+    };
+    body.style.overflow = "hidden";
+    if (window.matchMedia("(max-width: 639px)").matches) {
+      body.style.position = "fixed";
+      body.style.top = `-${scrollY}px`;
+      body.style.left = "0";
+      body.style.right = "0";
+      body.style.width = "100%";
+    }
     return () => {
-      document.body.style.overflow = previousOverflow;
+      Object.assign(body.style, previousStyles);
+      window.scrollTo(0, scrollY);
     };
   }, []);
 
@@ -437,7 +454,7 @@ export function StockDetailDrawer({
           <p className="mt-2 text-[11px] text-slate-300">Research only — no orders, no guaranteed outcomes. Answers use approved app data, never an LLM.</p>
         </header>
 
-        <div className="stock-detail-scroll min-h-0 flex-1 touch-pan-y overflow-y-auto overscroll-contain p-3 sm:p-5">
+        <div className="stock-detail-scroll p-3 sm:p-5">
           <div className="workspace-tabs sticky top-0 z-20 mb-4 rounded-xl border border-border bg-raised/95 p-1 shadow-sm backdrop-blur sm:flex sm:flex-wrap sm:items-center sm:gap-1">
             <div className="flex gap-1 overflow-x-auto overscroll-x-contain">
               {([

@@ -161,6 +161,14 @@ a {
   animation: drawer-slide 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+.stock-detail-scroll {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
 @keyframes drawer-sheet-up {
   from {
     transform: translateY(24px);

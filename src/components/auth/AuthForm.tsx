@@ -345,36 +345,21 @@ export function AuthForm({ googleEnabled, preview }: { googleEnabled: boolean; p
             <p className="text-[10.5px] font-black uppercase tracking-[0.2em] text-[#e6b53c]">Members</p>
             <h2 className="mt-2 text-2xl font-black tracking-tight text-[#f4f7ff] sm:text-3xl">Sign in to your desk</h2>
             <p className="mt-2 text-sm leading-6 text-[#9db0d0]">
-              Pick up your watchlist, scan results and trade plans where you left them.
+              Read the market, understand each setup, define risk, and review your research process.
             </p>
-            {preview && preview.items.length > 0 ? (
-              <div className="mt-4 rounded-xl border border-[#1b2a42] bg-[#081225]/70 p-3 lg:hidden">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-[10px] font-black uppercase tracking-[0.14em] text-[#e6b53c]">Live picks from our scan</p>
-                  <p className="text-[9px] text-[#7f93b8]">{preview.asOf} IST</p>
-                </div>
-                <ul className="mt-2 divide-y divide-[#16243d]">
-                  {preview.items.slice(0, 5).map((item) => (
-                    <li key={item.symbol} className="flex items-center justify-between gap-2 py-1.5">
-                      <div className="min-w-0">
-                        <p className="truncate text-[11px] font-bold text-[#e8eefb]">{item.symbol} <span className="font-semibold text-[#7f93b8]">{formatInr(item.price)}</span></p>
-                      </div>
-                      <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9px] font-bold ${TONE_CLASS[item.tone]}`}>{item.status}</span>
-                    </li>
-                  ))}
-                </ul>
-                <p className="mt-2 text-[9px] leading-4 text-[#6f86ad]">Real scan output. Research only — not investment advice.</p>
-              </div>
-            ) : (
-              <ul className="mt-4 grid grid-cols-2 gap-2 lg:hidden" aria-label="Workspace highlights">
-                {["Market breadth & picks", "Swing & breakout scanners", "Trade plans & tracking", "Optional Telegram alerts"].map((item) => (
-                  <li key={item} className="flex items-start gap-2 rounded-lg border border-[#1b2a42] bg-[#081225]/70 px-2.5 py-2 text-[10.5px] font-semibold leading-4 text-[#b8c9e6]">
-                    <span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[#e6b53c]" aria-hidden="true" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ul className="mt-4 grid grid-cols-2 gap-2 lg:hidden" aria-label="Workspace highlights">
+              {[
+                { title: "Market context", detail: "Check breadth and regime before setups." },
+                { title: "Explainable research", detail: "See stages, checks, and risk flags." },
+                { title: "Defined-risk plans", detail: "Review entry zones, stops, targets, and sizing." },
+                { title: "Track and review", detail: "Save plans and review close-based outcomes." },
+              ].map((item) => (
+                <li key={item.title} className="rounded-lg border border-[#1b2a42] bg-[#081225]/70 px-2.5 py-2">
+                  <p className="text-[10.5px] font-bold leading-4 text-[#e8eefb]">{item.title}</p>
+                  <p className="mt-0.5 text-[9.5px] leading-4 text-[#8fa4c7]">{item.detail}</p>
+                </li>
+              ))}
+            </ul>
 
             {googleEnabled ? (
               <button
