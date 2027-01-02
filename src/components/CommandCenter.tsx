@@ -45,7 +45,7 @@ import { NavIcon } from "./NavIcons";
 import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 import { TodayBoard } from "./TodayBoard";
 
-export type CommandCenterTarget = "today" | "journal" | "research" | "directory" | "picks" | "screens" | "watchlist" | "breakouts" | "sectors" | "breadth" | DirectoryTarget;
+export type CommandCenterTarget = "today" | "journal" | "research" | "directory" | "picks" | "screens" | "screener" | "watchlist" | "breakouts" | "sectors" | "breadth" | DirectoryTarget;
 
 const IDEA_LIMIT = 8;
 const NEAREST_LIMIT = 6;
@@ -315,6 +315,9 @@ export function CommandCenter({
   const changes = useMemo(() => sessionChanges(scan?.feed ?? []), [scan]);
 
   const buyReady = buyIdeas.filter((idea) => idea.signal.status.key === "buy-ready").length;
+  const buyWatch = buyIdeas.filter((idea) => idea.signal.status.key === "watch").length;
+  const hypotheticalBuyReady = researchBuyIdeas.filter((idea) => idea.signal.status.key === "buy-ready").length;
+  const hypotheticalWatch = researchBuyIdeas.filter((idea) => idea.signal.status.key === "watch").length;
   const shortReady = shortIdeas.filter((idea) => idea.status.key === "short-ready").length;
   const heating = sectors.filter((sector) => sector.avgChange > 0).slice(0, 5);
   const cooling = [...sectors].filter((sector) => sector.avgChange < 0).sort((a, b) => a.avgChange - b.avgChange).slice(0, 5);
@@ -498,17 +501,68 @@ export function CommandCenter({
         {research && <details open className="dashboard-details">
           <summary><span className="dashboard-detail-icon"><NavIcon name="signals" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Stock research & session changes</span><span className="mt-1 block text-xs font-normal text-muted">Long / short ideas, confluence, sectors and breakout activity · not a recommendation list</span></span><NavIcon name="chevron-down" /></summary>
           <div className="space-y-4 border-t border-border p-3 sm:p-4">
-        <section aria-label="Research breadth comparison" className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-5 text-amber-900">
-          <label className="flex cursor-pointer items-center gap-2 font-bold">
-            <input type="checkbox" checked={ignoreResearchBreadth} onChange={(event) => setIgnoreResearchBreadth(event.target.checked)} className="h-4 w-4 accent-amber-600" />
-            Ignore market breadth · long-idea comparison only
-          </label>
-          <p className="mt-2">Actual above-50-DMA breadth: {regime.breadth50 == null ? "Unavailable" : `${regime.breadth50}%`}. All stock-specific checks, liquidity, risk flags and plan requirements remain in place.</p>
-          {!loading && <p className="mt-1 font-bold">With breadth: {buyReady} Buy ready · {buyIdeas.filter((idea) => idea.signal.status.key === "watch").length} Watch.
-            {hypothetical && <> Ignoring breadth: {researchBuyIdeas.filter((idea) => idea.signal.status.key === "buy-ready").length} hypothetical Buy ready · {researchBuyIdeas.filter((idea) => idea.signal.status.key === "watch").length} Watch.</>}
-            {" "}Counts cover the selected universe and {horizonLabel.toLowerCase()}; the table shows at most {IDEA_LIMIT} qualifying ideas.
-          </p>}
-          <p className="mt-1">{hypothetical ? "Comparison ON: displayed long-idea statuses are hypothetical, not approvals to trade." : "Comparison OFF: normal breadth rules apply."} Dashboard metrics, shorts, stock drawers, monthly setups, Today&apos;s Picks, emails and paper approvals keep their normal rules. This temporary setting is not saved and resets on reload.</p>
+        <section aria-label="Research breadth comparison" className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
+          <div className="flex flex-col gap-4 bg-gradient-to-r from-[#0b1a34] via-slate-900 to-slate-800 p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#f0c14b]">Research tool · what-if</p>
+              <h3 className="mt-1 text-base font-black tracking-tight">Compare long ideas without the breadth filter</h3>
+              <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300">Isolate market participation from stock-specific checks. The comparison is hypothetical, not trade approval.</p>
+            </div>
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
+              <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 py-2.5 text-xs font-bold text-white">
+                <input type="checkbox" checked={ignoreResearchBreadth} onChange={(event) => setIgnoreResearchBreadth(event.target.checked)} className="h-4 w-4 accent-[#f0c14b]" />
+                <span>
+                  <span className="block">Compare with breadth removed</span>
+                  <span className="block text-[10px] font-medium text-slate-300">Temporary · research only</span>
+                </span>
+              </label>
+              <button type="button" onClick={() => onNavigate("screener")} className="rounded-xl bg-[#f0c14b] px-3.5 py-2.5 text-xs font-black text-[#0b1a34] transition hover:bg-[#f6d77f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0c14b]">
+                Open Relative Leaders
+              </button>
+            </div>
+          </div>
+          <div className="grid gap-3 p-3 sm:grid-cols-2 sm:p-4">
+            <article className="rounded-xl border border-border bg-raised p-3.5">
+              <p className="text-[10px] font-black uppercase tracking-[0.13em] text-muted">Observed · {horizonLabel}</p>
+              <div className="mt-2 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <div className="text-[11px] font-semibold text-muted">Market breadth</div>
+                  <div className="font-mono text-2xl font-black tabular-nums text-foreground">{regime.breadth50 == null ? "—" : `${regime.breadth50}%`}</div>
+                </div>
+                {!loading && <div className="flex gap-2 text-right">
+                  <div className="rounded-lg border border-border bg-surface px-2.5 py-1.5">
+                    <div className="font-mono text-sm font-black text-foreground">{buyReady}</div>
+                    <div className="text-[10px] font-bold text-muted">Buy ready</div>
+                  </div>
+                  <div className="rounded-lg border border-border bg-surface px-2.5 py-1.5">
+                    <div className="font-mono text-sm font-black text-foreground">{buyWatch}</div>
+                    <div className="text-[10px] font-bold text-muted">Watch</div>
+                  </div>
+                </div>}
+              </div>
+            </article>
+            <article className={`rounded-xl border p-3.5 ${hypothetical ? "border-amber-300 bg-amber-50/70" : "border-border bg-raised"}`}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[10px] font-black uppercase tracking-[0.13em] text-muted">Counterfactual · breadth removed</p>
+                {hypothetical && <span className="rounded-full bg-amber-200/70 px-2 py-0.5 text-[10px] font-black uppercase text-amber-900">Hypothetical</span>}
+              </div>
+              {loading ? <p className="mt-2 text-xs text-muted">Waiting for the market scan…</p> : hypothetical ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <div className="rounded-lg border border-amber-200 bg-white/80 px-2.5 py-1.5">
+                    <div className="font-mono text-sm font-black text-amber-950">{hypotheticalBuyReady}</div>
+                    <div className="text-[10px] font-bold text-amber-900">Hypothetical Buy ready</div>
+                  </div>
+                  <div className="rounded-lg border border-amber-200 bg-white/80 px-2.5 py-1.5">
+                    <div className="font-mono text-sm font-black text-amber-950">{hypotheticalWatch}</div>
+                    <div className="text-[10px] font-bold text-amber-900">Watch</div>
+                  </div>
+                </div>
+              ) : <p className="mt-2 text-xs leading-5 text-muted">Turn on the comparison to see which ideas pass stock-specific checks when breadth alone is removed.</p>}
+            </article>
+          </div>
+          <p className="border-t border-border px-4 py-3 text-[11px] leading-5 text-muted">
+            Counts use the selected universe and horizon; the list shows at most {IDEA_LIMIT} ideas. Stock checks, liquidity, risk flags and plan requirements stay in place. This does not change the market gate, stock drawers, shorts, Today&apos;s Picks, alerts, or paper approvals.
+          </p>
         </section>
         <div className="grid gap-4 xl:grid-cols-2">
           <Panel

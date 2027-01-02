@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import {
-  DEFAULT_SCREENER_FILTER, SCREENER_PRESETS, matchesScreener, removeSavedScan, sortScreenerRows, toScreenerCsv,
+  DEFAULT_SCREENER_FILTER, RELATIVE_LEADERS_PRESET, SCREENER_PRESETS, matchesScreener, removeSavedScan, sortScreenerRows, toScreenerCsv,
   toTradingViewList, upsertSavedScan, type ScreenerFilter, type ScreenerSort, type ScreenerSortKey, type ScreenerStage,
 } from "@/lib/screen/stockScreener";
 import { formatPrice, toneClass } from "@/lib/format";
@@ -16,6 +16,7 @@ import { EmptyState, LoadingState, WorkspaceFrame, WorkspaceHero } from "./Works
 import { PnBar } from "./PnBar";
 
 const PAGE = 100;
+const RELATIVE_LEADERS_FILTER: ScreenerFilter = { ...DEFAULT_SCREENER_FILTER, ...RELATIVE_LEADERS_PRESET.filter };
 const STAGES: { key: ScreenerStage; label: string }[] = [
   { key: "forming", label: "Base forming" },
   { key: "breakout", label: "Breakout" },
@@ -76,6 +77,8 @@ export function StockScreener({ scan, error, loadingMessage, keep, comparisonSym
   const compared = useMemo(() => new Set(comparisonSymbols), [comparisonSymbols]);
   const sectors = useMemo(() => [...new Set(rows.map((row) => row.sector).filter((s): s is string => !!s))].sort(), [rows]);
   const matched = useMemo(() => sortScreenerRows(rows.filter((row) => matchesScreener(row, filter)), sort), [rows, filter, sort]);
+  const relativeLeaderCount = useMemo(() => rows.filter((row) => matchesScreener(row, RELATIVE_LEADERS_FILTER)).length, [rows]);
+  const relativeLeadersActive = sameFilter(filter, RELATIVE_LEADERS_FILTER);
   const savedMatches = useMemo(
     () => saved.map((item) => ({ name: item.name, rows: rows.filter((row) => matchesScreener(row, item.filter)) })).filter((item) => item.rows.length > 0),
     [rows, saved],
@@ -95,15 +98,60 @@ export function StockScreener({ scan, error, loadingMessage, keep, comparisonSym
   return (
     <WorkspaceFrame id="stock-screener" className="scroll-mt-28">
       <WorkspaceHero eyebrow="All stocks" icon="setups" title="Custom screener"
-        description="Every stock in the scan in one table. Filter by relative strength, trend, liquidity, setup and more; save account-level scans or export results. Delivery % is not shown because no data feed here carries it." />
+        description="Explore the current scan with transparent filters. Relative leaders are surfaced independently of breadth; the market gate remains separate from candidate discovery." />
       <div className="space-y-4 p-4 sm:p-5">
         {error && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">Scan refresh failed.{scan ? " Retained results may be stale." : " No results substituted."}</p>}
         {savedError && <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-3 text-xs text-rose-800">{savedError}</p>}
         <DataQualityNotice health={scan} updatedAt={scan?.updatedAt} />
-        <p className="rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-700">
-          <strong>Evidence · Not validated:</strong> Custom and saved filter combinations are not historically replayed. Treat matches as candidates; your filters do not change the tested Today&apos;s Picks.
-        </p>
         {!scan ? (error ? <EmptyState tone="error" title="Screener unavailable">The feed will retry automatically.</EmptyState> : <LoadingState rows={5} message={loadingMessage ?? "Loading the scan."} />) : (<>
+          <section aria-label="Relative leaders" className="relative overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-[#0b1a34] via-slate-900 to-slate-800 p-4 text-white shadow-lg sm:p-5">
+            <div aria-hidden className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full bg-[#f0c14b]/10 blur-3xl" />
+            <div className="relative grid gap-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-full bg-[#f0c14b]/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-[#f0c14b]">Breadth-independent research</span>
+                  <span className="text-[11px] text-slate-300">Not a buy signal</span>
+                </div>
+                <h2 className="mt-2 text-lg font-black tracking-tight sm:text-xl">Relative leaders</h2>
+                <p className="mt-1 max-w-2xl text-xs leading-5 text-slate-300">
+                  RS 80+ and within 10% of the 52-week high. Market breadth does not hide these candidates, but this scan does not override the market gate or stock-specific trade checks.
+                </p>
+                <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold">
+                  <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">RS percentile 80+</span>
+                  <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">Within 10% of 52-week high</span>
+                  <span className="rounded-lg border border-white/10 bg-white/5 px-2.5 py-1.5">Current scan · not backtested as a filter</span>
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-white/5 p-3 sm:min-w-[220px] sm:flex-col sm:items-stretch">
+                <div>
+                  <div className="text-[10px] font-black uppercase tracking-[0.12em] text-slate-400">Current candidates</div>
+                  <div className="mt-0.5 font-mono text-2xl font-black tabular-nums text-white">{relativeLeaderCount.toLocaleString("en-IN")}</div>
+                  <div className="text-[11px] text-slate-400">of {rows.length.toLocaleString("en-IN")} scan stocks</div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={relativeLeadersActive}
+                    disabled={!relativeLeaderCount}
+                    onClick={() => {
+                      setFilter(relativeLeadersActive ? DEFAULT_SCREENER_FILTER : RELATIVE_LEADERS_FILTER);
+                      setSort({ key: "rs", dir: "desc" });
+                      setShown(PAGE);
+                    }}
+                    className="shrink-0 rounded-xl bg-[#f0c14b] px-3.5 py-2.5 text-xs font-black text-[#0b1a34] shadow-sm transition hover:bg-[#f6d77f] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0c14b] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {relativeLeadersActive ? "Reset filters" : "Show leaders"}
+                  </button>
+                  <Link href="/#research" className="shrink-0 rounded-xl border border-white/15 px-3.5 py-2.5 text-center text-xs font-bold text-white transition hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#f0c14b]">
+                    Compare breadth
+                  </Link>
+                </div>
+              </div>
+            </div>
+          </section>
+          <p className="rounded-xl border border-border bg-raised px-3.5 py-2.5 text-xs leading-5 text-muted">
+            <strong className="text-foreground">Evidence · Not validated:</strong> Custom and saved filter combinations are not historically replayed. Treat matches as research candidates; they do not change the tested Today&apos;s Picks.
+          </p>
           <div className="space-y-3 rounded-xl border border-border bg-raised p-3 text-xs">
             <div className="flex flex-wrap items-center gap-2">
               <span className="font-bold text-foreground">Presets</span>

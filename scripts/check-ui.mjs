@@ -18,6 +18,8 @@ if (!CHROME) { console.error("Google Chrome was not found. Set CHROME_PATH to it
 const WIDTHS = [["desktop", 1280, 900], ["phone", 390, 844]];
 const PAGES = [
   { path: "/", name: "home", wait: 4000, expect: ["my positions", "live strategy check", "strategy health", "top picks"] },
+  { path: "/#research", name: "research", wait: 4000, expect: ["compare long ideas without the breadth filter", "open relative leaders", "counterfactual"] },
+  { path: "/#stock-screener", name: "stock-screener", wait: 3500, expect: ["custom screener", "relative leaders", "breadth-independent research", "current candidates"] },
   { path: "/positions", name: "positions", wait: 2500, expect: ["portfolio", "add a position", "open positions", "practice strategy"] },
   { path: "/tracker", name: "tracker", wait: 3500, expect: ["live strategy check"] },
   { path: "/backtest", name: "backtest", wait: 2500, expect: ["backtest"] },
@@ -74,12 +76,15 @@ try {
       // The bottom tab bar: on phones only, with this page's tab marked as current.
       const bar = page.locator('nav[aria-label="Main tabs"]');
       const barShown = await bar.isVisible();
-      const currentPath = new URL(page.url()).pathname;
+      const currentUrl = new URL(page.url());
+      const currentPath = currentUrl.pathname;
       const hasTab = ["/", "/positions", "/tracker", "/backtest", "/radar", "/performance", "/playbook", "/assistant", "/opencode", "/admin", "/scalp"].includes(currentPath);
       if (barShown !== (wname === "phone" && hasTab)) fail(where, wname === "phone" && hasTab ? "the bottom tab bar is missing" : "the bottom tab bar shows where it should be hidden");
       else if (barShown) {
         const current = await bar.locator('a[aria-current="page"]').innerText();
-        const expected = currentPath === "/" ? "today" : currentPath === "/positions" || currentPath === "/tracker" ? "portfolio" : "find ideas";
+        const expected = currentPath === "/" && ["#research", "#stock-screener"].includes(currentUrl.hash)
+          ? "find ideas"
+          : currentPath === "/" ? "today" : currentPath === "/positions" || currentPath === "/tracker" ? "portfolio" : "find ideas";
         if (!current.toLowerCase().includes(expected)) fail(where, `the bottom tab bar marks "${current}" instead of "${expected}"`); else ok(where, "bottom tab bar shows the right destination");
       }
       if (problems.length) fail(where, [...new Set(problems)].slice(0, 4).join(" | "));

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  DEFAULT_SCREENER_FILTER, SCREENER_PRESETS, matchesScreener, sortScreenerRows, toScreenerCsv, toTradingViewList,
+  DEFAULT_SCREENER_FILTER, RELATIVE_LEADERS_PRESET, SCREENER_PRESETS, matchesScreener, sortScreenerRows, toScreenerCsv, toTradingViewList,
   parseSavedScans, upsertSavedScan, removeSavedScan, MAX_SAVED_SCANS, validateSavedScans,
 } from "../src/lib/screen/stockScreener.ts";
 
@@ -51,6 +51,15 @@ test("the uptrend preset combines RS and both moving-average checks", () => {
   assert.equal(matchesScreener(row({ rs: 70, vs50: 0, vs200: 0 }), filter), true);
   assert.equal(matchesScreener(row({ rs: 69 }), filter), false);
   assert.equal(matchesScreener(row({ vs200: -0.1 }), filter), false);
+});
+
+test("relative leaders use only the stated RS and 52-week-high filters", () => {
+  const filter = { ...DEFAULT_SCREENER_FILTER, ...RELATIVE_LEADERS_PRESET.filter };
+  assert.equal(matchesScreener(row({ rs: 80, fromHigh: 10 }), filter), true);
+  assert.equal(matchesScreener(row({ rs: 79, fromHigh: 4 }), filter), false);
+  assert.equal(matchesScreener(row({ rs: 90, fromHigh: 10.1 }), filter), false);
+  assert.equal(matchesScreener(row({ rs: 90, fromHigh: 5, liquid: false }), filter), false);
+  assert.deepEqual(RELATIVE_LEADERS_PRESET.filter, { minRs: 80, maxFromHigh: 10 });
 });
 
 test("sector and stage must match exactly", () => {

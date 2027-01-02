@@ -52,8 +52,12 @@ export const DEFAULT_SCREENER_FILTER: ScreenerFilter = {
   minTilt: null, maxNegatives: null,
 };
 
+export const RELATIVE_LEADERS_PRESET = {
+  label: "RS leaders near the high",
+  filter: { minRs: 80, maxFromHigh: 10 },
+} satisfies { label: string; filter: Partial<ScreenerFilter> };
+
 export const SCREENER_PRESETS: { label: string; filter: Partial<ScreenerFilter> }[] = [
-  { label: "RS leaders near the high", filter: { minRs: 80, maxFromHigh: 10 } },
   { label: "Liquid leaders: ₹25 Cr/day, RS 70+", filter: { minRs: 70, minTurnoverCr: 25 } },
   { label: "Above 50/200-DMA, RS 70+", filter: { minRs: 70, above50: true, above200: true } },
   { label: "Forming bases, RS 60+", filter: { stage: "forming", minRs: 60 } },
