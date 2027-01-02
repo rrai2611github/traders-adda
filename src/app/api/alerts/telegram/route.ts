@@ -8,6 +8,7 @@ import { previewStateChanges, sendStateChangeNow, sendStateChangeTest } from "@/
 import { buildStockAnalysisTelegramMessage } from "@/lib/alerts/stockTelegram";
 import { sendTelegram, telegramConfig } from "@/lib/alerts/telegram";
 import { getTopPicks } from "@/lib/screen/topPicksResults";
+import { getUniverseSnapshot } from "@/lib/market/universeSnapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -96,7 +97,16 @@ export async function POST(request: Request) {
       if (!topPicks) {
         return Response.json({ ok: false, error: "Traders Adda Picks are unavailable; the stock alert was not sent." }, { status: 503, headers: noStore });
       }
-      const text = buildStockAnalysisTelegramMessage(scan, symbol, topPicks);
+      const historyState = getUniverseSnapshot();
+      const dailyHistory = historyState.status === "ready" &&
+        historyState.snapshot.completedAt === scan.updatedAt &&
+        historyState.snapshot.providerId === scan.source.id
+        ? {
+            candles: historyState.snapshot.histories.get(symbol) ?? [],
+            source: scan.source.label,
+          }
+        : null;
+      const text = buildStockAnalysisTelegramMessage(scan, symbol, topPicks, dailyHistory);
       const parts = await sendTelegram(text);
       return Response.json({ ok: true, symbol, parts }, { headers: noStore });
     }

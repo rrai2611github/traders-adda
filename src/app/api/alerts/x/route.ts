@@ -9,6 +9,7 @@ import { previewSwingStageChanges } from "@/lib/alerts/swingStageScheduler";
 import { buildStockAnalysisTelegramMessage } from "@/lib/alerts/stockTelegram";
 import { buildXPostDrafts } from "@/lib/alerts/xDraft";
 import { getTopPicks } from "@/lib/screen/topPicksResults";
+import { getUniverseSnapshot } from "@/lib/market/universeSnapshot";
 
 export const dynamic = "force-dynamic";
 
@@ -65,7 +66,16 @@ export async function GET(request: Request) {
       }
       const topPicks = await getTopPicks(getMarketStatus().isLive ? "live" : "completed");
       if (!topPicks) return errorResponse("Traders Adda Picks are unavailable; the X draft was not created.", 503);
-      text = buildStockAnalysisTelegramMessage(scan, symbol, topPicks);
+      const historyState = getUniverseSnapshot();
+      const dailyHistory = historyState.status === "ready" &&
+        historyState.snapshot.completedAt === scan.updatedAt &&
+        historyState.snapshot.providerId === scan.source.id
+        ? {
+            candles: historyState.snapshot.histories.get(symbol) ?? [],
+            source: scan.source.label,
+          }
+        : null;
+      text = buildStockAnalysisTelegramMessage(scan, symbol, topPicks, dailyHistory);
     }
 
     const posts = buildXPostDrafts(text);

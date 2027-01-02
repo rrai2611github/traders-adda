@@ -45,6 +45,22 @@ const scan = {
   rows: [row],
 };
 
+const DAY = 86_400_000;
+const closes = [];
+for (let cycle = 0; cycle < 4; cycle += 1) {
+  for (let k = 0; k <= 10; k += 1) closes.push(100 + k);
+  for (let k = 9; k >= 1; k -= 1) closes.push(100 + k);
+}
+closes.push(104, 105);
+const dailyCandles = closes.map((close, index) => ({
+  t: Date.parse("2025-01-06T03:45:00Z") + index * DAY,
+  open: close,
+  high: close + 0.5,
+  low: close - 0.5,
+  close,
+  volume: 100,
+}));
+
 const appPick = {
   symbol: "AAA",
   tag: "broke",
@@ -61,8 +77,8 @@ const appPick = {
 };
 
 const pickContext = (breadth50 = 100, picks = [appPick]) => ({ breadth50, picks });
-const messageFor = (currentScan, symbol = "AAA", picks = pickContext()) =>
-  buildStockAnalysisTelegramMessage(currentScan, symbol, picks);
+const messageFor = (currentScan, symbol = "AAA", picks = pickContext(), dailyHistory = null) =>
+  buildStockAnalysisTelegramMessage(currentScan, symbol, picks, dailyHistory);
 
 test("stock Telegram brief mirrors the app Pick as its only buy status", () => {
   const message = messageFor(scan, "aaa");
@@ -73,10 +89,12 @@ test("stock Telegram brief mirrors the app Pick as its only buy status", () => {
   assert.match(message, /Traders Adda Pick #1 plan/);
   assert.match(message, /Buy plan ready: it just broke out/);
   assert.match(message, /Pick levels: Buy ₹100\.00 · Stop ₹88\.00 \(−12\.0%\) · T1 ₹116\.00 \(\+16%\) · T2 ₹124\.00 \(\+24%\)/);
-  assert.match(message, /Traders Adda Picks market gate: PASSED \(100%; requires 35%\)/);
+  assert.match(message, /Broad-market gate: PASSED \(100%; requires 35%\)/);
   assert.match(message, /<b>Where in the move<\/b>/);
   assert.match(message, /Pivot ₹98\.00 \(\+2\.0% vs pivot\)/);
   assert.match(message, /<b>Chart strength<\/b>/);
+  assert.match(message, /Nearby daily support &amp; resistance/);
+  assert.match(message, /Daily history unavailable; levels were not calculated/);
   assert.match(message, /RS 90 · PA 82 \(A\)/);
   assert.doesNotMatch(message, /Short term checklist|Status by horizon|reference levels|Risk too wide|Avoid/);
   assert.match(message, /https:\/\/t\.me\/TradersAddaByRR/);
@@ -99,11 +117,34 @@ test("an unlisted stale stock gets no Pick plan or competing horizon verdict", (
   const message = messageFor(staleScan, "AAA", pickContext(100, []));
   assert.match(message, /NO TRADERS ADDA PICK TODAY/);
   assert.match(message, /Not in today's app Picks list; no Pick plan is shown/);
+  assert.match(message, /Broad-market gate: PASSED \(100%; requires 35%\)/);
+  assert.match(message, /This market filter does not make the stock a Pick/);
+  assert.match(message, /Setup phase is context only; it does not change the no-Pick verdict above/);
   assert.doesNotMatch(message, /Short term checklist|Status by horizon|Risk too wide/);
   assert.doesNotMatch(message, /Entry ₹/);
   assert.doesNotMatch(message, /POSITION SIZING|HISTORICAL BACKTEST/i);
   assert.match(message, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(message, /https:\/\/traderspro\.trade\//);
+});
+
+test("Telegram adds the nearest app-calculated daily S/R zones as context, without creating a Pick plan", () => {
+  const message = messageFor(
+    { ...scan, rows: [{ ...row, stage: "forming" }] },
+    "AAA",
+    pickContext(37, []),
+    { candles: dailyCandles, source: "Delayed market feed" },
+  );
+
+  assert.match(message, /NO TRADERS ADDA PICK TODAY/);
+  assert.match(message, /This market filter does not make the stock a Pick/);
+  assert.match(message, /Forming base/);
+  assert.match(message, /Setup phase is context only/);
+  assert.match(message, /Nearby daily support &amp; resistance/);
+  assert.match(message, /Daily history: Delayed market feed · 28 March 2025 candle/);
+  assert.match(message, /Support zone ₹99\.50–₹99\.50 \(5\.2% below daily close; 3 swing touches\)/);
+  assert.match(message, /Resistance zone ₹110\.50–₹110\.50 \(5\.2% above daily close; 4 swing touches\)/);
+  assert.match(message, /context only—not entry, stop, or target levels/);
+  assert.doesNotMatch(message, /Pick levels:|Stop ₹|T1 ₹|T2 ₹|Buy plan ready/);
 });
 
 test("stock Telegram brief refuses symbols without a liquid current scan row", () => {
@@ -112,7 +153,7 @@ test("stock Telegram brief refuses symbols without a liquid current scan row", (
 
 test("Telegram shows only the app Pick market gate, not a competing research threshold", () => {
   const message = messageFor(scan, "AAA", pickContext(40));
-  assert.match(message, /Traders Adda Picks market gate: PASSED \(40%; requires 35%\)/);
+  assert.match(message, /Broad-market gate: PASSED \(40%; requires 35%\)/);
   assert.doesNotMatch(message, /short term threshold|50%|Short term checklist/);
 });
 
@@ -126,7 +167,7 @@ test("Telegram does not add horizon statuses beside the app Pick decision", () =
   const message = messageFor({ ...scan, marketRows }, "AAA", pickContext(37));
   assert.match(message, /📊 <b>AAA — TRADERS ADDA PICK #1<\/b>/);
   assert.match(message, /Buy plan ready: it just broke out/);
-  assert.match(message, /Traders Adda Picks market gate: PASSED \(37%; requires 35%\)/);
+  assert.match(message, /Broad-market gate: PASSED \(37%; requires 35%\)/);
   assert.doesNotMatch(message, /Avoid|Short term checklist|Status by horizon|50%/);
 });
 
@@ -183,6 +224,6 @@ test("Telegram keeps the app Pick as the sole verdict when horizon metrics disag
 
   assert.match(message, /TRADERS ADDA PICK #1/);
   assert.match(message, /Buy plan ready: it just broke out/);
-  assert.match(message, /Traders Adda Picks market gate: PASSED \(37%; requires 35%\)/);
+  assert.match(message, /Broad-market gate: PASSED \(37%; requires 35%\)/);
   assert.doesNotMatch(message, /Short term checklist|Avoid|Risk too wide|Status by horizon|50%/);
 });

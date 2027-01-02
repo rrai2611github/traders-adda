@@ -1,8 +1,15 @@
 import { formatPercent, formatPrice } from "../format.ts";
+import { AUTO_LEVEL_RULES, autoLevels } from "../chart/autoLevels.ts";
 import { SETUP_BREADTH_MIN, setupStatus } from "../screen/setupGate.ts";
 import type { TopPicksPayload } from "../screen/topPicksResults.ts";
+import type { Candle } from "../market/types.ts";
 import { escapeHtml } from "./telegram.ts";
 import { tgFooter } from "./telegramFormat.ts";
+
+export interface StockAlertDailyHistory {
+  candles: ReadonlyArray<Candle>;
+  source: string;
+}
 
 const rupee = (value: number) => `₹${formatPrice(value)}`;
 const signedPct = (value: number | null | undefined) => value == null ? "N/A" : formatPercent(value);
@@ -29,12 +36,13 @@ function formatIstTime(timestamp: number): string {
     .format(timestamp).toUpperCase().replace(/\s/g, " ").trim();
 }
 
-function primaryPlanGateLine(breadth: number | null): string {
+function primaryPlanGateLine(breadth: number | null, hasPick: boolean): string {
   if (breadth == null) {
-    return "🧭 Traders Adda Picks market gate: Unavailable.";
+    return "🧭 Broad-market gate: Unavailable.";
   }
   const gate = setupStatus(breadth);
-  return `🧭 Traders Adda Picks market gate: ${gate.allowed ? "PASSED" : "NOT PASSED"} (${breadth}%; requires ${SETUP_BREADTH_MIN}%).`;
+  return `🧭 Broad-market gate: ${gate.allowed ? "PASSED" : "NOT PASSED"} (${breadth}%; requires ${SETUP_BREADTH_MIN}%).` +
+    (hasPick ? "" : "\nThis market filter does not make the stock a Pick.");
 }
 
 function tradersAddaPickSection(pick: TopPicksPayload["picks"][number] | undefined, rank: number): string {
@@ -54,9 +62,41 @@ function tradersAddaPickSection(pick: TopPicksPayload["picks"][number] | undefin
   return lines.join("\n");
 }
 
-function lifecycleNote(stage: import("../../hooks/useScreenScan.ts").ScanRow["stage"]): string {
+function lifecycleNote(stage: import("../../hooks/useScreenScan.ts").ScanRow["stage"], hasPick: boolean): string {
+  if (!hasPick && stage) return "Setup phase is context only; it does not change the no-Pick verdict above.";
   if (stage === "breakout" || stage === "climbing") return "Lifecycle label only; the Traders Adda Pick status is above.";
   return "";
+}
+
+function supportResistanceSection(dailyHistory: StockAlertDailyHistory | null): string {
+  const candles = dailyHistory?.candles ?? [];
+  const latest = candles.at(-1);
+  const heading = "📐 <b>Nearby daily support &amp; resistance</b>";
+  if (!dailyHistory || !latest || !Number.isFinite(latest.close) || latest.close <= 0) {
+    return `${heading}\nDaily history unavailable; levels were not calculated.`;
+  }
+
+  const minimumCandles = AUTO_LEVEL_RULES.pivotBars * 2 + AUTO_LEVEL_RULES.atrPeriod + 2;
+  if (candles.length < minimumCandles) {
+    return `${heading}\nInsufficient daily history; levels were not calculated.`;
+  }
+
+  const levels = autoLevels(candles);
+  const nearest = (kind: "support" | "resistance") => levels
+    .filter((level) => level.kind === kind)
+    .sort((a, b) => kind === "support" ? b.price - a.price : a.price - b.price)[0];
+  const describe = (kind: "support" | "resistance") => {
+    const level = nearest(kind);
+    if (!level) return `No confirmed ${kind} zone within ${AUTO_LEVEL_RULES.maxDistancePercent}% of the daily close.`;
+    const distance = Math.abs((level.price / latest.close - 1) * 100).toFixed(1);
+    const direction = kind === "support" ? "below" : "above";
+    return `${kind === "support" ? "Support" : "Resistance"} zone ${rupee(level.zoneLow)}–${rupee(level.zoneHigh)} (${distance}% ${direction} daily close; ${level.touches} swing touches)`;
+  };
+
+  return `${heading}\n` +
+    `Daily history: ${escapeHtml(dailyHistory.source)} · ${escapeHtml(formatIstDate(latest.t))} candle (may still be forming intraday).\n` +
+    `${describe("support")}\n${describe("resistance")}\n` +
+    "<i>App daily swing-cluster levels are context only—not entry, stop, or target levels.</i>";
 }
 
 /**
@@ -67,6 +107,7 @@ export function buildStockAnalysisTelegramMessage(
   scan: import("../../hooks/useScreenScan.ts").ScreenScan,
   requestedSymbol: string,
   topPicks: Pick<TopPicksPayload, "breadth50" | "picks">,
+  dailyHistory: StockAlertDailyHistory | null = null,
 ): string {
   const symbol = requestedSymbol.trim().toUpperCase();
   const row = scan.rows.find((item) => item.symbol === symbol);
@@ -94,7 +135,7 @@ export function buildStockAnalysisTelegramMessage(
   );
 
   sections.push(tradersAddaPickSection(pick, pickRank));
-  sections.push(primaryPlanGateLine(topPicks.breadth50));
+  sections.push(primaryPlanGateLine(topPicks.breadth50, Boolean(pick)));
 
   const pivotVsPrice = row.pivotPrice != null && row.pivotPrice > 0 ? ((row.price - row.pivotPrice) / row.pivotPrice) * 100 : null;
   const move = [
@@ -117,11 +158,12 @@ export function buildStockAnalysisTelegramMessage(
   ].filter((part) => part && !part.startsWith("N/A"));
 
   const evidence = [
-    move.length ? `📍 <b>Where in the move</b>\n${escapeHtml(move.join(" · "))}${lifecycleNote(row.stage) ? `\n<i>${escapeHtml(lifecycleNote(row.stage))}</i>` : ""}` : "",
+    move.length ? `📍 <b>Where in the move</b>\n${escapeHtml(move.join(" · "))}${lifecycleNote(row.stage, Boolean(pick)) ? `\n<i>${escapeHtml(lifecycleNote(row.stage, Boolean(pick)))}</i>` : ""}` : "",
     strength.length ? `📈 <b>Chart strength</b>\n${strength.join(" · ")}` : "",
   ].filter(Boolean);
   if (evidence.length) sections.push(evidence.join("\n\n"));
 
+  sections.push(supportResistanceSection(dailyHistory));
   sections.push(tgFooter());
 
   return sections.join("\n\n");
