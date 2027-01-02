@@ -129,6 +129,13 @@ try {
       UNIQUE (user_id, dedupe_key)
     )
   `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_notification_preferences (
+      user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+      research_in_app boolean NOT NULL DEFAULT true,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
   await pool.query("CREATE INDEX IF NOT EXISTS user_plan_alert_history_idx ON user_plan_alert_deliveries (user_id, session_date DESC, id DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS user_plan_alert_email_pending_idx ON user_plan_alert_deliveries (email_status, created_at) WHERE email_status IN ('pending','sending','failed')");
   await pool.query(`

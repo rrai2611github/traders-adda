@@ -65,6 +65,8 @@ import { SectorHeatmap } from "./SectorHeatmap";
 import { SectorRotationPanel } from "./SectorRotationPanel";
 import { NavIcon, type NavIconName } from "./NavIcons";
 import { HeaderClock, MarketPill, SideGroup, SideItem, SidebarClock, ThemeToggle, ToolSection } from "./ShellParts";
+import { NotificationBell, NotificationNavBadge } from "./NotificationBell";
+import { useNotificationUnread } from "@/hooks/useNotificationUnread";
 import { useNow } from "@/hooks/useNow";
 import type { MarketStatus } from "@/lib/market/types";
 import { parseRoute, routeHash, routeUrl, type ActiveNavKey, type MarketMenuKey } from "@/lib/appRoute";
@@ -372,6 +374,7 @@ export function Dashboard() {
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
   const displayName = session?.user.name || "Trader";
+  const unreadAlerts = useNotificationUnread(!!session);
   const [activeScanner, setActiveScanner] = useState<ScannerKey>("range");
   const [scannerMode, setScannerMode] = useState<ScannerMode>("completed");
   const [activeNav, setActiveNav] = useState<ActiveNavKey>("today");
@@ -542,6 +545,7 @@ export function Dashboard() {
             <SideItem icon="watchlist" label="Watchlist" current={activeNav === "watchlist"} collapsed={sidebarCollapsed} onClick={() => selectNav("watchlist")} />
             <SideItem icon="journal" label="Portfolio" current={journalView} collapsed={sidebarCollapsed} onClick={() => router.push("/positions")} />
             <SideItem icon="search" label="Find ideas" current={researchView} collapsed={sidebarCollapsed} onClick={() => selectNav("directory")} />
+            <SideItem icon="bell" label="Alerts" current={false} collapsed={sidebarCollapsed} onClick={() => router.push("/notifications")} trailing={<NotificationNavBadge count={unreadAlerts} />} />
           </SideGroup>
 
           <details className="sidenav-tools">
@@ -623,6 +627,7 @@ export function Dashboard() {
           </button>
           <div className="hidden sm:block"><CopyPageLink /></div>
           <ThemeToggle />
+          <NotificationBell />
           <AccountMenu />
         </header>
 

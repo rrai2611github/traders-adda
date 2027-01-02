@@ -3,17 +3,20 @@
 import type { ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { HeaderClock, MarketPill, SideGroup, SideItem, SidebarClock, ThemeToggle, ToolSection } from "./ShellParts";
+import { NotificationBell, NotificationNavBadge } from "./NotificationBell";
 import { NavIcon } from "./NavIcons";
 import { AccountMenu } from "./auth/AccountMenu";
 import { SymbolSearch } from "./SymbolSearch";
 import { Toaster } from "./Toaster";
+import { useNotificationUnread } from "@/hooks/useNotificationUnread";
 import { useNow } from "@/hooks/useNow";
 import { getMarketStatus } from "@/lib/market/marketHours";
 import { authClient } from "@/lib/auth-client";
 
-export type ShellPage = "plans" | "scorecard" | "positions" | "backtest" | "radar" | "performance" | "assistant" | "opencode" | "playbook";
+export type ShellPage = "notifications" | "plans" | "scorecard" | "positions" | "backtest" | "radar" | "performance" | "assistant" | "opencode" | "playbook";
 
 const TITLES: Record<ShellPage, string> = {
+  notifications: "Alerts",
   plans: "My Plans",
   scorecard: "Research scorecard",
   positions: "Portfolio",
@@ -34,6 +37,7 @@ export function AppShell({ current, children }: { current: ShellPage; children: 
   const router = useRouter();
   const { data: session } = authClient.useSession();
   const isAdmin = session?.user.role === "admin";
+  const unreadAlerts = useNotificationUnread(!!session);
   const now = useNow(30_000);
   const status = now == null ? null : getMarketStatus(now);
   const go = (href: string) => () => router.push(href);

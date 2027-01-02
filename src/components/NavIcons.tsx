@@ -25,7 +25,8 @@ export type NavIconName =
   | "menu"
   | "close"
   | "picks"
-  | "journal";
+  | "journal"
+  | "bell";
 
 const PATHS: Record<NavIconName, ReactNode> = {
   today: (<><rect x="3" y="3" width="7" height="9" rx="1.5" /><rect x="14" y="3" width="7" height="5" rx="1.5" /><rect x="14" y="12" width="7" height="9" rx="1.5" /><rect x="3" y="16" width="7" height="5" rx="1.5" /></>),
@@ -53,6 +54,7 @@ const PATHS: Record<NavIconName, ReactNode> = {
   close: (<><path d="M6 6l12 12M18 6L6 18" /></>),
   picks: (<><rect x="4" y="3" width="16" height="18" rx="2" /><path d="m8 9 1.5 1.5L12 8M8 15l1.5 1.5L12 14M14.5 9.5H17M14.5 15.5H17" /></>),
   journal: (<><path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7z" /><path d="M4 7h4" /><path d="M9 9h6M9 13h6M9 17h4" /></>),
+  bell: (<><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8" /><path d="M10 20a2 2 0 0 0 4 0" /></>),
 };
 
 /** Line icon drawn in currentColor, 18px by default. */
