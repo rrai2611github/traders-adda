@@ -117,7 +117,10 @@ export function startMarketAutoRefresh() {
               console.warn("[plans] scheduled status check skipped:", planMonitoring.skippedReason);
               if (snapshot.providerId !== "mock") throw new Error(`My Plans status check could not run: ${planMonitoring.skippedReason}`);
             } else if (planMonitoring.configuredAccounts > 0) {
-              console.info(`[plans] checked ${planMonitoring.evaluatedAccounts} of ${planMonitoring.configuredAccounts} account(s) against completed closes.`);
+              console.info(`[plans] checked ${planMonitoring.evaluatedAccounts} of ${planMonitoring.configuredAccounts} account(s) against completed closes; recorded ${planMonitoring.alertsRecorded} status alert(s), sent ${planMonitoring.alertEmailsSent} email(s).`);
+            }
+            if (planMonitoring.alertFailures > 0) {
+              console.warn(`[plan-alerts] ${planMonitoring.alertFailures} status alert email(s) need another attempt.`);
             }
             const finishedAt = new Date().toISOString();
             if (result.retryable) {

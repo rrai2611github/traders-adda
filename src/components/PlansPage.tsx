@@ -5,6 +5,7 @@ import { AppShell } from "./AppShell";
 import { WorkspaceFrame, WorkspaceHero } from "./WorkspaceShell";
 import { usePlans } from "@/hooks/usePlans";
 import { PLAN_STATUS_LABEL, isOpenPlanStatus, type PlanStatus, type UserPlan } from "@/lib/plans/plans";
+import type { PlanAlertPreferences, UserPlanAlert } from "@/lib/plans/planAlerts";
 import { formatPrice } from "@/lib/format";
 import { StockSymbolButton } from "./StockDetailContext";
 
@@ -124,8 +125,70 @@ function PlanRow({ plan, onStatus, onDelete }: { plan: UserPlan; onStatus: (id: 
   );
 }
 
+function PlanAlertsPanel({
+  preferences,
+  alerts,
+  onPreferences,
+  onMarkRead,
+}: {
+  preferences: PlanAlertPreferences | null;
+  alerts: UserPlanAlert[];
+  onPreferences: (next: Partial<PlanAlertPreferences>) => Promise<void>;
+  onMarkRead: () => Promise<void>;
+}) {
+  const [busy, setBusy] = useState(false);
+  const unread = alerts.filter((alert) => !alert.readAt).length;
+  const inApp = preferences?.inApp ?? true;
+  const email = preferences?.email ?? false;
+
+  async function toggle(key: keyof PlanAlertPreferences, value: boolean) {
+    setBusy(true);
+    try { await onPreferences({ [key]: value }); }
+    finally { setBusy(false); }
+  }
+
+  return (
+    <div className="border-b border-border bg-slate-50/70 px-6 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="text-xs font-extrabold uppercase tracking-wide text-slate-700">Status alerts</div>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Trigger, T1, T2, stop and invalidation changes from fresh completed-session closes. No orders are placed.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-4 text-xs text-slate-700">
+          <label className="flex items-center gap-1.5 font-semibold">
+            <input type="checkbox" disabled={busy} checked={inApp} onChange={(e) => void toggle("inApp", e.target.checked)} />
+            In-app
+          </label>
+          <label className="flex items-center gap-1.5 font-semibold">
+            <input type="checkbox" disabled={busy} checked={email} onChange={(e) => void toggle("email", e.target.checked)} />
+            Email my plan changes
+          </label>
+          {unread > 0 && <button type="button" disabled={busy} onClick={() => void onMarkRead()} className="rounded-md border border-slate-200 bg-white px-2 py-1 text-[10px] font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50">Mark {unread} read</button>}
+        </div>
+      </div>
+      {email && <p className="mt-1.5 text-[11px] text-emerald-800">Emails are sent only to your verified account address, only for your own saved plans.</p>}
+      {inApp && alerts.length > 0 && (
+        <ul className="mt-3 space-y-1.5">
+          {alerts.slice(0, 5).map((alert) => (
+            <li key={alert.id} className={`rounded-lg border px-3 py-2 text-[11px] ${alert.readAt ? "border-slate-200 bg-white text-slate-600" : "border-emerald-200 bg-emerald-50 text-emerald-900"}`}>
+              <div className="flex flex-wrap items-center gap-2">
+                <StatusPill status={alert.toStatus} />
+                <b>{alert.title}</b>
+                <span className="text-slate-400">{when(Date.parse(alert.readAt ?? alert.createdAt))}</span>
+              </div>
+              <div className="mt-0.5 leading-4">{alert.detail}</div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function PlansPage() {
-  const { plans, loading, error, reviewError, refresh, evaluate, setStatus, remove } = usePlans();
+  const { plans, preferences, alerts, loading, error, reviewError, refresh, evaluate, setStatus, remove, savePreferences, markAlertsRead } = usePlans();
   const [message, setMessage] = useState("");
   const [evaluating, setEvaluating] = useState(false);
 
@@ -135,11 +198,12 @@ export function PlansPage() {
     setEvaluating(true);
     try {
       const result = await evaluate();
+      const alertNote = result.alertsRecorded > 0 ? ` ${result.alertsRecorded} status alert(s) recorded.` : "";
       setMessage(result.stale
         ? "No fresh completed-session snapshot is available; plan statuses were not changed."
         : result.evaluatedSymbols > 0
-          ? `Checked ${result.evaluatedSymbols} open plan symbol(s) against the completed daily close for ${result.priceSessionDate ?? "the latest session"}. Plans without a close for that session were left unchanged.`
-          : "Fresh market data is available, but no open plans had matching quotes; statuses were unchanged.");
+          ? `Checked ${result.evaluatedSymbols} open plan symbol(s) against the completed daily close for ${result.priceSessionDate ?? "the latest session"}. Plans without a close for that session were left unchanged.${alertNote}`
+          : `Fresh market data is available, but no open plans had matching quotes; statuses were unchanged.${alertNote}`);
     } catch (e) {
       setMessage(e instanceof Error ? e.message : "Could not evaluate plans.");
     } finally {
@@ -158,6 +222,14 @@ export function PlansPage() {
     try { await remove(id); setMessage("Plan deleted."); }
     catch (e) { setMessage(e instanceof Error ? e.message : "Could not delete plan."); }
   }
+  async function handlePreferences(next: Partial<PlanAlertPreferences>) {
+    try { await savePreferences(next); setMessage("Alert preferences saved."); }
+    catch (e) { setMessage(e instanceof Error ? e.message : "Could not save alert preferences."); }
+  }
+  async function handleMarkRead() {
+    try { await markAlertsRead(); }
+    catch (e) { setMessage(e instanceof Error ? e.message : "Could not mark alerts as read."); }
+  }
 
   return (
     <AppShell current="plans">
@@ -174,12 +246,14 @@ export function PlansPage() {
           <div className="flex flex-wrap gap-4">
             <span><b className="text-slate-900">{openPlans.length}</b> open</span>
             <span><b className="text-slate-900">{closedPlans.length}</b> closed</span>
-            <span className="text-slate-400">Open plans are checked after fresh completed NSE sessions and on request, using daily closes. No orders or external messages are sent; updates appear here.</span>
+            <span className="text-slate-400">Open plans are checked after fresh completed NSE sessions and on request, using daily closes. Stale or forming-session prices never create alerts. No orders are placed.</span>
           </div>
           {message && <p className="mt-2 text-xs font-semibold text-slate-700">{message}</p>}
           {error && <p className="mt-2 text-xs font-semibold text-rose-700">{error}</p>}
           {reviewError && <p className="mt-2 text-xs font-semibold text-amber-700">Outcome review unavailable: {reviewError}</p>}
         </div>
+
+        <PlanAlertsPanel preferences={preferences} alerts={alerts} onPreferences={handlePreferences} onMarkRead={handleMarkRead} />
 
         <div className="overflow-x-auto px-6 py-5">
           {loading ? <p className="text-sm text-slate-500">Loading plans…</p> : error ? (

@@ -5,7 +5,7 @@ import type { PlanOutcomeMilestone, PlanOutcomeReview, UserPlan } from "./plans"
 const REVIEW_SESSIONS = [5, 20, 60] as const;
 const percentChange = (latest: number, initial: number) => Math.round(((latest / initial) - 1) * 10_000) / 100;
 
-export function latestCompletedSessionDate(snapshot: UniverseSnapshot, now = Date.now()): string | null {
+export function latestCompletedSessionDate(snapshot: Pick<UniverseSnapshot, "benchmark" | "histories">, now = Date.now()): string | null {
   const active = getActiveSession(now);
   const dates = new Set<string>();
   for (const candle of snapshot.benchmark ?? []) dates.add(istDateKey(candle.t));

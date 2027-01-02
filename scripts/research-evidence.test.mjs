@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { makeCall } from "../src/lib/signalCalls/callLog.ts";
 import { captureAndEvaluateResearchEvidence, getResearchEvidenceReport } from "../src/lib/signalCalls/researchEvidenceServer.ts";
 import {
+  buildTradersAddaPickEvidenceCalls,
   buildResearchEvidence,
   buildResearchEvidenceReport,
   emptyEvidenceOutcomes,
@@ -110,6 +111,49 @@ test("only same-session completed-provider calls with matching stock and benchma
 
   assert.throws(() => buildResearchEvidence([call()], { ...snapshot, providerId: "mock" }, signalDate), /Simulated market data/);
   assert.throws(() => buildResearchEvidence([call()], snapshot, "2026-01-06"), /matching completed-session date/);
+});
+
+test("daily Traders Adda Picks are frozen only against the matching completed-session close", () => {
+  const topPicks = {
+    updatedAt: timestamp(signalDate),
+    breadth50: 42,
+    picks: [{
+      symbol: "TEST",
+      name: "Test Ltd",
+      price: 100,
+      buy: 101,
+      stop: 94,
+      target1: 115,
+      target2: 125,
+      rs: 82,
+      analysis: {
+        status: "Buy plan ready",
+        verdict: "buy",
+        headline: "Fresh breakout",
+      },
+    }],
+  };
+  const pickCalls = buildTradersAddaPickEvidenceCalls(topPicks, signalDate);
+  const snapshot = makeSnapshot();
+  const result = buildResearchEvidence(pickCalls, snapshot, signalDate);
+
+  assert.equal(result.records.length, 1);
+  assert.equal(result.records[0].snapshot.surface, "traders-adda-picks");
+  assert.equal(result.records[0].snapshot.horizon, "pick");
+  assert.equal(result.records[0].snapshot.statusKey, "buy");
+  assert.equal(result.records[0].snapshot.statusLabel, "Buy plan ready");
+  assert.equal(result.records[0].snapshot.pickRank, 1);
+  assert.equal(result.records[0].snapshot.entryClose, 100);
+  const outcomes = evaluateResearchEvidence(result.records[0].snapshot, snapshot.stock, snapshot.benchmark, "2026-05-01");
+  assert.equal(outcomes[5].stockReturnPercent, 10);
+  const report = buildResearchEvidenceReport([{ ...result.records[0], outcomes }]);
+  assert.equal(report.pickHistory.length, 1);
+  assert.equal(report.pickHistory[0].rank, 1);
+  assert.equal(report.pickHistory[0].statusLabel, "Buy plan ready");
+  assert.equal(report.pickHistory[0].levels.entry, 101);
+  assert.equal(report.pickHistory[0].outcomes[5].costAdjustedReturnPercent, 9.5);
+  assert.equal(report.pickHistoryTruncated, false);
+  assert.equal(buildResearchEvidence(pickCalls.map((item) => ({ ...item, price: 100.02 })), snapshot, signalDate).skippedSignals, 1);
 });
 
 test("fixed milestones use exact completed sessions, Nifty excess, estimated costs, and daily ranges", () => {

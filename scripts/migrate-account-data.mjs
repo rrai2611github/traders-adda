@@ -95,6 +95,43 @@ try {
   await pool.query("CREATE INDEX IF NOT EXISTS user_plans_user_status_idx ON user_plans (user_id, status, updated_at DESC)");
   await pool.query("CREATE INDEX IF NOT EXISTS user_plans_user_symbol_idx ON user_plans (user_id, symbol, updated_at DESC)");
   await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_plan_alert_preferences (
+      user_id text PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+      in_app boolean NOT NULL DEFAULT true,
+      email boolean NOT NULL DEFAULT false,
+      updated_at timestamptz NOT NULL DEFAULT now()
+    )
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS user_plan_alert_deliveries (
+      id bigserial PRIMARY KEY,
+      user_id text NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+      plan_id bigint NOT NULL REFERENCES user_plans(id) ON DELETE CASCADE,
+      symbol text NOT NULL,
+      session_date date NOT NULL,
+      dedupe_key text NOT NULL,
+      from_status text NOT NULL,
+      to_status text NOT NULL,
+      status_price double precision,
+      status_note text NOT NULL DEFAULT '',
+      title text NOT NULL DEFAULT '',
+      detail text NOT NULL DEFAULT '',
+      in_app boolean NOT NULL DEFAULT true,
+      email_status text NOT NULL DEFAULT 'not_requested'
+        CHECK (email_status IN ('not_requested','pending','sending','sent','failed','skipped')),
+      email_attempts integer NOT NULL DEFAULT 0 CHECK (email_attempts >= 0),
+      provider_message_id text,
+      last_error text,
+      read_at timestamptz,
+      email_sent_at timestamptz,
+      created_at timestamptz NOT NULL DEFAULT now(),
+      updated_at timestamptz NOT NULL DEFAULT now(),
+      UNIQUE (user_id, dedupe_key)
+    )
+  `);
+  await pool.query("CREATE INDEX IF NOT EXISTS user_plan_alert_history_idx ON user_plan_alert_deliveries (user_id, session_date DESC, id DESC)");
+  await pool.query("CREATE INDEX IF NOT EXISTS user_plan_alert_email_pending_idx ON user_plan_alert_deliveries (email_status, created_at) WHERE email_status IN ('pending','sending','failed')");
+  await pool.query(`
     CREATE TABLE IF NOT EXISTS top10_research_snapshots (
       session_date date PRIMARY KEY,
       scanned_at timestamptz NOT NULL,
@@ -128,6 +165,39 @@ try {
       outcomes jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(outcomes) = 'object'),
       UNIQUE (session_date, symbol, surface, horizon, source_id)
     )
+  `);
+  await pool.query(`
+    DO $$
+    BEGIN
+      IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'research_signal_evidence'::regclass
+          AND conname = 'research_signal_evidence_surface_check'
+          AND pg_get_constraintdef(oid) LIKE '%''traders-adda-picks''%'
+      ) THEN
+        ALTER TABLE research_signal_evidence
+          DROP CONSTRAINT IF EXISTS research_signal_evidence_surface_check;
+        ALTER TABLE research_signal_evidence
+          ADD CONSTRAINT research_signal_evidence_surface_check
+          CHECK (surface IN ('top-10-research','qualifies','traders-adda-picks'));
+      END IF;
+
+      IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint
+        WHERE conrelid = 'research_signal_evidence'::regclass
+          AND conname = 'research_signal_evidence_horizon_check'
+          AND pg_get_constraintdef(oid) LIKE '%''pick''%'
+      ) THEN
+        ALTER TABLE research_signal_evidence
+          DROP CONSTRAINT IF EXISTS research_signal_evidence_horizon_check;
+        ALTER TABLE research_signal_evidence
+          ADD CONSTRAINT research_signal_evidence_horizon_check
+          CHECK (horizon IN ('short','mid','long','pick'));
+      END IF;
+    END
+    $$;
   `);
   await pool.query("CREATE INDEX IF NOT EXISTS research_signal_evidence_cohort_idx ON research_signal_evidence (surface, horizon, session_date DESC, source_id)");
   await pool.query("CREATE INDEX IF NOT EXISTS research_signal_evidence_pending_idx ON research_signal_evidence (session_date) WHERE outcomes->'5'->>'state' = 'pending' OR outcomes->'20'->>'state' = 'pending' OR outcomes->'60'->>'state' = 'pending'");

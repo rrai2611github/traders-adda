@@ -22,6 +22,8 @@ export async function register() {
   startTop5Alert();
   const { startReadyAlert } = await import("./lib/alerts/readyAlert");
   startReadyAlert();
+  const { startPlanAlertEmailWorker } = await import("./lib/plans/planAlertServer");
+  startPlanAlertEmailWorker();
   const { startHistoryRefreshScheduler } = await import("./lib/backtest/historyRefresh");
   const { readTracker, trackerState } = await import("./lib/backtest/tracker");
   const { startTrackerAlerts } = await import("./lib/backtest/trackerAlertServer");

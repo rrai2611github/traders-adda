@@ -52,8 +52,10 @@ import { rowSignalDataIssue } from "@/lib/screen/signalTrust";
 import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "@/lib/screen/stockStatus";
 import { buildDashboardCalls } from "@/lib/signalCalls/dashboardCalls";
 import { recordSignalCalls } from "@/lib/signalCalls/callLog";
+import { buildTradersAddaPickEvidenceCalls, type ResearchEvidenceCall } from "@/lib/signalCalls/researchEvidence";
 import { captureAndEvaluateResearchEvidence, type EvidenceCaptureStatus } from "@/lib/signalCalls/researchEvidenceServer";
 import type { SignalCall } from "@/lib/signalCalls/callLog";
+import { getTopPicks } from "@/lib/screen/topPicksResults";
 
 export const dynamic = "force-dynamic";
 const noStore = { "Cache-Control": "no-store" };
@@ -164,6 +166,8 @@ let scanCache: {
   payload: ResearchAlertScanPayload;
   newHighSymbols: string[];
   closingPrices: Record<string, number>;
+  pickEvidenceCalls: ResearchEvidenceCall[] | null;
+  pickEvidenceReason: string | null;
 } | null = null;
 
 function screensFor(values: FactorValues): ScreenName[] {
@@ -322,10 +326,12 @@ type SignalEvidenceEvaluation = EvidenceCaptureStatus | {
 };
 
 async function captureCompletedScanEvidence(
-  calls: ReadonlyArray<SignalCall>,
+  calls: ReadonlyArray<ResearchEvidenceCall>,
   snapshot: UniverseSnapshot,
   readiness: ReturnType<typeof top10HistoryReadiness>,
   db: ReturnType<typeof requireAuthDb> | null,
+  pickCalls: ReadonlyArray<ResearchEvidenceCall> = [],
+  pickEvidenceReason: string | null = null,
 ): Promise<SignalEvidenceEvaluation> {
   if (!readiness.record) {
     return { status: "skipped", capturedSignals: 0, skippedSignals: 0, updatedOutcomes: 0, reason: readiness.reason };
@@ -338,11 +344,34 @@ async function captureCompletedScanEvidence(
     return { status: "skipped", capturedSignals: 0, skippedSignals: 0, updatedOutcomes: 0, reason: "The scan completed before the regular NSE close." };
   }
   try {
-    return await captureAndEvaluateResearchEvidence(calls, snapshot, db ?? requireAuthDb());
+    const result = await captureAndEvaluateResearchEvidence([...calls, ...pickCalls], snapshot, db ?? requireAuthDb());
+    return { ...result, reason: pickEvidenceReason };
   } catch (error) {
     const reason = error instanceof Error ? error.message : "Research evidence could not be saved.";
     console.error("[research-evidence] capture or outcome evaluation failed:", error);
-    return { status: "failed", capturedSignals: 0, skippedSignals: calls.length, updatedOutcomes: 0, reason };
+    return { status: "failed", capturedSignals: 0, skippedSignals: calls.length + pickCalls.length, updatedOutcomes: 0, reason };
+  }
+}
+
+async function loadPickEvidenceCalls(
+  snapshot: UniverseSnapshot,
+): Promise<{ calls: ResearchEvidenceCall[] | null; reason: string | null }> {
+  try {
+    const topPicks = await getTopPicks("completed");
+    if (!topPicks) {
+      return { calls: null, reason: "Traders Adda Picks were unavailable; no app-Pick signals were captured." };
+    }
+    if (topPicks.updatedAt !== snapshot.completedAt) {
+      return { calls: null, reason: "Traders Adda Picks did not match the completed scan; no app-Pick signals were captured." };
+    }
+    return {
+      calls: buildTradersAddaPickEvidenceCalls(topPicks, snapshot.sessionDateKey, snapshot.completedAt),
+      reason: null,
+    };
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : "Traders Adda Pick evidence could not be prepared.";
+    console.error("[research-evidence] Traders Adda Pick capture failed:", error);
+    return { calls: null, reason };
   }
 }
 
@@ -604,8 +633,20 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
         isLive: cachedPayload.marketOpen,
       })
       : [];
+    if (scheduledAlertEvaluation && readiness.record && scanCache.pickEvidenceCalls == null) {
+      const pickEvidence = await loadPickEvidenceCalls(snapshot);
+      scanCache.pickEvidenceCalls = pickEvidence.calls;
+      scanCache.pickEvidenceReason = pickEvidence.reason;
+    }
     const signalEvidenceEvaluation = scheduledAlertEvaluation
-      ? await captureCompletedScanEvidence(cachedCalls, snapshot, readiness, null)
+      ? await captureCompletedScanEvidence(
+        cachedCalls,
+        snapshot,
+        readiness,
+        null,
+        scanCache.pickEvidenceCalls ?? [],
+        scanCache.pickEvidenceReason,
+      )
       : null;
     if (scheduledAlertEvaluation) {
       const scheduledResearchAlertEvaluation = await evaluateResearchAlertsForAllAccounts(
@@ -1078,7 +1119,21 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
     }
   }
 
-  const signalEvidenceEvaluation = await captureCompletedScanEvidence(evidenceCalls, snapshot, top10Readiness, callsDb);
+  let pickEvidenceCalls: ResearchEvidenceCall[] | null = null;
+  let pickEvidenceReason: string | null = null;
+  if (top10Readiness.record) {
+    const pickEvidence = await loadPickEvidenceCalls(snapshot);
+    pickEvidenceCalls = pickEvidence.calls;
+    pickEvidenceReason = pickEvidence.reason;
+  }
+  const signalEvidenceEvaluation = await captureCompletedScanEvidence(
+    evidenceCalls,
+    snapshot,
+    top10Readiness,
+    callsDb,
+    pickEvidenceCalls ?? [],
+    pickEvidenceReason,
+  );
   const responsePayload = {
     ...payload,
     top10History,
@@ -1090,7 +1145,15 @@ async function buildScreenResponse(request: Request | undefined, scheduledAlertE
   };
   const newHighSymbols = currentClosingHighSymbols(metrics, candlesBySymbol, session.dateKey);
   const closingPrices = currentSessionClosingPrices(snapshot.histories, session.dateKey);
-  scanCache = { snapshotId: snapshot.id, providerId: snapshot.providerId, payload: responsePayload, newHighSymbols, closingPrices };
+  scanCache = {
+    snapshotId: snapshot.id,
+    providerId: snapshot.providerId,
+    payload: responsePayload,
+    newHighSymbols,
+    closingPrices,
+    pickEvidenceCalls,
+    pickEvidenceReason,
+  };
   if (scheduledAlertEvaluation) {
     const scheduledResearchAlertEvaluation = await evaluateResearchAlertsForAllAccounts(
       responsePayload,

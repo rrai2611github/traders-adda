@@ -1,16 +1,25 @@
 import type { Candle } from "../market/types.ts";
 import { istDateKey } from "../market/marketHours.ts";
+import type { TopPicksPayload } from "../screen/topPicksResults.ts";
 import type { SignalCall } from "./callLog.ts";
 
 export const EVIDENCE_MILESTONES = [5, 20, 60] as const;
 export const EVIDENCE_MIN_SAMPLE = 100;
 export const EVIDENCE_ROUND_TRIP_COST_PERCENT = 0.5;
 export const EVIDENCE_MAX_REPORT_ROWS = 25_000;
+export const EVIDENCE_MAX_PICK_HISTORY_ROWS = 100;
 
 export type EvidenceMilestoneSessions = typeof EVIDENCE_MILESTONES[number];
-export type EvidenceSurface = "top-10-research" | "qualifies";
-export type EvidenceHorizon = "short" | "mid" | "long";
+export type EvidenceSurface = "top-10-research" | "qualifies" | "traders-adda-picks";
+export type EvidenceHorizon = "short" | "mid" | "long" | "pick";
 export type EvidenceBreadthBand = "below-35" | "35-to-under-50" | "50-or-higher" | "unavailable";
+
+export type ResearchEvidenceCall = Omit<SignalCall, "surface" | "horizon" | "statusKey"> & {
+  surface: SignalCall["surface"] | "traders-adda-picks";
+  horizon?: EvidenceHorizon | null;
+  statusKey?: string | null;
+  pickRank?: number | null;
+};
 
 export interface EvidenceCheck {
   key: string;
@@ -24,6 +33,7 @@ export interface ResearchEvidenceSnapshot {
   surface: EvidenceSurface;
   symbol: string;
   name: string;
+  pickRank?: number | null;
   sessionDate: string;
   capturedAt: number;
   sourceId: string;
@@ -122,6 +132,22 @@ export interface EvidenceCohortSummary {
   milestones: Record<EvidenceMilestoneSessions, EvidenceMilestoneSummary>;
 }
 
+export interface EvidencePickHistoryRow {
+  id: string;
+  symbol: string;
+  name: string;
+  sessionDate: string;
+  rank: number | null;
+  statusLabel: string;
+  statusKey: string | null;
+  statusReason: string | null;
+  sourceId: string;
+  entryClose: number;
+  breadthPercent: number | null;
+  levels: ResearchEvidenceSnapshot["levels"];
+  outcomes: ResearchEvidenceOutcomes;
+}
+
 export interface ResearchEvidenceReport {
   asOfSessionDate: string | null;
   firstSessionDate: string | null;
@@ -131,10 +157,12 @@ export interface ResearchEvidenceReport {
   truncated: boolean;
   sources: string[];
   cohorts: EvidenceCohortSummary[];
+  pickHistory: EvidencePickHistoryRow[];
+  pickHistoryTruncated: boolean;
 }
 
-const VALID_HORIZONS = new Set<EvidenceHorizon>(["short", "mid", "long"]);
-const VALID_SURFACES = new Set<EvidenceSurface>(["top-10-research", "qualifies"]);
+const VALID_HORIZONS = new Set<EvidenceHorizon>(["short", "mid", "long", "pick"]);
+const VALID_SURFACES = new Set<EvidenceSurface>(["top-10-research", "qualifies", "traders-adda-picks"]);
 const VALID_BREADTH_BANDS = new Set<EvidenceBreadthBand>(["below-35", "35-to-under-50", "50-or-higher", "unavailable"]);
 const round2 = (value: number) => Math.round(value * 100) / 100;
 
@@ -170,8 +198,41 @@ function sortedBenchmark(snapshot: { benchmark: Candle[] | null }): Candle[] {
   return [...(snapshot.benchmark ?? [])].sort((a, b) => a.t - b.t);
 }
 
+export function buildTradersAddaPickEvidenceCalls(
+  topPicks: Pick<TopPicksPayload, "updatedAt" | "breadth50" | "picks">,
+  sessionDate: string,
+  capturedAt = topPicks.updatedAt,
+): ResearchEvidenceCall[] {
+  return topPicks.picks.map((pick, index) => ({
+    id: `traders-adda-picks|${sessionDate}|${pick.symbol}`,
+    symbol: pick.symbol,
+    name: pick.name ?? pick.symbol,
+    surface: "traders-adda-picks",
+    sessionDate,
+    calledAt: capturedAt,
+    start: "same-session",
+    statusLabel: pick.analysis.status,
+    statusKey: pick.analysis.verdict,
+    statusReason: pick.analysis.headline,
+    horizon: "pick",
+    pickRank: index + 1,
+    price: pick.price,
+    buy: pick.buy,
+    stop: pick.stop,
+    target1: pick.target1,
+    target2: pick.target2,
+    rs: pick.rs,
+    breadth50: topPicks.breadth50,
+    passed: null,
+    total: null,
+    rating: null,
+    checks: [],
+    dataAsOf: sessionDate,
+  }));
+}
+
 export function buildResearchEvidence(
-  calls: ReadonlyArray<SignalCall>,
+  calls: ReadonlyArray<ResearchEvidenceCall>,
   snapshot: {
     providerId: string;
     sessionDateKey: string;
@@ -201,6 +262,7 @@ export function buildResearchEvidence(
       || call.sessionDate !== sessionDate
       || !VALID_SURFACES.has(call.surface as EvidenceSurface)
       || !VALID_HORIZONS.has(horizon as EvidenceHorizon)
+      || (call.surface === "traders-adda-picks" && (!Number.isInteger(call.pickRank) || Number(call.pickRank) < 1))
       || !validPrice(call.price)
     ) {
       skippedSignals += 1;
@@ -227,6 +289,7 @@ export function buildResearchEvidence(
       surface: call.surface as EvidenceSurface,
       symbol: call.symbol,
       name: call.name,
+      ...(call.surface === "traders-adda-picks" ? { pickRank: call.pickRank ?? null } : {}),
       sessionDate,
       capturedAt: call.calledAt,
       sourceId: snapshot.providerId,
@@ -383,6 +446,31 @@ export function buildResearchEvidenceReport(
   totalCapturedSignals = records.length,
   truncated = false,
 ): ResearchEvidenceReport {
+  const pickRecords = records
+    .filter((record) => record.surface === "traders-adda-picks")
+    .sort((a, b) =>
+      b.sessionDate.localeCompare(a.sessionDate)
+      || b.capturedAt - a.capturedAt
+      || b.id.localeCompare(a.id));
+  const pickHistory = pickRecords.slice(0, EVIDENCE_MAX_PICK_HISTORY_ROWS).map(({ id, snapshot, outcomes, sourceId }) => {
+    const legacyRank = /(?:·\s*)#(\d+)$/.exec(snapshot.statusLabel)?.[1];
+    const rank = snapshot.pickRank ?? (legacyRank ? Number(legacyRank) : null);
+    return {
+      id,
+      symbol: snapshot.symbol,
+      name: snapshot.name,
+      sessionDate: snapshot.sessionDate,
+      rank,
+      statusLabel: snapshot.statusLabel.replace(/\s*·\s*#\d+$/, ""),
+      statusKey: snapshot.statusKey,
+      statusReason: snapshot.statusReason,
+      sourceId,
+      entryClose: snapshot.entryClose,
+      breadthPercent: snapshot.breadthPercent,
+      levels: snapshot.levels,
+      outcomes,
+    };
+  });
   const nonOverlappingIds = new Map<EvidenceMilestoneSessions, Set<string>>();
   for (const sessions of EVIDENCE_MILESTONES) {
     const candidates = records
@@ -469,6 +557,8 @@ export function buildResearchEvidenceReport(
     truncated,
     sources: [...new Set(records.map((record) => record.sourceId))].sort(),
     cohorts,
+    pickHistory,
+    pickHistoryTruncated: truncated || pickRecords.length > EVIDENCE_MAX_PICK_HISTORY_ROWS,
   };
 }
 
@@ -482,6 +572,7 @@ export function isResearchEvidenceSnapshot(value: unknown): value is ResearchEvi
     && typeof snapshot.symbol === "string"
     && /^[A-Z0-9&.-]{1,20}$/.test(snapshot.symbol)
     && typeof snapshot.name === "string"
+    && (snapshot.pickRank === undefined || snapshot.pickRank === null || (Number.isInteger(snapshot.pickRank) && Number(snapshot.pickRank) > 0))
     && typeof snapshot.sessionDate === "string"
     && validDate(snapshot.sessionDate)
     && typeof snapshot.capturedAt === "number"

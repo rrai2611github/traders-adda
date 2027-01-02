@@ -238,18 +238,27 @@ My Plans (`/plans`), under More tools, keeps your saved stock-analysis levels
 and a frozen analysis snapshot private to your account. Plan statuses are
 checked against completed daily closes; 5/20/60-session reviews compare market
 movement from the saved price with Nifty, not actual fills or trade returns.
-The app never places orders or sends external plan alerts.
+Status changes (trigger, T1, T2, stop, invalidation, close) create deduped
+in-app alerts by default; email alerts for your own plans are opt-in and sent
+only to your verified address. Stale or forming-session prices never create
+alerts, and the app never places orders. Run `npm run db:account:migrate` to
+create the `user_plan_alert_preferences` and `user_plan_alert_deliveries` tables.
 The **Research scorecard** (`/research-scorecard`) freezes only eligible,
 quality-checked after-close calls shown in Top 10 research and the qualifying
-ideas surfaces. It tracks 5/20/60 completed-session close-to-close movement,
-Nifty-relative performance, a disclosed 0.25%-per-side cost estimate, and
-adverse/favorable daily-range movement. Repeated same-symbol calls are
+ideas surfaces, plus the actual daily Traders Adda Picks list. It tracks
+5/20/60 completed-session close-to-close movement, Nifty-relative performance,
+a disclosed 0.25%-per-side cost estimate, and adverse/favorable daily-range
+movement. It also shows the latest 100 individual Picks with their frozen
+verdict and plan levels alongside each completed outcome window. Pick evidence
+is captured only when its displayed price matches the completed scan's stock
+close; outcomes measure subsequent market movement, not whether plan entries,
+stops, or targets would have filled. Repeated same-symbol calls are
 de-overlapped by each outcome window; even a 100-sample cohort is not proof of
 an independent or profitable strategy. Missing sessions remain pending or
 unavailable. This descriptive research sample does not change Today’s Picks,
 trading rules, or plan status and does not represent actual fills. The account
-migration creates its shared evidence table; run `npm run db:account:migrate`
-before enabling the scorecard in a deployment.
+migration creates and upgrades its shared evidence table; run
+`npm run db:account:migrate` before enabling the scorecard in a deployment.
 Navigation regression checks: `node --test scripts/workspace-navigation.test.mjs scripts/app-route.test.mjs`.
 With the built app running, `node scripts/check-navigation.mjs` verifies desktop
 and phone navigation, collapsed sections, deep links, prefills and page overflow
@@ -748,9 +757,9 @@ For Telegram alerts, create a bot with `@BotFather`, add it to your group, and a
 
 In **Admin tools → Alert testing**, the X/Twitter draft composer prepares editable, numbered posts from the daily picks, morning brief, pending state/swing changes, or an individual stock analysis. It removes the Telegram channel link, preserves the website and research disclaimer, and checks each post against a conservative X length estimate. Use **Open X with post 1**, review and publish there, then add the remaining posts as replies in order. This is a manual copy/review workflow only: the app does not publish or schedule X posts. X's self-serve API restricts replies, so app-published threads are intentionally not attempted. No X credentials are needed for draft preparation.
 
-Database migrations run automatically before `npm start` through the `prestart` lifecycle hook; the local Windows startup script runs the same migration before launching the app. Set `DATABASE_URL` before starting the service. The migration creates Better Auth's tables, the per-user watchlist/saved-scan/positions/strategy-test and research-alert tables, the account-level visitor counter, the admin audit log, and the product-update email queue. It is safe to rerun. Saved Stock Screener filters are stored per account; existing device-local scans are imported once when that account has no saved list. On the first admin dashboard/portfolio load after migration, existing `.cache` positions and strategy-test files are imported into that admin account; the files remain as the admin background-jobs mirror. If Railway or another host uses a custom command that bypasses `npm start`, configure `npm run db:migrate` as its pre-deploy command. Keep a persistent volume mounted at `/app/.cache` and use one app replica because other existing application state is also file-backed.
+Database migrations run automatically before `npm start` through the `prestart` lifecycle hook; the local Windows startup script runs the same migration before launching the app. Set `DATABASE_URL` before starting the service. The migration creates Better Auth's tables, the per-user watchlist/saved-scan/positions/strategy-test, research-alert and saved-plan/status-alert tables, the account-level visitor counter, the admin audit log, and the product-update email queue. It is safe to rerun. Saved Stock Screener filters are stored per account; existing device-local scans are imported once when that account has no saved list. On the first admin dashboard/portfolio load after migration, existing `.cache` positions and strategy-test files are imported into that admin account; the files remain as the admin background-jobs mirror. If Railway or another host uses a custom command that bypasses `npm start`, configure `npm run db:migrate` as its pre-deploy command. Keep a persistent volume mounted at `/app/.cache` and use one app replica because other existing application state is also file-backed.
 
-On a Node.js server, the background scheduler seeds the ten-year price history if needed and refreshes it after market close, even before a strategy or positions are started. After a fresh, complete post-close scan, it also evaluates each account's configured in-app research alerts; evaluation does not require an open browser and never sends email or places orders. Admin tools show the scheduler's latest result and retry counts; this status is stored in `.cache/research-alert-scheduler.json`. The initial download may take a few minutes and requires outbound access to Yahoo Finance. Keep `/app/.cache` persistent across deploys; `npm run refresh-data` remains available for a manual repair or refresh.
+On a Node.js server, the background scheduler seeds the ten-year price history if needed and refreshes it after market close, even before a strategy or positions are started. After a fresh, complete post-close scan, it also evaluates each account's configured in-app research alerts and open saved plans; evaluation does not require an open browser and never places orders. Research-alert evaluation never sends email; My Plans status changes create deduped in-app alerts by default and email only when the account opts in. Admin tools show the scheduler's latest result and retry counts; this status is stored in `.cache/research-alert-scheduler.json`. The initial download may take a few minutes and requires outbound access to Yahoo Finance. Keep `/app/.cache` persistent across deploys; `npm run refresh-data` remains available for a manual repair or refresh.
 
 Regular accounts can use research, private watchlists, saved Stock Screener filters with current in-app match notices, supported fixed historical strategy presets, their own private recorded-trade journal, and an independent practice strategy test with the existing rules. Historical backtests do not replay custom screener filters; they use shared history of stocks listed today and are not forecasts. The journal, saved scans, and practice settings are stored per account in PostgreSQL; the practice test uses shared completed market history and never places real orders. Broker connections, order approvals, owner-email alerts, and administrative controls remain administrator-only. See [.env.example](./.env.example) for the variable names (do not put real credentials in that file).
 

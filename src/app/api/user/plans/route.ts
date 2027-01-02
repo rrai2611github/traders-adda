@@ -2,6 +2,7 @@ import { sessionFromRequest } from "@/lib/auth-session";
 import { requireAuthDb } from "@/lib/auth-db";
 import { getUniverseSnapshot } from "@/lib/market/universeSnapshot";
 import { createUserPlan, deleteUserPlan, evaluateUserPlansFromMarket, listUserPlans, setUserPlanStatus } from "@/lib/plans/server";
+import { getPlanAlertPreferences, listUserPlanAlerts, markUserPlanAlertsRead, setPlanAlertPreferences } from "@/lib/plans/planAlertServer";
 import { expectedLastCompletedSessionDate, latestCompletedSessionDate, reviewPlanOutcomes } from "@/lib/plans/outcomes";
 import { PlanInputError, type PlanStatus } from "@/lib/plans/plans";
 
@@ -18,10 +19,16 @@ export async function GET(request: Request) {
   const session = await sessionFromRequest(request);
   if (!session) return Response.json({ error: "Sign in is required." }, { status: 401, headers: noStore });
   try {
-    const plans = await listUserPlans(session.user.id, requireAuthDb());
+    const db = requireAuthDb();
+    const [plans, preferences, alerts] = await Promise.all([
+      listUserPlans(session.user.id, db),
+      getPlanAlertPreferences(session.user.id, db).catch(() => null),
+      listUserPlanAlerts(session.user.id, db).catch(() => []),
+    ]);
+    const base = { plans, preferences, alerts };
     try {
       const state = getUniverseSnapshot();
-      if (state.status !== "ready") return Response.json({ plans }, { headers: noStore });
+      if (state.status !== "ready") return Response.json(base, { headers: noStore });
       const now = Date.now();
       const completedDate = latestCompletedSessionDate(state.snapshot, now);
       const stale = state.snapshot.providerId === "mock"
@@ -32,11 +39,11 @@ export async function GET(request: Request) {
         ...plan,
         outcomeReview: reviewPlanOutcomes(plan, state.snapshot, completedDate, stale),
       }));
-      return Response.json({ plans: reviewed }, { headers: noStore });
+      return Response.json({ ...base, plans: reviewed }, { headers: noStore });
     } catch (error) {
       console.error("[plans] outcome review failed:", error);
       return Response.json({
-        plans,
+        ...base,
         outcomeReviewError: error instanceof Error ? error.message : "Could not load plan outcome reviews.",
       }, { headers: noStore });
     }
@@ -83,6 +90,14 @@ export async function POST(request: Request) {
     if (body.action === "evaluate") {
       const result = await evaluateUserPlansFromMarket(session.user.id, Date.now(), db);
       return Response.json(result, { headers: noStore });
+    }
+    if (body.action === "preferences") {
+      const preferences = await setPlanAlertPreferences(session.user.id, body.preferences, db);
+      return Response.json({ preferences }, { headers: noStore });
+    }
+    if (body.action === "markAlertsRead") {
+      const marked = await markUserPlanAlertsRead(session.user.id, db);
+      return Response.json({ marked }, { headers: noStore });
     }
     return Response.json({ error: "Unknown action." }, { status: 400, headers: noStore });
   } catch (error) {

@@ -1,6 +1,5 @@
 import type { Pool } from "pg";
 import type { UniverseSnapshot } from "../market/universeSnapshot.ts";
-import type { SignalCall } from "./callLog.ts";
 import {
   EVIDENCE_MAX_REPORT_ROWS,
   buildResearchEvidence,
@@ -8,6 +7,7 @@ import {
   evaluateResearchEvidence,
   isResearchEvidenceOutcomes,
   isResearchEvidenceSnapshot,
+  type ResearchEvidenceCall,
   type ResearchEvidenceRecord,
   type ResearchEvidenceReport,
 } from "./researchEvidence.ts";
@@ -90,7 +90,7 @@ export interface EvidenceCaptureStatus {
 }
 
 export async function captureAndEvaluateResearchEvidence(
-  calls: ReadonlyArray<SignalCall>,
+  calls: ReadonlyArray<ResearchEvidenceCall>,
   snapshot: UniverseSnapshot,
   db: EvidenceDb = requireAuthDb(),
 ): Promise<EvidenceCaptureStatus> {
