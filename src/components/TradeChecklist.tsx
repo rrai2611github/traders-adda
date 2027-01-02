@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useBreadth } from "@/hooks/useBreadth";
 import { useNiftyTrend } from "@/hooks/useNiftyTrend";
-import { useResultsDates } from "@/hooks/useResultsDates";
+import type { ResultsDatesState } from "@/hooks/useResultsDates";
 import { daysUntil } from "@/lib/market/boardMeetings";
 import { buildChecklist, type CheckState } from "@/lib/screen/checklist";
 import type { ScanRow } from "@/hooks/useScreenScan";
@@ -27,10 +27,10 @@ const VERDICT_STYLE = {
  * The rules the 10-year backtest favoured, checked one by one for this stock, with the exit that tested best for the screens it is on.
  * A research checklist, not advice.
  */
-export function TradeChecklist({ row, candles }: { row: ScanRow; candles: Candle[] }) {
+export function TradeChecklist({ row, candles, resultsCalendar }: { row: ScanRow; candles: Candle[]; resultsCalendar: ResultsDatesState }) {
   const { data: breadth } = useBreadth();
   const nifty = useNiftyTrend();
-  const results = useResultsDates();
+  const results = resultsCalendar.status === "available" ? resultsCalendar.data : null;
   const checklist = useMemo(() => {
     const inputs = candles.length ? measurePlanInputs(candles) : null;
     const plan = inputs ? buildTradePlan(inputs) : null; // the 2 x ATR stop measures how much the stock normally swings

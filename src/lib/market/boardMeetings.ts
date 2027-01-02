@@ -36,8 +36,8 @@ export function daysUntil(dateIso: string, todayIso: string): number {
 }
 
 const UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
-const TTL_MS = 6 * 3_600_000;
-const WINDOW_DAYS = 45;
+export const RESULTS_DATES_CACHE_TTL_MS = 6 * 3_600_000;
+export const RESULTS_DATES_WINDOW_DAYS = 45;
 let cache: { at: number; dates: Record<string, string> } | null = null;
 let inflight: Promise<Record<string, string>> | null = null;
 
@@ -45,10 +45,10 @@ const nseDate = (d: Date) => `${String(d.getUTCDate()).padStart(2, "0")}-${Strin
 
 /** Results dates for the next 45 days, cached for six hours; an older copy is kept if NSE cannot be reached. */
 export async function getResultsDates(todayIso: string): Promise<{ updatedAt: number; dates: Record<string, string> } | null> {
-  if (cache && Date.now() - cache.at < TTL_MS) return { updatedAt: cache.at, dates: cache.dates };
+  if (cache && Date.now() - cache.at < RESULTS_DATES_CACHE_TTL_MS) return { updatedAt: cache.at, dates: cache.dates };
   inflight ??= (async () => {
     const from = new Date(`${todayIso}T00:00:00Z`);
-    const to = new Date(from.getTime() + WINDOW_DAYS * 86_400_000);
+    const to = new Date(from.getTime() + RESULTS_DATES_WINDOW_DAYS * 86_400_000);
     const url = `https://www.nseindia.com/api/corporate-board-meetings?index=equities&from_date=${nseDate(from)}&to_date=${nseDate(to)}`;
     const response = await fetch(url, { headers: { "user-agent": UA, accept: "application/json", referer: "https://www.nseindia.com/" }, signal: AbortSignal.timeout(15_000) });
     if (!response.ok) throw new Error(`NSE board meetings HTTP ${response.status}`);

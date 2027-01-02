@@ -49,6 +49,7 @@ export function TrackerPage() {
   const [lastCheckedAt, setLastCheckedAt] = useState<number | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const results = useResultsDates();
+  const resultsData = results.status === "available" ? results.data : null;
 
   const load = useCallback(async (init?: RequestInit) => {
     try {
@@ -111,7 +112,7 @@ export function TrackerPage() {
   const openRiskPercent = result && result.markedValue > 0 ? (openRisk / result.markedValue) * 100 : 0;
   const verdicts: RiskVerdict[] = result
     ? checkBatch(
-      result.pending.signals.map((s) => ({ symbol: s.symbol, quantity: s.quantity, entry: s.close, stop: s.stop, resultsInDays: results?.dates[s.symbol] ? daysUntil(results.dates[s.symbol], results.today) : null })),
+      result.pending.signals.map((s) => ({ symbol: s.symbol, quantity: s.quantity, entry: s.close, stop: s.stop, resultsInDays: resultsData?.dates[s.symbol] ? daysUntil(resultsData.dates[s.symbol], resultsData.today) : null })),
       {
         accountValue: result.markedValue,
         openPositions: result.openPositions.map((p) => ({ symbol: p.symbol, quantity: p.quantity, last: p.last, stop: working(p) })),

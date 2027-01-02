@@ -5,6 +5,7 @@ import { autoLevels } from "../src/lib/chart/autoLevels.ts";
 import { detectCandlePatterns } from "../src/lib/chart/candlePatterns.ts";
 import { barIndexAt } from "../src/lib/chart/drawings.ts";
 import { bollinger, classicPivots, ichimoku, sma, supertrend } from "../src/lib/chart/indicators.ts";
+import { relativePerformance } from "../src/lib/chart/relativePerformance.ts";
 
 const DAY = 86_400_000;
 // Monday 6 Jan 2025, 09:15 IST.
@@ -68,6 +69,45 @@ test("drawings snap to the bar that contains their time", () => {
   assert.equal(barIndexAt(bars, 100), 0);
   assert.equal(barIndexAt(bars, 250), 1);
   assert.equal(barIndexAt(bars, 999), 2);
+});
+
+test("relative performance aligns common sessions and rebases both series to 100", () => {
+  const times = weekdays(4);
+  const primary = [100, 110, 120, 90].map((close, index) => bar(times[index], close));
+  const benchmark = [200, 220, 180].map((close, index) => bar(times[index + 1], close));
+  const result = relativePerformance(primary, benchmark, "D");
+
+  assert.equal(result.hasData, true);
+  assert.equal(result.primary[0], null);
+  assert.equal(result.primary[1], 100);
+  assert.ok(Math.abs(result.primary[2] - (120 / 110) * 100) < 0.001);
+  assert.ok(Math.abs(result.primary[3] - (90 / 110) * 100) < 0.001);
+  assert.equal(result.benchmark[0], null);
+  assert.equal(result.benchmark[1], 100);
+  assert.ok(Math.abs(result.benchmark[2] - 110) < 0.001);
+  assert.equal(result.benchmark[3], 90);
+});
+
+test("relative performance aligns weekly bars with different first session dates", () => {
+  const times = weekdays(7);
+  const primary = aggregateCandles(times.map((t, index) => bar(t, 100 + index)), "W");
+  const benchmark = aggregateCandles(times.slice(1).map((t, index) => bar(t, 200 + index)), "W");
+  const result = relativePerformance(primary, benchmark, "W");
+
+  assert.equal(result.hasData, true);
+  assert.equal(result.primary[0], 100);
+  assert.equal(result.benchmark[0], 100);
+  assert.ok(result.primary[1] != null);
+  assert.ok(result.benchmark[1] != null);
+});
+
+test("relative performance stays unavailable without two common periods", () => {
+  const primary = weekdays(2).map((t, index) => bar(t, 100 + index));
+  const result = relativePerformance(primary, [bar(weekdays(2)[0] + DAY * 10, 200)], "D");
+
+  assert.equal(result.hasData, false);
+  assert.deepEqual(result.primary, [null, null]);
+  assert.deepEqual(result.benchmark, [null, null]);
 });
 
 test("indicators: SMA, Bollinger, pivots, Supertrend and Ichimoku basics", () => {

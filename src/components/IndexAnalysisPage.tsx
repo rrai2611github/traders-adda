@@ -1,16 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { useDailyCandles } from "@/hooks/useDailyCandles";
 import { useIndexQuotes } from "@/hooks/useIndexQuotes";
 import { formatPercent, formatPrice, formatSigned, toneClass } from "@/lib/format";
-import { mergeQuoteIntoCandles } from "@/lib/market/candleMerge";
 import { marketSourceLabel } from "@/lib/market/quoteQuality";
 import type { AnalysisTone } from "@/lib/market/indexAnalysis";
 import { useIndexContext } from "@/hooks/useIndexContext";
 import { IndexParticipationPanel } from "./IndexParticipationPanel";
 import { IndexOutlookJournalPanel } from "./IndexOutlookJournalPanel";
+import { ProChart } from "./ProChart";
+import { relativePerformance } from "@/lib/chart/relativePerformance";
 import type { Candle } from "@/lib/market/types";
 
 const INDEX_OPTIONS = [
@@ -19,13 +20,6 @@ const INDEX_OPTIONS = [
   { symbol: "NIFTYMIDCAP", name: "Nifty Midcap 100" },
   { symbol: "NIFTYIT", name: "Nifty IT" },
   { symbol: "INDIAVIX", name: "India VIX" },
-] as const;
-
-const RANGES = [
-  { label: "1M", sessions: 22 },
-  { label: "3M", sessions: 66 },
-  { label: "6M", sessions: 126 },
-  { label: "1Y", sessions: 252 },
 ] as const;
 
 const dateLabel = (timestamp: number) =>
@@ -53,83 +47,64 @@ const toneStyles: Record<AnalysisTone, string> = {
 const metric = (value: number | null, suffix = "") =>
   value == null ? "—" : `${value.toFixed(2)}${suffix}`;
 
-function movingAverage(candles: Candle[], sessions: number): Array<number | null> {
-  let sum = 0;
-  return candles.map((candle, index) => {
-    sum += candle.close;
-    if (index >= sessions) sum -= candles[index - sessions].close;
-    return index + 1 >= sessions ? sum / sessions : null;
-  });
-}
-
-function IndexChart({ candles, support, resistance }: {
+function IndexBenchmarkComparison({ candles, benchmark, symbol }: {
   candles: Candle[];
-  support: number | null;
-  resistance: number | null;
+  benchmark: Candle[];
+  symbol: string;
 }) {
-  if (candles.length < 2) {
-    return <div className="flex h-[360px] items-center justify-center text-sm text-muted">Loading chart history…</div>;
+  const comparison = relativePerformance(candles, benchmark, "D");
+  const points = candles.flatMap((candle, index) => {
+    const primary = comparison.primary[index];
+    const reference = comparison.benchmark[index];
+    return primary != null && reference != null
+      ? [{ t: candle.t, primary, benchmark: reference }]
+      : [];
+  });
+
+  if (!comparison.hasData || points.length < 2) {
+    return (
+      <p role="status" className="py-5 text-center text-sm text-muted">
+        Comparison unavailable: at least two shared daily sessions are needed for {symbol} and Nifty 50.
+      </p>
+    );
   }
 
   const width = 960;
-  const height = 390;
+  const height = 220;
   const left = 64;
   const right = 18;
-  const top = 20;
-  const bottom = 46;
-  const ma20 = movingAverage(candles, 20);
-  const ma50 = movingAverage(candles, 50);
-  const values = candles.flatMap((candle, index) => [
-    candle.close,
-    ma20[index] ?? candle.close,
-    ma50[index] ?? candle.close,
-  ]);
-  if (support != null) values.push(support);
-  if (resistance != null) values.push(resistance);
+  const top = 14;
+  const bottom = 34;
+  const series = [points.map((point) => point.primary), points.map((point) => point.benchmark)];
+  const values = [100, ...series.flat()];
   const rawMin = Math.min(...values);
   const rawMax = Math.max(...values);
-  const padding = Math.max((rawMax - rawMin) * 0.08, rawMax * 0.005);
+  const padding = Math.max((rawMax - rawMin) * 0.12, 1);
   const min = rawMin - padding;
   const max = rawMax + padding;
-  const x = (index: number) => left + (index / (candles.length - 1)) * (width - left - right);
+  const x = (index: number) => left + (index / (points.length - 1)) * (width - left - right);
   const y = (value: number) => top + ((max - value) / (max - min || 1)) * (height - top - bottom);
-  const path = (series: Array<number | null>) => series
-    .map((value, index) => value == null ? "" : `${index === 0 || series[index - 1] == null ? "M" : "L"}${x(index).toFixed(1)},${y(value).toFixed(1)}`)
-    .filter(Boolean)
+  const path = (values: number[]) => values
+    .map((value, index) => `${index === 0 ? "M" : "L"}${x(index).toFixed(1)},${y(value).toFixed(1)}`)
     .join(" ");
-  const closePath = path(candles.map((candle) => candle.close));
-  const areaPath = `${closePath} L${x(candles.length - 1)},${height - bottom} L${x(0)},${height - bottom} Z`;
   const ticks = Array.from({ length: 5 }, (_, index) => min + ((max - min) * index) / 4);
-  const dateIndexes = [...new Set([0, Math.floor((candles.length - 1) / 2), candles.length - 1])];
+  const dateIndexes = [...new Set([0, Math.floor((points.length - 1) / 2), points.length - 1])];
 
   return (
     <div className="overflow-x-auto">
-      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto min-w-[680px] w-full" role="img" aria-label="Daily closing price chart with 20-day and 50-day moving averages">
-        <defs>
-          <linearGradient id="index-area" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#1d7a54" stopOpacity="0.22" />
-            <stop offset="100%" stopColor="#1d7a54" stopOpacity="0.01" />
-          </linearGradient>
-        </defs>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-auto min-w-[680px] w-full" role="img" aria-label={`${symbol} and Nifty 50 daily relative performance, rebased to 100`}>
         {ticks.map((tick) => (
           <g key={tick}>
             <line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} style={{ stroke: "var(--chart-grid)" }} strokeDasharray="4 5" />
-            <text x={left - 9} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="#64747b">{formatPrice(tick)}</text>
+            <text x={left - 9} y={y(tick) + 4} textAnchor="end" fontSize="11" fill="#64747b">{formatPercent(tick - 100)}</text>
           </g>
         ))}
-        {support != null && (
-          <line x1={left} x2={width - right} y1={y(support)} y2={y(support)} stroke="#d6911d" strokeDasharray="7 5" />
-        )}
-        {resistance != null && (
-          <line x1={left} x2={width - right} y1={y(resistance)} y2={y(resistance)} stroke="#d94a4a" strokeDasharray="7 5" />
-        )}
-        <path d={areaPath} fill="url(#index-area)" />
-        <path d={closePath} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth="3" strokeLinejoin="round" />
-        <path d={path(ma20)} fill="none" stroke="#d6911d" strokeWidth="1.8" />
-        <path d={path(ma50)} fill="none" stroke="#6674c8" strokeWidth="1.8" />
+        <line x1={left} x2={width - right} y1={y(100)} y2={y(100)} stroke="#94a3b8" strokeDasharray="5 5" />
+        <path d={path(series[0])} fill="none" style={{ stroke: "var(--accent)" }} strokeWidth="2.5" />
+        <path d={path(series[1])} fill="none" stroke="#6674c8" strokeWidth="2" />
         {dateIndexes.map((index) => (
-          <text key={index} x={x(index)} y={height - 15} textAnchor={index === 0 ? "start" : index === candles.length - 1 ? "end" : "middle"} fontSize="11" fill="#64747b">
-            {dateLabel(candles[index].t)}
+          <text key={index} x={x(index)} y={height - 10} textAnchor={index === 0 ? "start" : index === points.length - 1 ? "end" : "middle"} fontSize="11" fill="#64747b">
+            {dateLabel(points[index].t)}
           </text>
         ))}
       </svg>
@@ -138,18 +113,18 @@ function IndexChart({ candles, support, resistance }: {
 }
 
 export function IndexAnalysisPage({ symbol }: { symbol: string }) {
-  const [range, setRange] = useState<(typeof RANGES)[number]>(RANGES[2]);
   const [mode, setMode] = useState<"completed" | "live">("completed");
   const contextState = useIndexContext(mode);
   const indexState = useIndexQuotes();
-  const history = useDailyCandles([symbol], 300);
+  const history = useDailyCandles(symbol === "NIFTY50" ? [symbol] : [symbol, "NIFTY50"], 300);
+  const benchmarkCandles = history.NIFTY50 ?? [];
   const quote = indexState.quotes.find((item) => item.symbol === symbol);
-  const allCandles = useMemo(
-    () => mergeQuoteIntoCandles(history[symbol] ?? [], quote),
-    [history, quote, symbol],
-  );
+  const chartCandles = history[symbol] ?? [];
   const analysis = contextState.context?.analysis[symbol];
-  const visibleCandles = allCandles.slice(-range.sessions);
+  const chartLevels = [
+    ...(analysis?.support != null ? [{ label: "20-session support", value: analysis.support, color: "#d6911d" }] : []),
+    ...(analysis?.resistance != null ? [{ label: "20-session resistance", value: analysis.resistance, color: "#d94a4a" }] : []),
+  ];
   const option = INDEX_OPTIONS.find((item) => item.symbol === symbol)!;
 
   return (
@@ -198,30 +173,37 @@ export function IndexAnalysisPage({ symbol }: { symbol: string }) {
       <section className="rounded-2xl border border-border bg-white p-4 shadow-sm sm:p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-black">Daily price chart</h2>
-            <div className="mt-1 flex flex-wrap gap-4 text-xs font-semibold text-muted">
-              <span className="text-accent">● Close</span>
-              <span className="text-amber-600">● 20-day average</span>
-              <span className="text-indigo-500">● 50-day average</span>
-              <span>Dashed: 20-session levels</span>
-            </div>
-          </div>
-          <div className="flex rounded-xl bg-slate-100 p-1">
-            {RANGES.map((item) => (
-              <button
-                key={item.label}
-                type="button"
-                onClick={() => setRange(item)}
-                className={`rounded-lg px-3 py-1.5 text-xs font-black ${
-                  range.label === item.label ? "bg-white text-accent shadow-sm" : "text-muted"
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
+            <h2 className="text-xl font-black">Interactive technical chart</h2>
+            <p className="mt-1 text-xs text-muted">
+              Historical daily OHLC · quote and provisional analysis update separately · 20/50/200-bar averages · RSI/MACD · no index volume.
+              {symbol === "NIFTY50" ? " Nifty 50 is the comparison benchmark." : symbol === "INDIAVIX" ? " VIX comparison below is volatility context, not equity performance." : " Compare performance with Nifty 50 below."}
+            </p>
           </div>
         </div>
-        <IndexChart candles={visibleCandles} support={analysis?.support ?? null} resistance={analysis?.resistance ?? null} />
+        <div className="mt-4">
+          <ProChart
+            candles={chartCandles}
+            levels={chartLevels}
+            symbol={symbol}
+            volumeAvailable={false}
+          />
+        </div>
+        {symbol !== "NIFTY50" && (
+          <div className="mt-6 border-t border-border pt-5">
+            <div className="mb-3">
+              <h3 className="text-lg font-black">{symbol === "INDIAVIX" ? "Volatility movement vs Nifty 50" : "Relative performance vs Nifty 50"}</h3>
+              <p className="mt-1 text-xs text-muted">
+                Daily close-to-close · both series rebased to 100 on the first shared session · {symbol === "INDIAVIX" ? "risk context only, not a directional signal." : "comparison context only, not a trade signal."}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-4 text-xs font-semibold text-muted">
+                <span className="text-accent">● {symbol}</span>
+                <span className="text-indigo-500">● Nifty 50</span>
+                <span>Dashed: unchanged from the shared start</span>
+              </div>
+            </div>
+            <IndexBenchmarkComparison candles={chartCandles} benchmark={benchmarkCandles} symbol={symbol} />
+          </div>
+        )}
       </section>
 
       <div className="flex flex-wrap gap-2" aria-label="Analysis candle mode">

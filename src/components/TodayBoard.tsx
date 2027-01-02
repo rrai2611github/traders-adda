@@ -285,6 +285,7 @@ const TAG: Record<PickTag, { label: string; chip: string; note: string }> = {
 function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
   const { data, message, failed } = useWeeklyTop5();
   const results = useResultsDates();
+  const resultsData = results.status === "available" ? results.data : null;
   const nifty = useNiftyTrend();
   const picks = useMemo(() => buildTopPicks(rows, data?.picks ?? []), [rows, data]);
   const buyable = picks.filter((p) => p.tag === "ready" || p.tag === "broke");
@@ -317,8 +318,8 @@ function TopPicksSection({ rows }: { rows: ReadonlyArray<ScanRow> }) {
           <ul className="top-picks-grid grid gap-3">
             {picks.map((p) => {
               const waits = p.tag === "watch" || p.tag === "extended";
-              const days = results?.dates[p.symbol] ? daysUntil(results.dates[p.symbol], results.today) : null;
-              const analysis = analysePick(p, { breadth50: data?.breadth50 ?? null, resultsInDays: results ? days : undefined, niftyAbove200: nifty ? nifty.above : undefined, niftyPercent: nifty?.percent });
+              const days = resultsData?.dates[p.symbol] ? daysUntil(resultsData.dates[p.symbol], resultsData.today) : null;
+              const analysis = analysePick(p, { breadth50: data?.breadth50 ?? null, resultsInDays: resultsData ? days : undefined, niftyAbove200: nifty ? nifty.above : undefined, niftyPercent: nifty?.percent });
               const isBuyable = p.tag === "ready" || p.tag === "broke";
               const saved = callData?.calls[p.symbol] ?? null;
               const call = isBuyable ? saved?.call ?? null : null;

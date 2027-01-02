@@ -7,9 +7,11 @@ import { PlanRehearsal } from "./PlanRehearsal";
 import { FundamentalsPanel } from "./FundamentalsPanel";
 import { useDailyCandles } from "@/hooks/useDailyCandles";
 import { useFyersChartCandles } from "@/hooks/useFyersChartCandles";
+import { useResultsDates, type ResultsDatesState } from "@/hooks/useResultsDates";
 import type { ScreenScan } from "@/hooks/useScreenScan";
 import { formatPercent, formatPrice } from "@/lib/format";
 import { isFnO } from "@/lib/market/indexUniverses";
+import { daysUntil, RESULTS_DATES_WINDOW_DAYS } from "@/lib/market/boardMeetings";
 import type { Quote } from "@/lib/market/types";
 import { quoteSourceLabel } from "@/lib/market/quoteQuality";
 import { formatDataAsOf } from "@/lib/screen/signalTrust";
@@ -98,6 +100,103 @@ function Card({ title, subtitle, children, action }: { title: string; subtitle?:
         {action}
       </div>
       {children}
+    </section>
+  );
+}
+
+const NSE_RESULTS_CALENDAR_URL = "https://www.nseindia.com/companies-listing/corporate-filings-board-meetings";
+
+function formatCalendarDate(date: string): string {
+  return new Intl.DateTimeFormat("en-IN", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${date}T00:00:00Z`));
+}
+
+function formatCalendarRefresh(updatedAt: number): string {
+  return `${new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "Asia/Kolkata",
+  }).format(new Date(updatedAt))} IST`;
+}
+
+function ResultsCalendarCard({ symbol, state }: { symbol: string; state: ResultsDatesState }) {
+  const shell = "rounded-2xl border p-4 shadow-sm";
+
+  if (state.status === "loading") {
+    return (
+      <section aria-label="Results calendar" className={`${shell} border-border bg-surface`}>
+        <h3 className="text-sm font-black text-foreground">Results calendar</h3>
+        <p role="status" className="mt-1 text-xs text-muted">Checking the NSE results board-meeting calendar…</p>
+      </section>
+    );
+  }
+
+  if (state.status === "unavailable") {
+    return (
+      <section aria-label="Results calendar" className={`${shell} border-amber-200 bg-amber-50/70`}>
+        <h3 className="text-sm font-black text-amber-950">Results calendar unavailable</h3>
+        <p role="alert" className="mt-1 text-xs leading-5 text-amber-900">
+          {state.error} Check the latest exchange filing before relying on event timing.
+        </p>
+        <a href={NSE_RESULTS_CALENDAR_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-bold text-amber-900 underline">
+          Verify on NSE ↗
+        </a>
+      </section>
+    );
+  }
+
+  const { data, refreshError, stale } = state;
+  const date = data.dates[symbol] ?? null;
+  const days = date ? daysUntil(date, data.today) : null;
+  const dateLabel = date ? formatCalendarDate(date) : null;
+  const refreshedAt = formatCalendarRefresh(data.updatedAt);
+
+  return (
+    <section aria-label="Results calendar" className={`${shell} ${stale || refreshError ? "border-amber-200 bg-amber-50/70" : "border-border bg-surface"}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-black uppercase tracking-[0.14em] text-muted">NSE corporate calendar</p>
+          <h3 className="mt-0.5 text-sm font-black text-foreground">Results board meeting</h3>
+        </div>
+        {date && days != null && (
+          <span className="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-1 text-[11px] font-black text-sky-800">
+            {days === 0 ? "Scheduled today" : days < 0 ? "Listed date passed" : `In ${days} day${days === 1 ? "" : "s"}`}
+          </span>
+        )}
+      </div>
+
+      {date && dateLabel ? (
+        <div className="mt-3">
+          <time dateTime={date} className="font-mono text-lg font-black tabular-nums text-foreground">{dateLabel}</time>
+          <p className="mt-1 text-xs leading-5 text-muted">This is the scheduled board-meeting date for a filing that mentions results; it is not a guaranteed results-release time.</p>
+        </div>
+      ) : (
+        <p className="mt-3 rounded-xl border border-border bg-raised px-3 py-2 text-xs leading-5 text-muted">
+          No results-related meeting is listed for {symbol} in the next {RESULTS_DATES_WINDOW_DAYS} days. This does not confirm that no results are due.
+        </p>
+      )}
+
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border/70 pt-2">
+        <p className="text-[10px] leading-4 text-muted">Calendar last fetched {refreshedAt}.</p>
+        <a href={NSE_RESULTS_CALENDAR_URL} target="_blank" rel="noopener noreferrer" className="text-xs font-bold text-accent underline underline-offset-2">
+          Verify on NSE ↗
+        </a>
+      </div>
+      {(stale || refreshError) && (
+        <p role="status" className="mt-2 text-[11px] leading-4 text-amber-900">
+          {refreshError
+            ? `Calendar refresh failed: ${refreshError}. Showing the last successful snapshot.`
+            : "This calendar snapshot is older than six hours. Verify the latest NSE filing."}
+        </p>
+      )}
     </section>
   );
 }
@@ -227,6 +326,7 @@ export function StockDetailDrawer({
   const [linkCopiedFor, setLinkCopiedFor] = useState<string | null>(null);
   const linkCopied = linkCopiedFor === symbol;
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const resultsCalendar = useResultsDates();
   const history = useDailyCandles([symbol], CHART_HISTORY_SESSIONS);
   const candles = useMemo(() => history[symbol] ?? [], [history, symbol]);
   // Chart only: Fyers candles when logged in; ratings and levels stay on the scan's data.
@@ -236,6 +336,7 @@ export function StockDetailDrawer({
   const row = useMemo(() => scan?.rows.find((item) => item.symbol === symbol) ?? null, [scan, symbol]);
   const extraRows = useMemo(() => (scan?.extraRows ?? []).filter((item) => item.symbol === symbol), [scan, symbol]);
   const breadthPercent = useMemo(() => movingAverageBreadth(scan?.rows ?? [], "vs50").percent, [scan]);
+  const marketSetup = setupStatus(breadthPercent);
   const signal = useMemo(() => row ? canonicalBuyStatus({ row, breadthPercent, horizon }) : null, [breadthPercent, horizon, row]);
   const shortStatus = useMemo(() => row ? resolveShortStatus(row, breadthPercent).status : null, [breadthPercent, row]);
   const confluence = useMemo(() => stockConfluence(symbol, row, extraRows, scanners, rsiEdge), [extraRows, row, rsiEdge, scanners, symbol]);
@@ -370,7 +471,7 @@ export function StockDetailDrawer({
         aria-label={`${symbol} stock details`}
         className="drawer-panel flex h-[100dvh] w-full flex-col overflow-hidden rounded-t-2xl bg-[#f4f7f6] shadow-[0_-20px_70px_rgba(15,23,42,0.32)] sm:h-full sm:w-[min(1020px,94vw)] sm:rounded-none sm:shadow-[-30px_0_80px_rgba(15,23,42,0.35)]"
       >
-        <header className="stock-detail-header shrink-0 bg-gradient-to-r from-slate-950 to-slate-800 px-3 py-3 text-white sm:px-6 sm:py-5">
+        <header className="stock-detail-header shrink-0 border-b border-white/10 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-800 px-3 py-3 text-white sm:px-6 sm:py-5">
           <div className="mx-auto mb-2 h-1 w-9 rounded-full bg-white/30 sm:hidden" aria-hidden />
           <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap sm:gap-4">
             <div className="flex min-w-0 flex-1 basis-[200px] items-center gap-4">
@@ -477,34 +578,38 @@ export function StockDetailDrawer({
           ) : (
             <p className="mt-2 text-xs text-slate-400">Data as of {priceDataAsOf}{scan?.sessionDateKey ? ` · Scan session ${scan.sessionDateKey}` : ""}.</p>
           )}
-          <div className="mt-3 flex flex-wrap gap-2">
-            <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Summarize ${symbol} setup`)}`} className="rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-100 hover:bg-emerald-500/20">Ask assistant</a>
-            <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`What are the main risks for ${symbol}?`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Risks</a>
-            <a href={`/assistant?symbol=${encodeURIComponent(symbol)}&q=${encodeURIComponent(`Show entry, stop and exit for ${symbol}`)}`} className="rounded-xl border border-slate-600 px-3 py-2 text-xs font-bold text-slate-200 hover:bg-slate-800">Entry / stop / exit</a>
-          </div>
           {telegramResult && <p role={telegramResult.kind === "error" ? "alert" : "status"} className={`mt-2 text-xs ${telegramResult.kind === "error" ? "text-rose-300" : "text-emerald-300"}`}>{telegramResult.message}</p>}
-          <p className="mt-2 text-[11px] text-slate-300">Research only — no orders, no guaranteed outcomes. Answers use approved app data, never an LLM.</p>
         </header>
 
         <div className="stock-detail-scroll p-3 sm:p-5">
-          <div className="workspace-tabs sticky top-0 z-20 mb-4 rounded-xl border border-border bg-raised/95 p-1 shadow-sm backdrop-blur sm:flex sm:flex-wrap sm:items-center sm:gap-1">
-            <div className="flex gap-1 overflow-x-auto overscroll-x-contain">
+          <nav aria-label="Stock detail sections" className="workspace-tabs sticky top-0 z-20 mb-4 space-y-2 rounded-2xl border border-border bg-raised/95 p-2 shadow-sm backdrop-blur">
+            <div className="grid grid-cols-4 gap-1">
               {([
-                ["plan", "Decision"],
+                ["plan", "Plan"],
                 ["chart", "Chart"],
                 ["overview", "Quick read"],
                 ["research", "Research"],
               ] as const).map(([key, label]) => (
-                <button key={key} type="button" onClick={() => setTab(key)} aria-pressed={tab === key} className="shrink-0 rounded-lg px-3 py-2 text-xs font-bold transition">{label}</button>
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setTab(key)}
+                  aria-pressed={tab === key}
+                  className="min-w-0 rounded-lg px-1.5 py-2 text-[10px] font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:px-3 sm:text-xs"
+                >
+                  {label}
+                </button>
               ))}
             </div>
-            <div className="mt-1 flex max-w-full items-center gap-2 overflow-x-auto px-1 text-[11px] sm:ml-auto sm:mt-0 sm:flex-wrap sm:overflow-visible">
+            <div className="flex flex-wrap gap-1.5 border-t border-border px-1 pt-2 text-[10px] sm:text-[11px]">
               <span className="rounded-full border border-border bg-surface px-2.5 py-1 font-semibold text-muted">{quote ? "Quote snapshot" : row ? "Scan snapshot" : "Daily close history"}</span>
-              <span className={`rounded-full border px-2.5 py-1 font-semibold ${setupStatus(breadthPercent).allowed ? "tile-good text-up" : "tile-bad text-down"}`}>Gate {setupStatus(breadthPercent).allowed ? "open" : "blocked"}</span>
+              <span className={`rounded-full border px-2.5 py-1 font-semibold ${marketSetup.breadthOk == null ? "tile-neutral text-muted" : marketSetup.allowed ? "tile-good text-up" : "tile-bad text-down"}`}>
+                Market gate {marketSetup.breadthOk == null ? "unavailable" : marketSetup.allowed ? "open" : "blocked"}
+              </span>
               {row && signal && !row.dataIssue && <span title="Horizon-specific research checklist; separate from the primary Trade plan." className={`rounded-full border px-2.5 py-1 font-semibold ${signal.status.key === "buy-ready" ? "tile-good text-up" : signal.status.key === "watch" ? "tile-warn text-warn" : signal.status.key === "extended" ? "tile-neutral text-accent" : "tile-bad text-down"}`}>Research · {activeHorizon.label}: {signal.status.label}</span>}
               {row?.dataIssue && <span className="rounded-full border border-amber-200 bg-amber-50 px-2.5 py-1 font-semibold text-amber-800">Data not fresh</span>}
             </div>
-          </div>
+          </nav>
           <p className="ui-note mb-4 text-xs">Research only. The decision and chart are rule-based checks on app data, not investment advice; validate prices and place orders in your own broker.</p>
 
           <div className="space-y-4">
@@ -578,8 +683,9 @@ export function StockDetailDrawer({
           </>}
 
           {tab === 'plan' && <>
-            <TradePlanCard key={symbol} symbol={symbol} stockName={row?.name} onPlanChange={onPlanChange} />
-            {row && <TradeChecklist row={row} candles={candles} />}
+            <ResultsCalendarCard symbol={symbol} state={resultsCalendar} />
+            <TradePlanCard key={symbol} symbol={symbol} stockName={row?.name} onPlanChange={onPlanChange} resultsCalendar={resultsCalendar} />
+            {row && <TradeChecklist row={row} candles={candles} resultsCalendar={resultsCalendar} />}
             <FundamentalsPanel symbol={symbol} sector={sector} />
             <details className="rounded-xl border border-slate-200 bg-white p-4">
               <summary className="cursor-pointer text-xs font-bold text-slate-700">Historical simulation — not a current trade plan</summary>

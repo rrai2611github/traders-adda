@@ -7,7 +7,7 @@ import { formatPrice } from "@/lib/format";
 import { useAccountSize } from "@/hooks/useAccountSize";
 import { useBreadth } from "@/hooks/useBreadth";
 import { useNiftyTrend } from "@/hooks/useNiftyTrend";
-import { useResultsDates } from "@/hooks/useResultsDates";
+import type { ResultsDatesState } from "@/hooks/useResultsDates";
 import { daysUntil } from "@/lib/market/boardMeetings";
 import { checkOrder, verdictLine } from "@/lib/risk/riskGate";
 import { setupStatus } from "@/lib/screen/setupGate";
@@ -78,10 +78,11 @@ function useHeldPositions(): Array<{ symbol: string; quantity: number; last: num
   return held;
 }
 
-export function TradePlanCard({ symbol, stockName, onPlanChange }: {
+export function TradePlanCard({ symbol, stockName, onPlanChange, resultsCalendar }: {
   symbol: string;
   stockName?: string;
   onPlanChange?: (symbol: string, plan: TradePlan | null) => void;
+  resultsCalendar: ResultsDatesState;
 }) {
   const [data, setData] = useState<PlanResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +125,7 @@ export function TradePlanCard({ symbol, stockName, onPlanChange }: {
   const plan: TradePlan | null = useMemo(() => (data ? buildTradePlan(data.inputs, { capital, riskPercent: risk }, { kind: "percent", percent: 12 }) : null), [data, capital, risk]);
   const { data: breadth } = useBreadth();
   const nifty = useNiftyTrend();
-  const results = useResultsDates();
+  const results = resultsCalendar.status === "available" ? resultsCalendar.data : null;
   const held = useHeldPositions();
 
   useEffect(() => {

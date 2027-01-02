@@ -102,6 +102,7 @@ const INTRADAY_KEYS = Object.keys(INTRADAY_TIMEFRAMES) as IntradayTimeframe[];
 const tfShortOf = (tf: Timeframe) => (isIntradayTimeframe(tf) ? INTRADAY_TIMEFRAMES[tf].short : tf === "D" ? "1D" : tf === "W" ? "1W" : "1M");
 const tfNameOf = (tf: Timeframe) => (isIntradayTimeframe(tf) ? INTRADAY_TIMEFRAMES[tf].label : tf === "D" ? "daily" : tf === "W" ? "weekly" : "monthly");
 const RANGES = [
+  { label: "1M", months: 1 },
   { label: "3M", months: 3 },
   { label: "6M", months: 6 },
   { label: "1Y", months: 12 },
@@ -245,12 +246,14 @@ function pivotSource(candles: Candle[], timeframe: Timeframe, bars: Candle[]): {
   return { bar, label: timeframe === "D" ? `week of ${dateLabel(bar.t, "D")}` : dateLabel(bar.t, "M") };
 }
 
-export function ProChart({ candles, levels: levelsProp, symbol, intraday = false }: {
+export function ProChart({ candles, levels: levelsProp, symbol, intraday = false, volumeAvailable = true }: {
   candles: Candle[];
   levels: ChartLevel[];
   symbol: string;
   /** Fyers is connected, so intraday timeframes can be offered. */
   intraday?: boolean;
+  /** Index price history has no traded-volume series. */
+  volumeAvailable?: boolean;
 }) {
   // Live scan polls hand us a fresh array every few seconds; rebuild the chart only when the values change.
   const levelsKey = JSON.stringify(levelsProp);
@@ -485,7 +488,7 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
       ],
     });
 
-    if (settings.on.volume) {
+    if (settings.on.volume && volumeAvailable) {
       const vol = chart.addSeries(HistogramSeries, { priceScaleId: "volume", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
       vol.priceScale().applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
       vol.setData(bars.map((b) => ({ time: time(b.t), value: b.volume, color: b.close >= b.open ? "rgba(8,153,129,0.35)" : "rgba(242,54,69,0.35)" })));
@@ -719,7 +722,7 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
     };
     // paneKeys is derived from settings.on, which is already a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bars, ind, patterns, arbm, pivots, range, resetNonce, settings, sr, symbol, themeVersion, drawings, pending, tf, intradayTf]);
+  }, [bars, ind, patterns, arbm, pivots, range, resetNonce, settings, sr, symbol, themeVersion, drawings, pending, tf, intradayTf, volumeAvailable]);
 
   // Plan levels move with the live price, so they are patched onto the existing series instead of rebuilding the chart.
   useEffect(() => {
@@ -800,9 +803,15 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
   if (candles.length < 2) {
     return (
       <div className="flex h-[380px] flex-col items-center justify-center gap-3 rounded-2xl border border-slate-200 bg-slate-50">
-        <div className="h-2 w-48 animate-pulse rounded-full bg-slate-200" />
-        <div className="h-2 w-32 animate-pulse rounded-full bg-slate-200" />
-        <span className="text-xs font-semibold text-slate-400">Loading daily history…</span>
+        {candles.length === 0 && (
+          <>
+            <div className="h-2 w-48 animate-pulse rounded-full bg-slate-200" />
+            <div className="h-2 w-32 animate-pulse rounded-full bg-slate-200" />
+          </>
+        )}
+        <span className="text-center text-xs font-semibold text-slate-500">
+          {candles.length === 0 ? "Loading daily history…" : "Not enough price history yet; at least two candles are needed to draw a chart."}
+        </span>
       </div>
     );
   }
@@ -915,7 +924,7 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
 
       <div className="mb-2 flex flex-wrap items-center gap-1.5" role="group" aria-label="Indicators">
         <span className="text-[10.5px] font-black uppercase tracking-[0.14em] text-slate-400">Overlays</span>
-        {OVERLAYS.map((t) => (
+        {OVERLAYS.filter((t) => t.key !== "volume" || volumeAvailable).map((t) => (
           <button key={t.key} type="button" title={t.hint} onClick={() => toggle(t.key)} aria-pressed={settings.on[t.key]} className={chip(settings.on[t.key])}>
             {settings.on[t.key] ? "✓ " : ""}{t.label}
           </button>
@@ -960,7 +969,7 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
             )}
             <span className="font-sans text-slate-400">{dateLabel(active.t, tf)}</span>
           </div>
-          {settings.on.volume && (
+          {settings.on.volume && volumeAvailable && (
             <LegendRow name="Vol" onRemove={() => toggle("volume")}>
               <b className={barTone}>{formatVolume(active.volume)}</b>
             </LegendRow>
