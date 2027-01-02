@@ -375,10 +375,13 @@ export function CommandCenter({
   return (
     <WorkspaceFrame id={view} bare={view === "today"} className="scroll-mt-28">
       {view !== "today" && <WorkspaceHero
-        eyebrow={`Daily briefing${session ? ` · ${session}` : ""}`}
-        title={view === "metrics" ? METRIC_LABELS[metric] : research ? "Stock research & session changes" : "Find ideas"}
+        eyebrow={research ? `Research desk${session ? ` · ${session}` : ""}` : `Daily briefing${session ? ` · ${session}` : ""}`}
+        title={view === "metrics" ? METRIC_LABELS[metric] : research ? "Market context & stock ideas" : "Find ideas"}
         icon="today"
-        description="Watchlists and screening context, not investment advice or the tested Top Picks list."
+        description={research
+          ? "Explore market participation, relative leaders, checklist ideas and sector or breakout activity. Research context only — separate from Today’s Picks and trade approval."
+          : "Watchlists and screening context, not investment advice or the tested Top Picks list."}
+        featured={research}
         action={<button type="button" onClick={() => onNavigate("today")} className="rounded-xl border border-border bg-surface px-4 py-2 text-sm font-bold text-foreground">Back to Today</button>}
       />}
 
@@ -498,8 +501,89 @@ export function CommandCenter({
           )}
         </section>}
 
-        {research && <details open className="dashboard-details">
-          <summary><span className="dashboard-detail-icon"><NavIcon name="signals" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Stock research & session changes</span><span className="mt-1 block text-xs font-normal text-muted">Long / short ideas, confluence, sectors and breakout activity · not a recommendation list</span></span><NavIcon name="chevron-down" /></summary>
+        {research && <div className="space-y-4">
+          <section aria-label="Market snapshot for research" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <article className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="stat-label">Market regime</span>
+                <span className={`rounded-full border px-2.5 py-1 text-[10px] font-black uppercase tracking-wide ${loading ? "border-border bg-raised text-muted" : styles.pill}`}>
+                  {loading ? "Loading" : regime.label}
+                </span>
+              </div>
+              <p className="mt-3 text-xs leading-5 text-muted">A summary of broad participation, not a rating for any individual stock.</p>
+            </article>
+
+            <article className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <span className="stat-label">Moving-average breadth</span>
+              <div className="mt-3 flex items-end gap-4">
+                <div>
+                  <div className="font-mono text-2xl font-black tabular-nums text-foreground">{loading || regime.breadth50 == null ? "—" : `${regime.breadth50}%`}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Above 50 DMA</div>
+                </div>
+                <div className="pb-0.5">
+                  <div className="font-mono text-sm font-black tabular-nums text-foreground">{loading || regime.breadth200 == null ? "—" : `${regime.breadth200}%`}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Above 200 DMA</div>
+                </div>
+              </div>
+            </article>
+
+            <article className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <span className="stat-label">Daily advance / decline</span>
+              <div className="mt-3 flex items-end gap-5">
+                <div>
+                  <div className="font-mono text-2xl font-black tabular-nums text-emerald-700">{loading ? "—" : regime.advancing}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Advancing</div>
+                </div>
+                <div>
+                  <div className="font-mono text-2xl font-black tabular-nums text-rose-700">{loading ? "—" : regime.declining}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Declining</div>
+                </div>
+              </div>
+            </article>
+
+            <article className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+              <span className="stat-label">Long checklist · {HORIZONS.find((item) => item.key === horizon)!.label}</span>
+              <div className="mt-3 flex items-end gap-5">
+                <div>
+                  <div className="font-mono text-2xl font-black tabular-nums text-emerald-700">{loading ? "—" : buyReady}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Buy ready</div>
+                </div>
+                <div>
+                  <div className="font-mono text-2xl font-black tabular-nums text-sky-700">{loading ? "—" : buyWatch}</div>
+                  <div className="text-[10px] font-bold uppercase tracking-wide text-muted">Watch</div>
+                </div>
+              </div>
+              <p className="mt-2 text-[10px] leading-4 text-muted">Current rules and market context; not Today’s Picks.</p>
+            </article>
+          </section>
+
+          <section aria-labelledby="research-shortcuts-title" className="rounded-2xl border border-border bg-surface p-4 shadow-sm">
+            <div className="mb-3">
+              <h3 id="research-shortcuts-title" className="text-sm font-black text-foreground">Research shortcuts</h3>
+              <p className="mt-1 text-xs text-muted">Move from market context to focused discovery and evidence.</p>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+              {([
+                ["Relative leaders", "RS-led discovery, independent of breadth", "screener"],
+                ["Scanner directory", "Browse setup rules and scanner results", "directory"],
+                ["Sector map", "Compare participation across NSE sectors", "sectors"],
+                ["Breakout activity", "Review new, failed and completed moves", "breakouts"],
+              ] as const).map(([title, description, target]) => (
+                <button
+                  key={target}
+                  type="button"
+                  onClick={() => onNavigate(target)}
+                  className="group rounded-xl border border-border bg-surface-raised/60 px-3.5 py-3 text-left transition hover:-translate-y-0.5 hover:border-accent hover:bg-surface hover:shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  <span className="block text-xs font-black text-foreground">{title}<span className="ml-1.5 text-accent transition group-hover:translate-x-0.5">→</span></span>
+                  <span className="mt-1 block text-[11px] leading-4 text-muted">{description}</span>
+                </button>
+              ))}
+            </div>
+          </section>
+
+          <details open className="dashboard-details">
+          <summary><span className="dashboard-detail-icon"><NavIcon name="signals" /></span><span className="min-w-0 flex-1"><span className="block font-bold">Idea boards &amp; session activity</span><span className="mt-1 block text-xs font-normal text-muted">Breadth comparison, long / short ideas, confluence, sectors and breakout changes · research only</span></span><NavIcon name="chevron-down" /></summary>
           <div className="space-y-4 border-t border-border p-3 sm:p-4">
         <section aria-label="Research breadth comparison" className="overflow-hidden rounded-2xl border border-border bg-surface shadow-sm">
           <div className="flex flex-col gap-4 bg-gradient-to-r from-[#0b1a34] via-slate-900 to-slate-800 p-4 text-white sm:flex-row sm:items-center sm:justify-between sm:p-5">
@@ -772,7 +856,8 @@ export function CommandCenter({
           </Panel>
         </div>
           </div>
-        </details>}
+          </details>
+        </div>}
 
         {view === "directory" && <>
           <section aria-label="Research tasks" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">

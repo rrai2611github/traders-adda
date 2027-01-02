@@ -18,7 +18,7 @@ if (!CHROME) { console.error("Google Chrome was not found. Set CHROME_PATH to it
 const WIDTHS = [["desktop", 1280, 900], ["phone", 390, 844]];
 const PAGES = [
   { path: "/", name: "home", wait: 4000, expect: ["my positions", "live strategy check", "strategy health", "top picks"] },
-  { path: "/#research", name: "research", wait: 4000, expect: ["compare long ideas without the breadth filter", "open relative leaders", "counterfactual"] },
+  { path: "/#research", name: "research", wait: 4000, expect: ["market context & stock ideas", "research shortcuts", "compare long ideas without the breadth filter", "open relative leaders", "counterfactual"] },
   { path: "/#stock-screener", name: "stock-screener", wait: 3500, expect: ["custom screener", "relative leaders", "breadth-independent research", "current candidates"] },
   { path: "/positions", name: "positions", wait: 2500, expect: ["portfolio", "add a position", "open positions", "practice strategy"] },
   { path: "/tracker", name: "tracker", wait: 3500, expect: ["live strategy check"] },
