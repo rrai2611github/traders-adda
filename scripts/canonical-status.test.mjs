@@ -18,6 +18,18 @@ const AT = Date.parse("2026-05-20T04:00:00.000Z");
 const DAY = "2026-05-20";
 const BREADTH = 60;
 const NO_TOP_PICKS = { breadth50: BREADTH, picks: [] };
+const APP_PICK = {
+  symbol: "AAA",
+  tag: "broke",
+  buy: 100,
+  stop: 88,
+  analysis: {
+    status: "Buy now",
+    headline: "Buy plan ready: it just broke out.",
+    plan: { stopPercent: 12, targets: null },
+  },
+};
+const APP_PICKS = { breadth50: BREADTH, picks: [APP_PICK] };
 
 const base = {
   key: "AAA",
@@ -115,12 +127,10 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   assert.equal(shortCall.target1, canonical.plan.target1);
   assert.equal(shortCall.target2, canonical.plan.target2);
 
-  const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA", NO_TOP_PICKS);
-  assert.match(brief, /🟢 <b>Short term checklist: Buy ready<\/b>/);
-  assert.match(brief, new RegExp(`Entry ₹${canonical.plan.entry.toFixed(2)}`));
-  assert.match(brief, new RegExp(`Stop ₹${canonical.plan.stop.toFixed(2)}`));
-  assert.match(brief, new RegExp(`T1 ₹${canonical.plan.target1.toFixed(2)}`));
-  assert.match(brief, new RegExp(`T2 ₹${canonical.plan.target2.toFixed(2)}`));
+  const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA", APP_PICKS);
+  assert.match(brief, /TRADERS ADDA PICK #1/);
+  assert.match(brief, /Buy plan ready: it just broke out/);
+  assert.doesNotMatch(brief, /Short term checklist|Status by horizon|Avoid|reference levels/i);
   assert.match(brief, /https:\/\/t\.me\/TradersAddaByRR/);
   assert.match(brief, /https:\/\/traderspro\.trade\//);
 });
@@ -149,8 +159,8 @@ test("stale rows suppress the plan everywhere and cannot be saved as frozen call
   assert.equal(sameStockStatus(status, resolveBuyStatus(row(), BREADTH, HEADLINE_HORIZON, AT)), false);
   assert.deepEqual(buildDashboardCalls({ rows: [serverRow], breadthPercent: BREADTH, sessionDateKey: DAY, calledAt: AT, isLive: false }), []);
   const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA", NO_TOP_PICKS);
-  assert.match(brief, /No short-term reference plan available/);
-  assert.match(brief, /Data not fresh/);
+  assert.match(brief, /NO TRADERS ADDA PICK TODAY/);
+  assert.doesNotMatch(brief, /Buy plan ready|Short term checklist|Status by horizon/);
   assert.doesNotMatch(brief, /Entry ₹/);
 });
 

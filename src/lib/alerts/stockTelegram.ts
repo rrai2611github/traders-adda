@@ -1,18 +1,11 @@
 import { formatPercent, formatPrice } from "../format.ts";
-import { movingAverageBreadth } from "../screen/breadth.ts";
 import { SETUP_BREADTH_MIN, setupStatus } from "../screen/setupGate.ts";
-import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "../screen/stockStatus.ts";
-import { HORIZON_LABELS, horizonSummaries, horizonSummaryLine } from "../screen/horizonSummary.ts";
-import { HORIZON_BREADTH_MIN } from "../screen/horizonSignal.ts";
-import { TRADE_STATUS } from "../screen/tradeStatus.ts";
 import type { TopPicksPayload } from "../screen/topPicksResults.ts";
 import { escapeHtml } from "./telegram.ts";
 import { tgFooter } from "./telegramFormat.ts";
 
 const rupee = (value: number) => `₹${formatPrice(value)}`;
 const signedPct = (value: number | null | undefined) => value == null ? "N/A" : formatPercent(value);
-const plainPct = (value: number) => `${value > 0 ? "+" : ""}${value.toFixed(2)}%`;
-const cleanSentence = (text: string) => text.trim().replace(/[.]+$/, "");
 
 function structureLabel(stage: import("../../hooks/useScreenScan.ts").ScanRow["stage"]): string {
   if (stage === "climbing") return "Climbing (active breakout 5+ sessions)";
@@ -36,51 +29,25 @@ function formatIstTime(timestamp: number): string {
     .format(timestamp).toUpperCase().replace(/\s/g, " ").trim();
 }
 
-function statusLines(signal: ResolvedBuyStatus, breadth: number | null): string[] {
-  const meta = TRADE_STATUS[signal.key];
-  const breadthText = breadth == null ? "unavailable" : `${breadth}%`;
-  const breadthMin = HORIZON_BREADTH_MIN[signal.horizon];
-  const horizonLabel = HORIZON_LABELS[signal.horizon];
-  const breadthNote = breadth == null
-    ? ""
-    : breadth >= breadthMin
-      ? ` (meets the ${horizonLabel.toLowerCase()} threshold of ${breadthMin}%)`
-      : ` (below the ${horizonLabel.toLowerCase()} threshold of ${breadthMin}%)`;
-  if (signal.dataIssue) {
-    return [
-      `${meta.emoji} <b>${horizonLabel} checklist: ${meta.label}</b> — Data not fresh: ${escapeHtml(cleanSentence(signal.dataIssue))}.`,
-      `⏸ Reference levels are paused until a fresh scan.`,
-    ];
-  }
-  const lines = [
-    `${meta.emoji} <b>${horizonLabel} checklist: ${meta.label}</b> — ${escapeHtml(cleanSentence(signal.detail))}.`,
-    `🌡 Market breadth: ${breadthText}${breadthNote}`,
-  ];
-  lines.push(signal.failed.length
-    ? `❌ Failed checklist: ${escapeHtml(signal.failed.join(", "))}.`
-    : `☑️ ${signal.passed} of ${signal.total} checklist checks pass.`);
-  return lines;
-}
-
 function primaryPlanGateLine(breadth: number | null): string {
   if (breadth == null) {
-    return "🧭 App setup gate: Unavailable; buy eligibility cannot be confirmed.";
+    return "🧭 Traders Adda Picks market gate: Unavailable.";
   }
   const gate = setupStatus(breadth);
-  return `🧭 App setup gate: ${gate.allowed ? "PASSED" : "NOT PASSED"} (${breadth}%; needs ${SETUP_BREADTH_MIN}%). ${gate.allowed ? "See the stock-level Pick verdict above." : "The app says paper-trade only."}`;
+  return `🧭 Traders Adda Picks market gate: ${gate.allowed ? "PASSED" : "NOT PASSED"} (${breadth}%; requires ${SETUP_BREADTH_MIN}%).`;
 }
 
-function tradersAddaPickSection(pick: TopPicksPayload["picks"][number] | undefined): string {
+function tradersAddaPickSection(pick: TopPicksPayload["picks"][number] | undefined, rank: number): string {
   if (!pick) {
-    return "⭐ <b>Traders Adda Picks</b>\nNot listed in the app's current Picks list.";
+    return "⭐ <b>Traders Adda Pick</b>\nNot in today's app Picks list; no Pick plan is shown.";
   }
 
-  const lines = [`⭐ <b>${escapeHtml(pick.analysis.headline)}</b>`];
+  const lines = [`⭐ <b>Traders Adda Pick #${rank} plan</b>\n${escapeHtml(pick.analysis.headline)}`];
   if (pick.buy != null && pick.stop != null) {
     const stopPercent = pick.analysis.plan?.stopPercent ?? ((pick.buy - pick.stop) / pick.buy) * 100;
     const targets = pick.analysis.plan?.targets;
     lines.push(
-      `App plan: Stop −${stopPercent.toFixed(1)}%` +
+      `Pick levels: Buy ${rupee(pick.buy)} · Stop ${rupee(pick.stop)} (−${stopPercent.toFixed(1)}%)` +
       (targets ? ` · T1 ${rupee(targets.t1)} (+${targets.t1Percent}%) · T2 ${rupee(targets.t2)} (+${targets.t2Percent}%)` : "")
     );
   }
@@ -88,14 +55,13 @@ function tradersAddaPickSection(pick: TopPicksPayload["picks"][number] | undefin
 }
 
 function lifecycleNote(stage: import("../../hooks/useScreenScan.ts").ScanRow["stage"]): string {
-  if (stage === "breakout") return "This describes the setup phase, not today's price move or a buy signal.";
-  if (stage === "climbing") return "The breakout has remained active for 5+ sessions under completed-close exit rules. Price can still fall; this is not a buy-zone or buy-ready signal.";
+  if (stage === "breakout" || stage === "climbing") return "Lifecycle label only; the Traders Adda Pick status is above.";
   return "";
 }
 
 /**
- * Stock brief for Telegram. The Traders Adda Pick verdict is shared with the app;
- * horizon checks and reference levels remain separately labeled research.
+ * One app-aligned stock verdict for Telegram. Horizon-based research statuses
+ * are intentionally omitted so they cannot conflict with the Pick decision.
  */
 export function buildStockAnalysisTelegramMessage(
   scan: import("../../hooks/useScreenScan.ts").ScreenScan,
@@ -111,18 +77,13 @@ export function buildStockAnalysisTelegramMessage(
   const pickIndex = topPicks.picks.findIndex((item) => item.symbol === symbol);
   const pick = pickIndex >= 0 ? topPicks.picks[pickIndex] : undefined;
   const pickRank = pickIndex + 1;
-  const breadthRows = (scan.marketRows ?? scan.rows).filter((item) => item.liquid !== false);
-  const breadth = movingAverageBreadth(breadthRows, "vs50").percent;
-  const signal = canonicalBuyStatus({ row, breadthPercent: breadth, horizon: HEADLINE_HORIZON, updatedAt: scan.updatedAt });
-  const plan = signal.plan;
   const asOf = row.quoteTimestamp ?? scan.updatedAt;
   const dateLine = formatIstDate(asOf);
   const timeLine = formatIstTime(asOf);
   const feed = feedLabel(scan);
-  const horizonLabel = HORIZON_LABELS[signal.horizon];
   const headline = pick
     ? `${symbol} — TRADERS ADDA PICK #${pickRank}`
-    : `${symbol} — NOT LISTED IN TRADERS ADDA PICKS`;
+    : `${symbol} — NO TRADERS ADDA PICK TODAY`;
 
   const sections: string[] = [];
 
@@ -132,14 +93,8 @@ export function buildStockAnalysisTelegramMessage(
     `📅 ${escapeHtml(dateLine)} · Price ${rupee(row.price)} (${formatPercent(row.changePercent)}) as of ${escapeHtml(timeLine)} IST · Quote source: ${escapeHtml(feed)}`
   );
 
-  sections.push(tradersAddaPickSection(pick));
-  sections.push([...statusLines(signal, breadth), primaryPlanGateLine(topPicks.breadth50)].join("\n"));
-
-  if (!signal.dataIssue) {
-    sections.push(
-      `⏳ <b>Status by horizon</b>\n${escapeHtml(horizonSummaryLine(horizonSummaries(row, breadth)))}\n<i>Each horizon has separate checks; these statuses can differ.</i>`
-    );
-  }
+  sections.push(tradersAddaPickSection(pick, pickRank));
+  sections.push(primaryPlanGateLine(topPicks.breadth50));
 
   const pivotVsPrice = row.pivotPrice != null && row.pivotPrice > 0 ? ((row.price - row.pivotPrice) / row.pivotPrice) * 100 : null;
   const move = [
@@ -148,7 +103,7 @@ export function buildStockAnalysisTelegramMessage(
     row.baseDepth != null ? `Depth ${row.baseDepth.toFixed(1)}%` : "",
     row.pivotPrice != null ? `Pivot ${rupee(row.pivotPrice)}${pivotVsPrice == null ? "" : ` (${pivotVsPrice >= 0 ? "+" : ""}${pivotVsPrice.toFixed(1)}% vs pivot)`}` : "",
     row.rvol?.ratio != null
-      ? `${row.rvol.projected ? "Projected RVOL ~" : "RVOL "}${row.rvol.ratio.toFixed(1)}x (context only; not a checklist failure)`
+      ? `${row.rvol.projected ? "Projected RVOL ~" : "RVOL "}${row.rvol.ratio.toFixed(1)}x (context only)`
       : "",
   ].filter((part) => part && part !== "N/A");
 
@@ -166,24 +121,6 @@ export function buildStockAnalysisTelegramMessage(
     strength.length ? `📈 <b>Chart strength</b>\n${strength.join(" · ")}` : "",
   ].filter(Boolean);
   if (evidence.length) sections.push(evidence.join("\n\n"));
-
-  if (plan) {
-    const toTarget = (target: number) => plainPct(((target - plan.entry) / plan.entry) * 100);
-    sections.push(
-      `🎯 <b>Short-term research reference levels (${horizonLabel.toLowerCase()})</b>\n` +
-      `Entry ${rupee(plan.entry)} · Stop ${rupee(plan.stop)} (−${plan.riskPercent.toFixed(2)}%) · ` +
-      `T1 ${rupee(plan.target1)} (${toTarget(plan.target1)}) · T2 ${rupee(plan.target2)} (${toTarget(plan.target2)}) · ` +
-      `Don't chase above ${rupee(plan.buyZoneHigh)}\n` +
-      `<i>Separate from the Traders Adda Pick plan; reference only, not a recommendation.</i>`
-    );
-  } else {
-    const reason = signal.dataIssue
-      ? `Data not fresh: ${cleanSentence(signal.dataIssue)}.`
-      : signal.noTrade
-        ? `${signal.noTrade.reason}. ${signal.noTrade.detail}`
-        : "No valid reference levels are available from the current scan.";
-    sections.push(`🎯 <b>Short-term research reference levels</b>\nNo short-term reference plan available. ${escapeHtml(reason)}`);
-  }
 
   sections.push(tgFooter());
 
