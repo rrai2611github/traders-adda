@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { MAX_X_POST_WEIGHT, xPostWeightedLength } from "@/lib/alerts/xDraft";
 
 type UserOption = { id: string; name: string; email: string; emailVerified: boolean; banned: boolean; role: string };
 type UsersResponse = { users?: UserOption[]; error?: string };
 type TelegramChat = { id: string; type: string; title?: string; username?: string };
+type XDraftType = "daily" | "morning" | "changes" | "swing" | "stock";
 
 type ApiResult = {
   ok?: boolean;
@@ -32,7 +34,14 @@ type ApiResult = {
   requested?: number;
   sent?: Array<{ userId: string; email: string; messageId: string }>;
   failed?: Array<{ userId: string; email: string; error: string }>;
+  posts?: string[];
+  postCount?: number;
+  type?: XDraftType;
 };
+
+function isXDraftType(value: string): value is XDraftType {
+  return value === "daily" || value === "morning" || value === "changes" || value === "swing" || value === "stock";
+}
 
 async function readJson(response: Response): Promise<ApiResult> {
   const text = await response.text();
@@ -64,6 +73,13 @@ export function AlertTestingPanel() {
   const [tgSymbol, setTgSymbol] = useState("RELIANCE");
   const [tgChats, setTgChats] = useState<TelegramChat[]>([]);
   const [tgDiscoverHint, setTgDiscoverHint] = useState("");
+
+  const [xType, setXType] = useState<XDraftType>("daily");
+  const [xSymbol, setXSymbol] = useState("RELIANCE");
+  const [xBusy, setXBusy] = useState(false);
+  const [xError, setXError] = useState("");
+  const [xResult, setXResult] = useState("");
+  const [xPosts, setXPosts] = useState<string[]>([]);
 
   const [emailBusy, setEmailBusy] = useState<string | null>(null);
   const [emailError, setEmailError] = useState("");
@@ -133,6 +149,54 @@ export function AlertTestingPanel() {
     } finally {
       setTgBusy(null);
     }
+  }
+
+  function clearXDraft() {
+    setXPosts([]);
+    setXError("");
+    setXResult("");
+  }
+
+  async function generateXDraft() {
+    setXBusy(true);
+    setXError("");
+    setXResult("");
+    setXPosts([]);
+    try {
+      const params = new URLSearchParams({ type: xType });
+      if (xType === "stock") {
+        const symbol = xSymbol.trim().toUpperCase();
+        if (!symbol) throw new Error("Enter a stock symbol.");
+        params.set("symbol", symbol);
+      }
+      const response = await fetch(`/api/alerts/x?${params}`, { cache: "no-store" });
+      const data = await readJson(response);
+      if (!response.ok || data.ok === false || !data.posts?.length) {
+        throw new Error(fmtErr(data, `X draft preview failed (${response.status}).`));
+      }
+      setXPosts(data.posts);
+      setXResult(`Prepared ${data.postCount ?? data.posts.length} editable post${(data.postCount ?? data.posts.length) === 1 ? "" : "s"}. Nothing has been published.`);
+    } catch (error) {
+      setXPosts([]);
+      setXError(error instanceof Error ? error.message : "Could not prepare the X draft.");
+    } finally {
+      setXBusy(false);
+    }
+  }
+
+  async function copyXPost(index: number) {
+    try {
+      await navigator.clipboard.writeText(xPosts[index]);
+      setXError("");
+      setXResult(`Post ${index + 1} copied. Review it in X before publishing.`);
+    } catch {
+      setXError("Clipboard access failed. Select and copy the text from the preview manually.");
+    }
+  }
+
+  function updateXPost(index: number, value: string) {
+    setXPosts((current) => current.map((post, i) => i === index ? value : post));
+    setXResult("");
   }
 
   async function detectTelegramChats() {
@@ -234,6 +298,10 @@ export function AlertTestingPanel() {
   }
 
   const selectedUser = users.find((u) => u.id === selectedUserId);
+  const xPostsValid = xPosts.length > 0 && xPosts.every((post) => post.trim() && xPostWeightedLength(post) <= MAX_X_POST_WEIGHT);
+  const xFirstPostUrl = xPostsValid && xPosts[0] && xPostWeightedLength(xPosts[0]) <= MAX_X_POST_WEIGHT
+    ? `https://x.com/intent/tweet?text=${encodeURIComponent(xPosts[0])}`
+    : "";
 
   return (
     <section aria-label="Alert testing" className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -241,8 +309,116 @@ export function AlertTestingPanel() {
         <p className="text-xs font-black uppercase tracking-[0.14em] text-emerald-700">Admin tools</p>
         <h2 className="mt-1 text-lg font-black text-slate-900">Alert testing</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Test Telegram and email alerts from here. Errors are shown on this page. Email test sends a real <span className="font-semibold">[TEST]</span> email and does not change normal hourly/pre-open schedule state.
+          Preview X drafts and test Telegram/email alerts here. X drafts are never published automatically. Errors are shown on this page. Email test sends a real <span className="font-semibold">[TEST]</span> email and does not change normal hourly/pre-open schedule state.
         </p>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-sky-200 bg-sky-50/60 p-4">
+        <div>
+          <p className="text-sm font-black text-slate-900">X / Twitter draft composer</p>
+          <p className="mt-1 text-xs text-slate-600">
+            Builds editable, length-checked drafts from the same market alerts. It never publishes. Review in X and post manually; additional thread posts must be added as replies there.
+          </p>
+        </div>
+
+        <div className="mt-3 flex flex-wrap items-end gap-2">
+          <label className="min-w-[220px] flex-1 text-xs font-semibold text-slate-600">
+            Market alert
+            <select
+              value={xType}
+              disabled={xBusy}
+              onChange={(event) => {
+                if (isXDraftType(event.target.value)) {
+                  setXType(event.target.value);
+                  clearXDraft();
+                }
+              }}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
+            >
+              <option value="daily">Daily curated scanner picks</option>
+              <option value="morning">Morning market brief</option>
+              <option value="changes">Pending stock state changes</option>
+              <option value="swing">Pending swing-stage changes</option>
+              <option value="stock">Individual stock analysis</option>
+            </select>
+          </label>
+          {xType === "stock" && (
+            <label className="min-w-[180px] flex-1 text-xs font-semibold text-slate-600">
+              Stock symbol
+              <input
+                value={xSymbol}
+                disabled={xBusy}
+                onChange={(event) => {
+                  setXSymbol(event.target.value);
+                  clearXDraft();
+                }}
+                placeholder="e.g. RELIANCE"
+                className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-sky-500"
+              />
+            </label>
+          )}
+          <button
+            type="button"
+            disabled={xBusy}
+            onClick={() => void generateXDraft()}
+            className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-bold text-white disabled:opacity-50"
+          >
+            {xBusy ? "Preparing..." : "Generate X preview"}
+          </button>
+          {xFirstPostUrl && (
+            <a
+              href={xFirstPostUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-sky-300 bg-white px-3 py-2 text-xs font-bold text-sky-800"
+            >
+              Open X with post 1
+            </a>
+          )}
+        </div>
+
+        {xPosts.length > 1 && (
+          <p className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+            X self-serve API replies are restricted, so this tool prepares drafts only. Open post 1 in X, review and publish it, then add each remaining numbered post as a reply in order. Do not paste the whole thread into one post.
+          </p>
+        )}
+        {xPosts.map((post, index) => {
+          const weight = xPostWeightedLength(post);
+          const tooLong = weight > MAX_X_POST_WEIGHT;
+          return (
+            <div key={`${index}-${xPosts.length}`} className="mt-3 rounded-lg border border-slate-200 bg-white p-3">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor={`x-draft-${index}`} className="text-xs font-bold text-slate-700">
+                  {xPosts.length > 1 ? `Thread post ${index + 1} of ${xPosts.length}` : "X post"}
+                  <span className={`ml-2 font-medium ${tooLong ? "text-rose-700" : "text-slate-500"}`}>
+                    estimated weight {weight}/{MAX_X_POST_WEIGHT}
+                  </span>
+                </label>
+                <button
+                  type="button"
+                  disabled={tooLong || !post.trim()}
+                  onClick={() => void copyXPost(index)}
+                  className="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-bold text-slate-700 disabled:opacity-50"
+                >
+                  Copy post {index + 1}
+                </button>
+              </div>
+              <textarea
+                id={`x-draft-${index}`}
+                value={post}
+                onChange={(event) => updateXPost(index, event.target.value)}
+                rows={Math.min(7, Math.max(3, post.split("\n").length))}
+                className={`w-full resize-y rounded-lg border bg-white px-3 py-2 text-sm leading-6 text-slate-800 outline-none focus:border-sky-500 ${tooLong ? "border-rose-400" : "border-slate-200"}`}
+              />
+              {tooLong && <p className="mt-1 text-xs font-semibold text-rose-700">Shorten this post before copying it; the estimate is intentionally conservative.</p>}
+            </div>
+          );
+        })}
+        {xPosts.length > 0 && !xPostsValid && (
+          <p role="alert" className="mt-2 text-xs font-semibold text-rose-700">Every post must contain text and fit within the estimated X post limit.</p>
+        )}
+        {xError && <p role="alert" className="mt-3 rounded-lg bg-rose-50 p-3 text-sm font-semibold text-rose-800">{xError}</p>}
+        {xResult && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">{xResult}</p>}
       </div>
 
       <div className="mt-4 grid gap-4 xl:grid-cols-2">

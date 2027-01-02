@@ -524,7 +524,7 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
           color: level.kind === "support" ? COLORS.support : COLORS.resistance,
           lineWidth: 1,
           lineStyle: LineStyle.SparseDotted,
-          axisLabelVisible: true,
+          axisLabelVisible: false,
           title: `${level.kind === "support" ? "S" : "R"}${level.flipped ? "↺" : ""} ×${level.touches}`,
         });
       }
@@ -1053,11 +1053,22 @@ export function ProChart({ candles, levels: levelsProp, symbol, intraday = false
         {settings.on.pivots && pivots && <Legend color={COLORS.pivot} label={`Pivots from ${pivots.label}`} dashed />}
         {levels.map((level) => <Legend key={level.label} color={level.color} label={level.label} title={`${level.label}: ₹${formatPrice(level.value)}`} dashed />)}
         {settings.on.levels && sr.length > 0 && (
-          <span title="S/R = clustered swing highs/lows; ×n = touches; ↺ = flipped (old resistance now support, or the reverse)" className="inline-flex gap-3">
-            <Legend color={COLORS.support} label="Support" dashed />
-            <Legend color={COLORS.resistance} label="Resistance" dashed />
-            <span>×n touches · ↺ flipped</span>
-          </span>
+          <details className="basis-full text-[11px]">
+            <summary className="cursor-pointer select-none font-bold text-slate-500 hover:text-slate-800">
+              Auto S/R values ({sr.length}) · × touches · ↺ flipped levels
+            </summary>
+            <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1">
+              {sr.map((level) => (
+                <Legend
+                  key={`${level.kind}-${level.price}-${level.lastT}`}
+                  color={level.kind === "support" ? COLORS.support : COLORS.resistance}
+                  label={`${level.kind === "support" ? "Support" : "Resistance"} ${formatPrice(level.price)} ×${level.touches}${level.flipped ? " ↺" : ""}`}
+                  title={`Cluster zone ₹${formatPrice(level.zoneLow)}–₹${formatPrice(level.zoneHigh)}`}
+                  dashed
+                />
+              ))}
+            </div>
+          </details>
         )}
         {settings.on.patterns && <span>Patterns: last 120 bars · context only, no backtested edge</span>}
         <span className="ml-auto text-slate-400">Scroll to zoom · drag to pan · hover a legend row for ⚙ settings · ? for shortcuts</span>

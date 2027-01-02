@@ -32,6 +32,11 @@ test("admins retain access while regular accounts cannot reach admin APIs", () =
     kind: "forbidden",
     error: "Admin access is required.",
   });
+  assert.deepEqual(routeAccess("/api/alerts/x", true, "user"), {
+    kind: "forbidden",
+    error: "This feature is only available to administrators.",
+  });
+  assert.deepEqual(routeAccess("/api/alerts/x", true, "admin"), { kind: "allow" });
   assert.deepEqual(routeAccess("/radar", false, "user"), { kind: "redirect" });
   assert.deepEqual(routeAccess("/api/radar", true, "user"), {
     kind: "forbidden",

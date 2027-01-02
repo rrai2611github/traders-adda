@@ -207,7 +207,7 @@ applyTo: 'src/**/*.{ts,tsx},scripts/**/*.mjs'
 - Auto S/R (`src/lib/chart/autoLevels.ts`, `AUTO_LEVEL_RULES`):
   - swing pivots (3 bars; 2 on W/M) clustered within max(0.6 ATR, 0.5%);
   - at least 2 touches, within 25% of price, at most 3 levels per side;
-  - flipped levels are marked ↺.
+  - flipped levels are marked ↺. To avoid crowded price-axis tags, Auto S/R values are listed in a disclosure below the chart while their horizontal lines remain visible.
 - Candle patterns (`src/lib/chart/candlePatterns.ts`, 15 patterns) are **off by default** and labelled "context only, no backtested edge". Evidence: `scripts/backtest-candle-patterns.mjs` (41,982 hits, 2022–2026) found about a 50% hit rate on 10-day excess return for every pattern. Do not use patterns in recommendations.
 - Not possible with daily EOD data: VWAP, intraday timeframes, OI or order flow.
 - Scanner Pro's live app blocks automated access (403 "Automated access is not permitted") and requires login. Do not spoof the user agent, log in, or automate the user's browser. Compare features using public information and user screenshots.
