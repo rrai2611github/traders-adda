@@ -1,12 +1,14 @@
 import { requireAdminResponse } from "@/lib/auth-session";
 import { GET as screenGET } from "@/app/api/market/screen/route";
 import type { ScreenScan } from "@/hooks/useScreenScan";
+import { getMarketStatus } from "@/lib/market/marketHours";
 import { previewAlert } from "@/lib/alerts/dailyAlert";
 import { buildMorningTelegramPreview } from "@/lib/alerts/morningTelegram";
 import { previewStateChanges } from "@/lib/alerts/stateChangeScheduler";
 import { previewSwingStageChanges } from "@/lib/alerts/swingStageScheduler";
 import { buildStockAnalysisTelegramMessage } from "@/lib/alerts/stockTelegram";
 import { buildXPostDrafts } from "@/lib/alerts/xDraft";
+import { getTopPicks } from "@/lib/screen/topPicksResults";
 
 export const dynamic = "force-dynamic";
 
@@ -61,7 +63,9 @@ export async function GET(request: Request) {
       if (!scan.rows.some((row) => row.symbol === symbol && row.liquid !== false)) {
         return errorResponse(`No current liquid scan analysis is available for ${symbol}.`, 404);
       }
-      text = buildStockAnalysisTelegramMessage(scan, symbol);
+      const topPicks = await getTopPicks(getMarketStatus().isLive ? "live" : "completed");
+      if (!topPicks) return errorResponse("Traders Adda Picks are unavailable; the X draft was not created.", 503);
+      text = buildStockAnalysisTelegramMessage(scan, symbol, topPicks);
     }
 
     const posts = buildXPostDrafts(text);

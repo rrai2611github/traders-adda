@@ -3,8 +3,9 @@ import { movingAverageBreadth } from "../screen/breadth.ts";
 import { SETUP_BREADTH_MIN, setupStatus } from "../screen/setupGate.ts";
 import { canonicalBuyStatus, HEADLINE_HORIZON, type ResolvedBuyStatus } from "../screen/stockStatus.ts";
 import { HORIZON_LABELS, horizonSummaries, horizonSummaryLine } from "../screen/horizonSummary.ts";
-import { HORIZON_BREADTH_MIN, type BuyHorizon } from "../screen/horizonSignal.ts";
+import { HORIZON_BREADTH_MIN } from "../screen/horizonSignal.ts";
 import { TRADE_STATUS } from "../screen/tradeStatus.ts";
+import type { TopPicksPayload } from "../screen/topPicksResults.ts";
 import { escapeHtml } from "./telegram.ts";
 import { tgFooter } from "./telegramFormat.ts";
 
@@ -15,16 +16,15 @@ const cleanSentence = (text: string) => text.trim().replace(/[.]+$/, "");
 
 function structureLabel(stage: import("../../hooks/useScreenScan.ts").ScanRow["stage"]): string {
   if (stage === "climbing") return "Climbing (active breakout 5+ sessions)";
-  if (stage === "breakout") return "Breakout (near pivot/buy zone)";
+  if (stage === "breakout") return "Fresh breakout (setup phase)";
   if (stage === "forming") return "Forming base";
   if (stage === "played-out") return "Played out / pullback";
   return "N/A";
 }
 
-function feedLabel(scan: { source?: { id?: string; isRealtime?: boolean } }): string {
+function feedLabel(scan: { source?: { id?: string; label?: string; isRealtime?: boolean } }): string {
   if (scan.source?.id === "mock") return "Simulated Feed";
-  if (scan.source?.isRealtime) return "Live Feed";
-  return "Delayed Feed";
+  return scan.source?.label?.trim() || (scan.source?.isRealtime ? "Live market feed" : "Delayed market feed");
 }
 
 function formatIstDate(timestamp: number): string {
@@ -62,27 +62,55 @@ function statusLines(signal: ResolvedBuyStatus, breadth: number | null): string[
   return lines;
 }
 
-function primaryPlanGateLine(breadth: number | null, horizon: BuyHorizon): string {
+function primaryPlanGateLine(breadth: number | null): string {
   if (breadth == null) {
-    return "🧭 Primary-plan market gate: Unavailable; real-buy eligibility cannot be confirmed.";
+    return "🧭 App setup gate: Unavailable; buy eligibility cannot be confirmed.";
   }
   const gate = setupStatus(breadth);
-  return `🧭 Primary plan gate: ${gate.allowed ? "OPEN" : "BLOCKED"} (${breadth}%; needs ${SETUP_BREADTH_MIN}%). Separate market filter; it does not override the ${HORIZON_LABELS[horizon].toLowerCase()} checklist or make a stock Buy ready.`;
+  return `🧭 App setup gate: ${gate.allowed ? "PASSED" : "NOT PASSED"} (${breadth}%; needs ${SETUP_BREADTH_MIN}%). ${gate.allowed ? "See the stock-level Pick verdict above." : "The app says paper-trade only."}`;
+}
+
+function tradersAddaPickSection(pick: TopPicksPayload["picks"][number] | undefined): string {
+  if (!pick) {
+    return "⭐ <b>Traders Adda Picks</b>\nNot listed in the app's current Picks list.";
+  }
+
+  const lines = [`⭐ <b>${escapeHtml(pick.analysis.headline)}</b>`];
+  if (pick.buy != null && pick.stop != null) {
+    const stopPercent = pick.analysis.plan?.stopPercent ?? ((pick.buy - pick.stop) / pick.buy) * 100;
+    const targets = pick.analysis.plan?.targets;
+    lines.push(
+      `App plan: Stop −${stopPercent.toFixed(1)}%` +
+      (targets ? ` · T1 ${rupee(targets.t1)} (+${targets.t1Percent}%) · T2 ${rupee(targets.t2)} (+${targets.t2Percent}%)` : "")
+    );
+  }
+  return lines.join("\n");
+}
+
+function lifecycleNote(stage: import("../../hooks/useScreenScan.ts").ScanRow["stage"]): string {
+  if (stage === "breakout") return "This describes the setup phase, not today's price move or a buy signal.";
+  if (stage === "climbing") return "The breakout has remained active for 5+ sessions under completed-close exit rules. Price can still fall; this is not a buy-zone or buy-ready signal.";
+  return "";
 }
 
 /**
- * Short, research-only stock brief for Telegram. One status, three supporting
- * answers (where in the move / chart strength / reference levels), no historical
- * backtest or position sizing. Horizon checks and levels come from the canonical
- * resolver; the primary-plan market gate is a separate rule.
+ * Stock brief for Telegram. The Traders Adda Pick verdict is shared with the app;
+ * horizon checks and reference levels remain separately labeled research.
  */
-export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useScreenScan.ts").ScreenScan, requestedSymbol: string): string {
+export function buildStockAnalysisTelegramMessage(
+  scan: import("../../hooks/useScreenScan.ts").ScreenScan,
+  requestedSymbol: string,
+  topPicks: Pick<TopPicksPayload, "breadth50" | "picks">,
+): string {
   const symbol = requestedSymbol.trim().toUpperCase();
   const row = scan.rows.find((item) => item.symbol === symbol);
   if (!row || row.liquid === false) {
     throw new Error(`No current liquid scan analysis is available for ${symbol}.`);
   }
 
+  const pickIndex = topPicks.picks.findIndex((item) => item.symbol === symbol);
+  const pick = pickIndex >= 0 ? topPicks.picks[pickIndex] : undefined;
+  const pickRank = pickIndex + 1;
   const breadthRows = (scan.marketRows ?? scan.rows).filter((item) => item.liquid !== false);
   const breadth = movingAverageBreadth(breadthRows, "vs50").percent;
   const signal = canonicalBuyStatus({ row, breadthPercent: breadth, horizon: HEADLINE_HORIZON, updatedAt: scan.updatedAt });
@@ -92,18 +120,20 @@ export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useS
   const timeLine = formatIstTime(asOf);
   const feed = feedLabel(scan);
   const horizonLabel = HORIZON_LABELS[signal.horizon];
-  const headlineHorizon = horizonLabel.replace(" ", "-").toUpperCase();
-  const notBuyReady = signal.key === "buy-ready" ? "" : " · NOT BUY-READY";
+  const headline = pick
+    ? `${symbol} — TRADERS ADDA PICK #${pickRank}`
+    : `${symbol} — NOT LISTED IN TRADERS ADDA PICKS`;
 
   const sections: string[] = [];
 
   sections.push(
-    `📊 <b>${escapeHtml(symbol)} — ${headlineHorizon} ${escapeHtml(signal.label.toUpperCase())}${notBuyReady}</b>\n` +
+    `📊 <b>${escapeHtml(headline)}</b>\n` +
     `🏭 ${escapeHtml(row.name)} | NSE: ${escapeHtml(symbol)}\n` +
-    `📅 ${escapeHtml(dateLine)} · Price ${rupee(row.price)} (${formatPercent(row.changePercent)}) as of ${escapeHtml(timeLine)} IST (${escapeHtml(feed)})`
+    `📅 ${escapeHtml(dateLine)} · Price ${rupee(row.price)} (${formatPercent(row.changePercent)}) as of ${escapeHtml(timeLine)} IST · Quote source: ${escapeHtml(feed)}`
   );
 
-  sections.push([...statusLines(signal, breadth), primaryPlanGateLine(breadth, signal.horizon)].join("\n"));
+  sections.push(tradersAddaPickSection(pick));
+  sections.push([...statusLines(signal, breadth), primaryPlanGateLine(topPicks.breadth50)].join("\n"));
 
   if (!signal.dataIssue) {
     sections.push(
@@ -132,7 +162,7 @@ export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useS
   ].filter((part) => part && !part.startsWith("N/A"));
 
   const evidence = [
-    move.length ? `📍 <b>Where in the move</b>\n${escapeHtml(move.join(" · "))}${row.stage === "climbing" ? "\n<i>Active breakout held 5+ sessions without exit; lifecycle label, not a buy signal or buy-zone status.</i>" : ""}` : "",
+    move.length ? `📍 <b>Where in the move</b>\n${escapeHtml(move.join(" · "))}${lifecycleNote(row.stage) ? `\n<i>${escapeHtml(lifecycleNote(row.stage))}</i>` : ""}` : "",
     strength.length ? `📈 <b>Chart strength</b>\n${strength.join(" · ")}` : "",
   ].filter(Boolean);
   if (evidence.length) sections.push(evidence.join("\n\n"));
@@ -140,11 +170,11 @@ export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useS
   if (plan) {
     const toTarget = (target: number) => plainPct(((target - plan.entry) / plan.entry) * 100);
     sections.push(
-      `🎯 <b>Reference levels (${horizonLabel.toLowerCase()})</b>\n` +
+      `🎯 <b>Short-term research reference levels (${horizonLabel.toLowerCase()})</b>\n` +
       `Entry ${rupee(plan.entry)} · Stop ${rupee(plan.stop)} (−${plan.riskPercent.toFixed(2)}%) · ` +
       `T1 ${rupee(plan.target1)} (${toTarget(plan.target1)}) · T2 ${rupee(plan.target2)} (${toTarget(plan.target2)}) · ` +
       `Don't chase above ${rupee(plan.buyZoneHigh)}\n` +
-      `<i>Reference only; separate from the app Trade Plan and not a recommendation.</i>`
+      `<i>Separate from the Traders Adda Pick plan; reference only, not a recommendation.</i>`
     );
   } else {
     const reason = signal.dataIssue
@@ -152,7 +182,7 @@ export function buildStockAnalysisTelegramMessage(scan: import("../../hooks/useS
       : signal.noTrade
         ? `${signal.noTrade.reason}. ${signal.noTrade.detail}`
         : "No valid reference levels are available from the current scan.";
-    sections.push(`🎯 <b>Reference levels</b>\nNo reference plan available. ${escapeHtml(reason)}`);
+    sections.push(`🎯 <b>Short-term research reference levels</b>\nNo short-term reference plan available. ${escapeHtml(reason)}`);
   }
 
   sections.push(tgFooter());

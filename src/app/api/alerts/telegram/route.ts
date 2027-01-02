@@ -1,11 +1,13 @@
 import { requireAdminResponse } from "@/lib/auth-session";
 import { GET as screenGET } from "@/app/api/market/screen/route";
 import type { ScreenScan } from "@/hooks/useScreenScan";
+import { getMarketStatus } from "@/lib/market/marketHours";
 import { alertStatus, previewAlert, sendAlertNow } from "@/lib/alerts/dailyAlert";
 import { buildMorningTelegramPreview, sendMorningTelegramNow } from "@/lib/alerts/morningTelegram";
 import { previewStateChanges, sendStateChangeNow, sendStateChangeTest } from "@/lib/alerts/stateChangeScheduler";
 import { buildStockAnalysisTelegramMessage } from "@/lib/alerts/stockTelegram";
 import { sendTelegram, telegramConfig } from "@/lib/alerts/telegram";
+import { getTopPicks } from "@/lib/screen/topPicksResults";
 
 export const dynamic = "force-dynamic";
 
@@ -90,7 +92,11 @@ export async function POST(request: Request) {
       if (!scan.rows.some((row) => row.symbol === symbol && row.liquid !== false)) {
         return Response.json({ ok: false, error: `No current liquid scan analysis is available for ${symbol}.` }, { status: 404, headers: noStore });
       }
-      const text = buildStockAnalysisTelegramMessage(scan, symbol);
+      const topPicks = await getTopPicks(getMarketStatus().isLive ? "live" : "completed");
+      if (!topPicks) {
+        return Response.json({ ok: false, error: "Traders Adda Picks are unavailable; the stock alert was not sent." }, { status: 503, headers: noStore });
+      }
+      const text = buildStockAnalysisTelegramMessage(scan, symbol, topPicks);
       const parts = await sendTelegram(text);
       return Response.json({ ok: true, symbol, parts }, { headers: noStore });
     }

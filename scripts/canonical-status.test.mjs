@@ -17,6 +17,7 @@ import {
 const AT = Date.parse("2026-05-20T04:00:00.000Z");
 const DAY = "2026-05-20";
 const BREADTH = 60;
+const NO_TOP_PICKS = { breadth50: BREADTH, picks: [] };
 
 const base = {
   key: "AAA",
@@ -114,7 +115,7 @@ test("one fresh row produces one canonical status across API rows, resolver, cal
   assert.equal(shortCall.target1, canonical.plan.target1);
   assert.equal(shortCall.target2, canonical.plan.target2);
 
-  const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA");
+  const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA", NO_TOP_PICKS);
   assert.match(brief, /🟢 <b>Short term checklist: Buy ready<\/b>/);
   assert.match(brief, new RegExp(`Entry ₹${canonical.plan.entry.toFixed(2)}`));
   assert.match(brief, new RegExp(`Stop ₹${canonical.plan.stop.toFixed(2)}`));
@@ -147,8 +148,8 @@ test("stale rows suppress the plan everywhere and cannot be saved as frozen call
   assert.match(status.detail, /Data not fresh/);
   assert.equal(sameStockStatus(status, resolveBuyStatus(row(), BREADTH, HEADLINE_HORIZON, AT)), false);
   assert.deepEqual(buildDashboardCalls({ rows: [serverRow], breadthPercent: BREADTH, sessionDateKey: DAY, calledAt: AT, isLive: false }), []);
-  const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA");
-  assert.match(brief, /No reference plan available/);
+  const brief = buildStockAnalysisTelegramMessage({ updatedAt: AT, sessionDateKey: DAY, source: { label: "Delayed market feed" }, rows: [serverRow] }, "AAA", NO_TOP_PICKS);
+  assert.match(brief, /No short-term reference plan available/);
   assert.match(brief, /Data not fresh/);
   assert.doesNotMatch(brief, /Entry ₹/);
 });
